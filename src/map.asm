@@ -4,7 +4,8 @@
 ; ** Every room becomes 5x3 chars = 10x6 "pixels" made of quarter-block chars
 ; ** (MAP_Q.., generated in main.asm right after the charset). One pixel covers
 ; ** 4 columns (half a packed byte) and 4-5 rows of the room: it is set when at
-; ** least 4 walls (a full line). Only visited rooms are shown, one per
+; ** least 4 walls (a full line);
+; ** border pixels follow only the border line, so the doors show. Only visited rooms are shown, one per
 ; ** frame (the music never stops), the current room blinks.
 ; ** The game is paused while the map is open; F1 again closes it.
 ; *****************************************************************************
@@ -41,6 +42,7 @@ MAP_RH = 3
 MAP_PH_SAVE2 = 1            ; map_phase: frames of opening / closing (0 = map shown)
 MAP_PH_CLEAR = 2
 MAP_PH_CLOSE = 3
+MAP_EDGE_THRESHOLD = 3      ; walls (of 4-5 border cells) to draw a border pixel
 MAP_THRESHOLD = 4           ; walls in a pixel (4 x 4 or 4 x 5 cells) to draw it
 
 ; F1 = keyboard row 0 (port A bit 0 low), column 4 ($DC01 bit 4, 0 = pressed).
@@ -358,6 +360,57 @@ map_room_row
     BEQ +
     JMP map_px_row
 +
+    ; the pixels on the room border show its openings: they follow only the
+    ; border line (row 0 / 24, column 0 / 39), lit when most of it is wall
+    LDA #0                  ; top: row 0 -> pixels 0..9
+    LDX #0
+    JSR .f_map_edge_row
+    LDA #120                ; bottom: row 24 -> pixels 50..59
+    LDX #50
+    JSR .f_map_edge_row
+    LDX #$00                ; left / right: column 0 / 39 of every pixel row
+map_edge_py
+    STX map_py
+    LDA #$00
+    STA map_c               ; walls in column 0
+    STA map_c+1             ; walls in column 39
+    LDA map_row_base4, x    ; py * 10 = offset of the first room row (row * 5)
+    ASL
+    TAY
+    LDA map_row_cells, x
+    STA map_tmp
+-
+    LDA ($FB), y
+    ASL                     ; bit 7 = column 0
+    LDA map_c
+    ADC #$00
+    STA map_c
+    INY
+    INY
+    INY
+    INY
+    LDA ($FB), y
+    LSR                     ; bit 0 = column 39
+    LDA map_c+1
+    ADC #$00
+    STA map_c+1
+    INY
+    DEC map_tmp
+    BNE -
+    LDY map_row_base4, x
+    LDA map_c
+    CMP #MAP_EDGE_THRESHOLD
+    LDA #$00
+    ROL
+    STA map_acc, y
+    LDA map_c+1
+    CMP #MAP_EDGE_THRESHOLD
+    LDA #$00
+    ROL
+    STA map_acc+9, y
+    INX
+    CPX #$06
+    BNE map_edge_py
     ; 5 x 3 quarter-block chars
     LDA #$00
     STA map_r
@@ -397,6 +450,35 @@ map_chr
     LDA map_r
     CMP #MAP_RH
     BNE map_chr_row
+    RTS
+
+; Border row of the room: A = offset of the row in the packed room, X = its
+; first pixel; a pixel (4 cells) is lit with at least MAP_EDGE_THRESHOLD walls
+.f_map_edge_row
+    STA map_r
+    STX map_b
+    LDA #$05
+    STA map_tmp
+-
+    LDY map_r
+    LDA ($FB), y
+    TAX
+    LDY map_b
+    LDA map_walls_hi, x
+    CMP #MAP_EDGE_THRESHOLD
+    LDA #$00
+    ROL
+    STA map_acc, y
+    LDA map_walls_lo, x
+    CMP #MAP_EDGE_THRESHOLD
+    LDA #$00
+    ROL
+    STA map_acc+1, y
+    INC map_r
+    INC map_b
+    INC map_b
+    DEC map_tmp
+    BNE -
     RTS
 
 ; A = colour of the current room on the map (colour RAM = screen + $D400)

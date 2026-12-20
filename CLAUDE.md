@@ -100,7 +100,8 @@ Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintill
 ## Mappa (F1, `src/map.asm`)
 
 Ogni stanza visitata diventa 5×3 caratteri a quarti di blocco (10×6 "pixel"; pixel acceso con
-almeno 4 muri, cioè una linea intera). Gioco in pausa; apertura e chiusura salvano/ripristinano
+almeno 4 muri, cioè una linea intera; i pixel del bordo seguono solo la riga/colonna di bordo,
+con almeno 3 muri su 4-5 celle, così si vedono le porte). Gioco in pausa; apertura e chiusura salvano/ripristinano
 lo schermo in 3 + 2 frame, poi una stanza per frame (~150 linee raster), così la musica non salta.
 F1 si legge solo a joystick fermo.
 
