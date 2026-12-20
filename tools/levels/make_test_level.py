@@ -2,7 +2,7 @@
 """Generate a W x H test level (rooms of 40x25 chars, row by row) to try the
 generic level loader. Original layout, not a level of the original game.
 
-Usage: make_test_level.py OUT.bin [W H [SEED]]
+Usage: make_test_level.py OUT.bin   (e.g. resources/levels/level_2_test.bin) [W H [SEED]]
 Every room: 1-char border, doors where it connects to a neighbour (rows 10-14
 on the sides, columns 17-22 top/bottom), a free cross corridor joining the
 doors (rows 8-16, columns 14-25) and the four corners filled with a pattern.

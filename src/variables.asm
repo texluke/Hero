@@ -91,6 +91,18 @@ bullet_direction
 current_level 
     !byte LEVEL_NUM
 
+; current level, from its header (.f_load_level)
+level_w
+    !byte $00
+level_h
+    !byte $00
+level_enemies
+    !word $0000
+level_rooms
+    !word $0000
+room_bits
+    !byte $00
+
 sprite_mask
     !byte %00000001    
     !byte %00000010

@@ -168,7 +168,7 @@ room_up
     STA hero_new_y
     LDA current_room        ; one row of rooms up
     SEC
-    SBC LEVEL_W
+    SBC level_w
     STA current_room
     INC refresh_room
     JMP +
@@ -177,7 +177,7 @@ room_down
     STA hero_new_y
     LDA current_room        ; one row of rooms down
     CLC
-    ADC LEVEL_W
+    ADC level_w
     STA current_room
     INC refresh_room
 

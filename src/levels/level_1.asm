@@ -1,17 +1,20 @@
 ; *****************************************************************************
-; ** LEVEL BLOCK (assembled at LEVEL, see main.asm)
-; **   +0 width in rooms, +1 height in rooms, +2/+3 enemies table address,
-; **   +4 rooms: 1000 bytes each (40x25 chars), row by row, left to right.
-; **   Room n (1-based) is at LEVEL_ROOMS + (n-1)*1000; up/down = -/+ width.
+; ** LEVEL BLOCK (listed in level_table, main.asm)
+; **   +0 width in rooms, +1 height in rooms, +2/+3 enemies table offset
+; **      (relative to the level start: the block can be loaded anywhere),
+; **   +4 rooms packed 1 bit per cell (1 = wall, 0 = empty, bit 7 first),
+; **      125 bytes each, row by row, left to right (tools/levels/pack_all.py).
+; **   Room n (1-based) is at +4 + (n-1)*125; up/down = -/+ width.
 ; ** Enemies table: room, count, then count * (SPRITE X Y MSB STRETCHED);
 ; ** rooms in increasing order, $FF at the end.
 ; *****************************************************************************
-; Level 1: 3x3 rooms (CharPad: level_1_remapped.ctm)
+; Level 1: 3x3 rooms. CharPad: level_1_remapped.ctm, export the map to
+; resources/levels/level_1.bin, then tools/levels/pack_all.py
     !byte 3, 3
-    !word level_enemies
-    !bin "../resources/hero_levels_uncompressed.bin"
+    !word level_1_enemies - level_1   ; relative to the level start
+    !bin "../resources/levels/level_1.compressed.bin"
 
-level_enemies    
+level_1_enemies    
     !byte $01,      $01
         ;       SPRITE             X       Y       MSB      STRETCHED
         !byte   generator,         $3F,    $6A,    $00,     $01

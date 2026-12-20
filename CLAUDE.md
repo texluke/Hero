@@ -30,21 +30,31 @@ L'utente scrive in italiano: rispondere in italiano.
 | `tools/perf/` | misura del tempo per frame in linee raster (VICE) |
 
 Memoria: musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
-blocco livello `$3000`–`$7FFF` (`LEVEL`, max 20 stanze non compresse), codice `$8000`.
+livelli compressi `$3000`–`$7FFF` (`LEVELS`), codice `$8000`.
 
-**Blocco livello** (`src/levels/level_N.asm`, scelto in compilazione con `-DLEVEL_NUM=n`,
-default 1): `+0` larghezza in stanze, `+1` altezza, `+2/+3` indirizzo tabella nemici, `+4` stanze
-da 1000 byte (40×25) **riga per riga, da sinistra a destra**, poi la tabella nemici (stanza,
-numero, voci SPRITE X Y MSB STRETCHED; stanze in ordine crescente, `$FF` in fondo).
-Stanza n (da 1) = `LEVEL_ROOMS + (n-1)*1000`; destra/sinistra ±1, su/giù ±larghezza.
+**Livelli**: tutti compressi in memoria insieme, elencati in `level_table` (`main.asm`); il
+corrente è `current_level` e `.f_load_level` copia la sua intestazione in `level_w`, `level_h`,
+`level_enemies`, `level_rooms`. `-DLEVEL_NUM=n` sceglie solo il livello di partenza.
+Blocco livello (`src/levels/level_N.asm`): `+0` larghezza in stanze, `+1` altezza, `+2/+3`
+tabella nemici, `+4` stanze compresse a **1 bit per cella** (1 = muro, 0 = vuoto, bit 7 per
+primo), 125 byte a stanza, **riga per riga, da sinistra a destra**; poi i nemici (stanza, numero,
+voci SPRITE X Y MSB STRETCHED; stanze in ordine crescente, `$FF` in fondo).
+Stanza n (da 1) = `level_rooms + (n-1)*125`, decompressa direttamente sullo schermo al cambio
+stanza (`.f_draw_room`); destra/sinistra ±1, su/giù ±larghezza.
+Flusso: **sorgente** = export CharPad non compresso `resources/levels/NAME.bin` (stanze 40×25
+una dopo l'altra; vuoto `$10` o `$3F`, muro `$40`) → `python3 tools/levels/pack_all.py` genera
+`NAME.compressed.bin` per tutti i livelli (anche questi in git, così la build VS64 non ha passi
+in più). Lo script si ferma se trova caratteri diversi da vuoto/muro: barriere, power-up ecc.
+sono oggetti messi dal motore. In memoria i livelli stanno uno dopo l'altro come un unico file;
+la posizione dei nemici nell'intestazione è relativa all'inizio del livello.
 `level_2_test.asm` = livello di **prova** 4×4 con stanze originali generate da
-`tools/levels/make_test_level.py` (`resources/level_2_test.bin`), non il vero livello 2.
-Le stanze dell'originale sono quadrate (20×20 blocchi da 16 px): vanno ridisegnate a mano per
-il 40×25 del C64, come fatto per il livello 1.
+`tools/levels/make_test_level.py`, non il vero livello 2. Le stanze dell'originale sono
+quadrate (20×20 blocchi da 16 px): vanno ridisegnate a mano per il 40×25 del C64.
 
-Dati del livello in uso: `resources/hero_levels_uncompressed.bin` = `level_1_remapped.bin`
-con il carattere vuoto `$10` → `$3F`. `level_1.bin` è la versione con il charset vecchio.
-`hero_levels_compressed.bin` (1 bit per cella, da `resources/compress.py`) non è ancora usato.
+Livello 1: sorgente `resources/levels/level_1.bin` (export di `level_1_remapped.ctm`, era
+`resources/level_1_remapped.bin`). Non più usati: `resources/hero_levels_uncompressed.bin`,
+`resources/hero_levels_compressed.bin`, `resources/compress.py`, e `resources/level_1.bin`
+(versione con il charset vecchio, da non confondere con `levels/level_1.bin`).
 Sorgenti CharPad in `resources/src/Charset & Map`.
 
 **Charset unico** (153 caratteri): il gioco usa solo `resources/hero_charset.bin`, sia per il
@@ -134,11 +144,9 @@ Note, analisi e appunti di Claude che non stanno in questo file vanno in `docs/c
 ## Roadmap
 
 1. Formato di livello generico: fatto il blocco con intestazione, griglia X×Y e nemici come
-   dati. Mancano gli oggetti per stanza come dati (sostituire `.f_customize_room_level_1`) e la
-   compressione. Idea dell'utente: tutti i livelli 1–8 compressi in memoria, si decomprime il
-   corrente dove serve (va trovato un buco in memoria). Nota: un 8×8 non compresso sono 64 KB,
-   quindi conviene decomprimere solo la stanza corrente (1 bit per cella = 125 byte a stanza
-   finché le mappe usano solo vuoto/muro).
+   dati, tutti i livelli compressi in memoria, decompressa solo la stanza corrente. Mancano gli
+   oggetti per stanza come dati (sostituire `.f_customize_room_level_1`), stanza e posizione di
+   partenza nell'intestazione, il passaggio al livello successivo.
 2. ~~Movimento nemici come nell'originale~~ (fatto). Mancano i proiettili nemici: colpo
    mirato dell'hunter, generator.
 3. Spawner/summoner: ogni 50 frame spara in direzione casuale, ogni 150 frame genera un drone

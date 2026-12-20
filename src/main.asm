@@ -11,23 +11,21 @@
 *= $2800
 !bin "../resources/hero_charset.bin"
 
-; Level block: header + rooms + enemies (src/levels/level_N.asm).
-; Choose the level at build time with -DLEVEL_NUM=n (default 1).
+; Levels: all packed in memory, one after the other (src/levels/level_N.asm,
+; format described there).
+; The current one is chosen at run time (current_level, .f_load_level);
+; -DLEVEL_NUM=n only sets the starting level (default 1).
 !ifndef LEVEL_NUM { LEVEL_NUM = 1 }
-LEVEL         = $3000           ; up to $7FFF: 20 rooms uncompressed
-LEVEL_W       = LEVEL           ; width in rooms
-LEVEL_H       = LEVEL + 1       ; height in rooms
-LEVEL_ENEMIES = LEVEL + 2       ; enemies table address (word)
-LEVEL_ROOMS   = LEVEL + 4       ; first room
-ROOM_SIZE     = 1000
-*= LEVEL
-!if LEVEL_NUM = 1 {
+LEVELS      = $3000             ; packed levels, up to $7FFF
+ROOM_PACKED = 125               ; 1000 cells, 1 bit each
+*= LEVELS
+level_1
     !source "src/levels/level_1.asm"
-} else {
+level_2
     !source "src/levels/level_2_test.asm"
-}
-level_block_end
-!if level_block_end > $8000 { !error "level block overlaps the code at $8000" }
+levels_end
+!if levels_end > $8000 { !error "levels overlap the code at $8000" }
+LEVEL_COUNT = 2
 
 
 *=$0801
@@ -98,6 +96,7 @@ main
     ; JSR .f_put_char
 
     ; Title screen
+    JSR .f_load_level
     JSR .f_show_title
 
     lda #$00
@@ -302,10 +301,10 @@ game_irq_end
 .f_draw_room
     ; Print room
 
-    ; room pointer = LEVEL_ROOMS + (current_room - 1) * ROOM_SIZE
-    LDA #<LEVEL_ROOMS
+    ; packed room = level_rooms + (current_room - 1) * ROOM_PACKED
+    LDA level_rooms
     STA $FB
-    LDA #>LEVEL_ROOMS
+    LDA level_rooms+1
     STA $FC
     LDX current_room
     DEX
@@ -313,74 +312,90 @@ game_irq_end
 -
     LDA $FB
     CLC
-    ADC #<ROOM_SIZE
+    ADC #ROOM_PACKED
     STA $FB
-    LDA $FC
-    ADC #>ROOM_SIZE
-    STA $FC
+    BCC +
+    INC $FC
++
     DEX
     BNE -
 draw_room_ptr_ok
-    LDX current_room
+    ; unpack straight to the screen: 8 cells per byte, bit 7 first
+    LDA #<SCRN
+    STA $FD
+    LDA #>SCRN
+    STA $FE
+    LDX #ROOM_PACKED
+draw_room_byte
+    LDY #$00
+    LDA ($FB), y
+    STA room_bits
+draw_room_bit
+    ASL room_bits
+    LDA #empty
+    BCC +
+    LDA #wall
++
+    STA ($FD), y
+    INY
+    CPY #$08
+    BNE draw_room_bit
+    LDA $FD
+    CLC
+    ADC #$08
+    STA $FD
+    BCC +
+    INC $FE
++
+    INC $FB
+    BNE +
+    INC $FC
++
     DEX
-
-    LDY #$00
-draw_room_loop_1
-     ; first video zone
-    LDA ($FB), y
-    CPY #$00
-    BNE +    
-    LDA #$31
-    JSR .f_inc_X
-    TXA ; print level number in 0,0
-+        
-    STA $0400, y
-    DEY
-    BNE draw_room_loop_1
-
-    INC $FC;
-    LDY #$00
-draw_room_loop_2
-    ; second video zone
-    LDA ($FB), y
-;     CMP #$00
-;     BNE +
-;     LDA #empty
-; +    
-    STA $0500, y
-    DEY
-    BNE draw_room_loop_2
-
-    INC $FC;
-    LDY #$00
-draw_room_loop_3
-    ; third video zone
-    LDA ($FB), y
-;     CMP #$00
-;     BNE +
-;     LDA #empty
-; +        
-    STA $0600, y
-    DEY
-    BNE draw_room_loop_3
-
-    INC $FC;
-    LDY #$00
-draw_room_loop_4
-    ; forth video zone
-    CPY #$E8
-    BCS draw_room_last_line
-    LDA ($FB), y
-;     CMP #$00
-;     BNE +
-;     LDA #empty
-; +    
-    STA $0700, y
-draw_room_last_line
-    DEY
-    BNE draw_room_loop_4
-
+    BNE draw_room_byte
+    ; debug: room number in the top left corner
+    LDA current_room
+    CLC
+    ADC #$30
+    STA SCRN
     RTS
+
+; Read the header of level current_level (1-based) from level_table
+.f_load_level
+    LDX current_level
+    DEX
+    LDA level_table_lo, x
+    STA $FB
+    LDA level_table_hi, x
+    STA $FC
+    LDY #$00
+    LDA ($FB), y
+    STA level_w
+    INY
+    LDA ($FB), y
+    STA level_h
+    INY
+    LDA ($FB), y            ; enemies offset -> address
+    CLC
+    ADC $FB
+    STA level_enemies
+    INY
+    LDA ($FB), y
+    ADC $FC
+    STA level_enemies+1
+    LDA $FB
+    CLC
+    ADC #$04
+    STA level_rooms
+    LDA $FC
+    ADC #$00
+    STA level_rooms+1
+    RTS
+
+level_table_lo
+    !byte <level_1, <level_2
+level_table_hi
+    !byte >level_1, >level_2
 
 .f_customize_room
     LDA current_level
