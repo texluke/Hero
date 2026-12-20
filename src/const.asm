@@ -18,6 +18,23 @@ sprite_exposion_frame_2 = $19
 sprite_exposion_frame_3 = $1A
 sprite_enemy_killed = $1B
 
+; enemies array: SPRITE, X, Y, MSB, HITS
+ENEMY_ROW_SIZE = 5
+MAX_ENEMIES = 6
+
+; char attributes (flags in char_attr, one byte per char)
+ATTR_SOLID_ENEMY = %00000001   ; enemies cannot cross it
+ATTR_SOLID_HERO  = %00000010   ; hero cannot cross it
+ATTR_SOLID_SHOT  = %00000100   ; bullets stop on it
+ATTR_DEADLY      = %00001000   ; touching it kills the hero
+
+; enemy directions
+DIR_NONE  = 0
+DIR_LEFT  = 1
+DIR_RIGHT = 2
+DIR_UP    = 3
+DIR_DOWN  = 4
+
 
 ; bullet chars
 bullet_high = $46

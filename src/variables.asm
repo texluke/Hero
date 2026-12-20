@@ -189,7 +189,45 @@ enemy_row
 enemy_column
     !byte $00
 
-enemy_activation
+; per enemy slot (0..MAX_ENEMIES-1)
+enemy_kind
+    !fill MAX_ENEMIES, $00
+enemy_dir
+    !fill MAX_ENEMIES, $00
+enemy_timer
+    !fill MAX_ENEMIES, $00
+
+; enemy movement work variables
+enemy_type
+    !byte $00
+move_dir
+    !byte $00
+check_row
+    !byte $00
+check_col
+    !byte $00
+check_r0
+    !byte $00
+check_r1
+    !byte $00
+check_c0
+    !byte $00
+check_c1
+    !byte $00
+new_x
+    !byte $00
+new_msb
+    !byte $00
+new_y
+    !byte $00
+calc_lo
+    !byte $00
+calc_hi
+    !byte $00
+dist_x
+    !byte $00
+find_kind_save_y
+    !byte $00
 
 ; Hero position
 ; X
@@ -231,10 +269,6 @@ enemy_activation_wait_inial_value
 enemy_activation_wait
     !byte $00
 
-drone_move_wait_inital_value
-    !byte $02
-drone_move_wait
-    !byte $00
 
 SCRN  = $0400
 ScreenRAMRowTableLow
@@ -256,3 +290,21 @@ LEVEL_1_Low
 LEVEL_1_High
     !byte >LEVEL+(0*$3e8),>LEVEL+(1*$3e8),>LEVEL+(2*$3e8),>LEVEL+(3*$3e8),>LEVEL+(4*$3e8)
     !byte >LEVEL+(5*$3e8),>LEVEL+(6*$3e8),>LEVEL+(7*$3e8),>LEVEL+(8*$3e8)
+
+; *****************************************************************************
+; ** CHAR ATTRIBUTES
+; ** One byte of ATTR_xxx flags for every char of the charset.
+; ** The engine never checks char codes directly: it reads this table.
+; ** For now it is built here; later it can come with the level / charset
+; ** (CharPad exports one attribute byte per char).
+; *****************************************************************************
+char_attr
+!for c, 0, 255 {
+    !if c = wall {
+        !byte ATTR_SOLID_ENEMY | ATTR_SOLID_HERO | ATTR_SOLID_SHOT
+    } else if c = barrier {
+        !byte ATTR_SOLID_ENEMY | ATTR_SOLID_HERO | ATTR_SOLID_SHOT
+    } else {
+        !byte $00
+    }
+}
