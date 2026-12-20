@@ -82,6 +82,14 @@ Stanze con nemici nel livello 1: 1 (generator), 2 (reaver, hunter), 3 (drone, su
 
 ## Materiale originale
 
+Gioco originale **v6 (9 marzo 2025)** da `~/C64/hero` (la cartella `~/C64/Hero` è la vecchia v4):
+sorgenti Game Maker in `resources/original/source/` (`hero.gmd` GM 5.3A leggibile, `hero.gmk`
+GM 7, `LEGAL.txt`, `manual.txt`, `hero_gmd_extracted.txt` con tutto il GML estratto), musiche
+XM in `resources/original/music/`, effetti in `resources/original/sound/`.
+Analisi del comportamento originale (velocità, cicli, HP dei nemici) in
+`docs/claude/original-gml-analysis.md`. **Crediti obbligatori**: "Game design, script, code,
+graphics, SFX, music: Daniel Remar".
+
 Sprite dump ufficiale Remar copiato in `resources/original/hero/` (84 bmp: mappe
 `spr_map_level1..6` e `levelx` — minimappa in 3 frame affiancati —, sprite di eroe e nemici,
 blocchi, intro, testi). Licenza in `resources/original/README_remar.txt`, da tenere sempre
@@ -98,10 +106,11 @@ Note, analisi e appunti di Claude che non stanno in questo file vanno in `docs/c
 1. Formato di livello generico + loader (intestazione, mappe anche compresse, nemici e oggetti
    per stanza come dati; sostituisce `LEVEL_1_*`, `enemies_level_1`,
    `.f_customize_room_level_1` e la griglia 3×3 fissa).
-2. Flow field: maschera celle percorribili per un nemico alla entrata nella stanza, BFS dalla
-   posizione dell'eroe (spalmata su più frame), nemici che scendono il gradiente.
-   Reaver che punta davanti all'eroe, drone diretto/casuale, crusher pattuglia e poi insegue.
-3. Summoner: comportamento `BEH_SUMMON` che genera nemici negli slot liberi.
+2. Movimento nemici come nell'originale (vedi `docs/claude/original-gml-analysis.md`):
+   mira all'eroe con angolo libero, moto rettilineo a velocità sub-pixel (8.8), rimbalzo su
+   muri e bordi, ri-mira periodica per tipo; l'hunter spara a ogni ri-mira.
+3. Spawner/summoner: ogni 50 frame spara in direzione casuale, ogni 150 frame genera un drone
+   o un reaver negli slot liberi (max 3 per tipo). Valori da v6, difficoltà Normal.
 4. Eroe e proiettili su `char_attr`; collisione eroe/nemico (`.f_check_hero_enemy_collision`).
 
 ## Problemi noti

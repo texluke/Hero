@@ -1,0 +1,248 @@
+﻿HERO
+Remar Games 2005
+Updated 9 March 2025
+
+For more of my games and work, visit www.remar.se/daniel. This game is entirely free. Bundling this game with adware (or any sort of install programs) or selling it for money is illegal.
+
+This game has two executable files, compiled in different versions of Game Maker. If one of them doesn't work or slows down on your system, please try the other.
+
+
+
+-----------------
+TABLE OF CONTENTS
+-----------------
+
+ 1. Controls
+ 2. Story
+ 3. Introduction and gameplay
+ 4. Enemies
+ 5. Additional reading: the origin of Hero
+ 6. Version history
+ 7. Credits
+
+
+
+-----------
+1. CONTROLS
+-----------
+
+Arrow keys: Move
+Z or 1: Shoot left
+X or 2: Shoot right
+Enter: Pause / Confirm
+Escape: Pause / Cancel
+Space: Toggle autofire
+
+F1: Help
+F3: Fullscreen
+Alt+F4: Quit immediately
+
+
+
+--------
+2. STORY
+--------
+
+In the year 3000, the mighty intergalactic warlord Cruiser Tetron is building an
+army of machines to take over the Earth. Humanity's only hope is Flip Hero, who
+has managed to infiltrate Tetron's base hidden deep underground on a distant
+asteroid. Armed only with his blaster, Hero must fight his way to the heart of
+the maze-like base and defeat his deadly arch-enemy to save the Earth.
+
+
+
+-----------
+3. GAMEPLAY
+-----------
+
+The aim of the game is to find the exit of each of the five levels and defeat
+Cruiser Tetron. Hero will die if he is touched or shot by an enemy, crushed by a
+piece of moving landscape, or presses against a wall for too long.
+
+Each level has a generator, a large structure with a core in the middle. Destroy
+it to lower all flashing barriers in the level. There are also smaller doors
+that open when the level's boss enemy is destroyed - this enemy will flash when
+hit.
+
+You start each level with five lives, and if you lose them the game is over.
+You can choose to try the level again by selecting it at the title screen, but
+the generator and boss enemy will return along with the barriers and doors.
+
+The Supergun is a secret weapon that enables Hero to fire two shots
+simultaneously and have ten shots on-screen at once.
+
+
+
+----------
+4. ENEMIES
+----------
+
+DRONES are the slowest and weakest of all enemies.
+
+REAVERS are insect-like machines with large claws and swift movements. They are
+weak, but a dangerous foe if underestimated.
+
+CRUSHERS are upgraded drones. They move faster but have rather poor reflexes
+- use this to your advantage and try to circle them if you have enough room.
+
+HUNTERS are fearsome mechanical warriors armed with blasters that fire whenever
+they lock onto Hero.
+
+SPAWNERS are factories producing Drones and Reavers at a steady pace while
+firing their defensive blasters. They won't spawn any more enemies if there are
+already three of a kind on the screen.
+
+GENERATORS are stationary structures with defensive systems. Their regular fire
+is easily avoided, but they also unleash a spread shot at regular intervals.
+Destroying a generator disables all barriers in the level.
+
+ANNIHILATORS are Tetron's elite troops. Massive, powerful, and spewing heavy
+fire in every direction, their one weakness is that they move and shoot in a
+certain pattern. Unless you have to confront them, it's better to run.
+
+CRUISER TETRON is the mastermind of his mechanical legions. He is even a machine
+himself, and is the most powerful adversary Hero will encounter. His methods of
+attack and defensive capabilities are unknown to everyone but Hero himself, who
+has confronted Tetron before but never managed to completely destroy him.
+
+
+
+-----------------------------------------
+5. ADDITIONAL READING: THE ORIGIN OF HERO
+-----------------------------------------
+
+This game stems from vague memories of a game I played long ago, which I
+believed was called Hero. I added in my childhood fantasy of being a superhero
+named Flip Hero, whose arch-enemy was Cruiser Tetron (the name comes from a boss
+in NES Life Force), and this game was born. After some investigation I managed
+to find that old game again, which turned out to be H.E.R.O for the Atari 2600
+where you descend down a mine and blow up walls to save the trapped miners. The
+generators and forcefields in my own game were inspired by NES Section Z.
+
+I hope you'll enjoy this game and maybe relive some memories of your own!
+
+
+
+------------------
+6. VERSION HISTORY
+------------------
+
+Version 6 (9 March 2025):
+-Collecting the secret item now gives you the Supergun as intended. A bug was
+  introduced in version 5 which prevented this from happening.
+
+
+
+Version 5 (16 February 2025):
+
+GAMEPLAY
+-The game now uses an updated savefile called "hero.sav" and does not alter
+  "herosave.sav" used by earlier versions of the game. If only the old savefile
+  is found, your progress is automatically copied over from there.
+-Added a main menu to the title screen.
+-Added a pause menu.
+-Added an options menu to the main menu and pause menu.
+-Reworked the bonus menu.
+-Changed the in-game framerate from 34 to 40 and tweaked all speeds.
+-Changed the intro and ending framerates from 30 to 40.
+-Changed the menu framerates from 60 to 40.
+-You now keep the Supergun when losing a life.
+-Added checkpoints to most levels that change your respawn point when touched.
+  Touch a checkpoint again to see an automap of the currently explored level.
+  Unlike the maps in the bonus menu, moving scenery and superguns are not shown
+  here to avoid confusion with boss enemies, barriers and doors.
+-Added difficulty levels. "Easy" makes enemies slower and weaker, while
+  "Original" removes the checkpoints and makes you lose the Supergun when losing
+  a life.
+-Added cheat codes that can be typed in during gameplay. Completing the bonus
+  level shows you the codes.
+-Cheat codes can be disabled in the options menu. While in-game they cannot be
+  re-enabled until you quit back to the main menu. This is for people who want
+  to challenge themselves but feel that the existence of the cheat codes might
+  tempt them to use the codes in a tight spot.
+-Tweaked some level design to reduce dead ends and backtracking.
+-Collision detection between Hero and some enemies is now slightly more lenient.
+-Hero can now safely touch the screen borders while fighting Tetron.
+-Enemies now slightly randomize their speed and direction when overlapping
+  others of the same type, so they clump together less.
+-Destroying an Annihilator now destroys any enemy bullets overlapping it too.
+-Generators no longer fire regular bullets and spread shot simultaneously.
+-The game now remembers the last level played when returning to the title.
+
+AUDIO
+-Replaced MIDI music with updated XM versions.
+-Added a new song to the title screen.
+-Added a new song to the bonus level.
+-Music is now played through XeAudiere. The sound effects can also be played
+  through XeAudiere it by changing a setting in the options menu, although this
+  may cause the game to crash after a few minutes on some computers.
+-Replaced all sound effects with original ones, as they were previously taken
+  from NES Life Force.
+
+CONTROLS
+-F2 no longer instantly restarts the game.
+-F3 now switches to fullscreen instead of F4.
+-Both Enter and Escape now pause the game.
+-You can now press Space to activate autofire. In the options menu you can
+  change whether it fires constantly or only when a fire key is held.
+
+COSMETIC
+-The game no longer draws sprites on "half pixels". This can be changed in
+  the options menu if you prefer the original look.
+-Boss enemies now flash when hit. This can be turned off in the options menu.
+-Added a sound effect when the scenery crumbles in some levels.
+-Non-boss Annihilators now emit a regular enemy hit sound when damaged.
+-Crumbling scenery no longer restarts its animation if you leave and re-enter
+  the room while it's still crumbling.
+-Added an entrance text to the bonus level.
+-Added stripes to mark level exits.
+-Reduced screen flashing during the intro animation.
+-Reduced screen flashing during the ending.
+-The music no longer restarts in Level 6 unless you die in the boss room.
+-Tweaked the timing of Hero's jetpack flames.
+-Tweaked some text.
+-Your number of lives is now displayed at the start of each level.
+-Updated the manual and in-game help text.
+
+
+
+Version 4 (11 July 2021):
+-The game now has a Game Maker 7 build version for increased compatibility.
+-You can now also fire with the 1 and 2 keys, and Numpad 1 and 2.
+-Pressing Escape during gameplay now asks you to confirm if you want to quit.
+-Pressing Escape now cancels out of sub-menus in the Bonus menu.
+-You can now press Alt+F4 to quit the game.
+-Hero now stops instantly when you release the movement keys.
+-Generators now have 32 hit points instead of 64.
+-Fixed a bug that made Spawners unable to spawn enemies.
+-Reduced volume of sound effects.
+-Further reduced volume of enemy shot, hit enemy, and "ping" hit sound effects.
+-Fixed a level design mistake in the "tram room" in level 4.
+-Slowed down the screen flashing when entering Tetron's throne room.
+-Changed the word "planet" to asteroid" in the level 2 briefing.
+-The song "victory" now sets its MIDI tempo correctly.
+-Slowed down the screen flashing during the ending.
+-Better timing of the credits scene.
+-Updated the help text and copied it to manual.txt.
+
+Version 3 (14 March 2010):
+-13% faster game speed.
+-10% faster player movement (in addition to the above).
+-Halved but stable framerate.
+-Fullscreen option when pressing F4.
+-The shield lasts longer when colliding with walls.
+-Tweaked enemy speeds and placement.
+-Spawners have 16 hit points instead of 32.
+-20% smaller filesize due to block optimization.
+-Updated intro graphics.
+-Control info text in Level 1.
+
+
+
+----------
+7. CREDITS
+----------
+
+Game design, script, code, graphics, SFX, music: Daniel Remar
+Audiere.dll by Chad Austin
+XeAudiere.dll by Vendetta

@@ -1,0 +1,4985 @@
+@0012d8 Remar Games
+@00137b spr_block
+@0013f5 spr_hero
+@001991 spr_shot
+@001a1c spr_flame
+@001ab7 spr_explo
+@001bde spr_shield
+@001ee7 spr_drone
+@001fd6 spr_reaver
+@00216d spr_hunter
+@002338 spr_crusher
+@00241f spr_annihilator
+@00270d spr_generator
+@002841 spr_holder
+@0029ce spr_eshot
+@002a7e spr_spawner
+@002b53 spr_dying
+@002ceb spr_barrier
+@002db2 spr_door
+@002e53 spr_supergun
+@002ef0 spr_sparkle
+@003066 spr_bignumber
+@003246 spr_helmet
+@003c24 spr_pressenter
+@003f7a spr_levelcomplete
+@0041bd spr_intro_introtext
+@0043f9 spr_intro_littlehero
+@004532 spr_intro_littleanni
+@004d8f spr_intro_heroexplo
+@005039 spr_intro_anexplo1
+@00528f spr_intro_anexplo2
+@005499 spr_intro_anexplo3
+@005711 spr_intro_biganni
+@008a94 spr_intro_muzzle
+@008bb6 spr_black
+@008c2e spr_mov_21
+@0096da spr_ghost
+@0099c2 spr_mov_31
+@009aa3 spr_mov_32
+@009b8d spr_mov_33
+@009c9d spr_mov_34
+@00a1ea spr_mov_41
+@00a524 spr_mov_42
+@00a7a6 spr_mov_44
+@00aa0e spr_mov_43
+@00d274 spr_mov_43b
+@00d2f7 spr_secret
+@00d392 spr_mov_51
+@00d4cb spr_tetron
+@00da93 spr_laser
+@00de8a spr_end1
+@0141af spr_end2
+@0155b1 spr_end3
+@015703 spr_bonus
+@015831 spr_map_level1
+@0163cf spr_map_level2
+@0179ef spr_map_level3
+@019d98 spr_map_level4
+@01daab spr_map_level5
+@022baa spr_map_level6
+@023198 spr_pause
+@02328d spr_blockmed
+@023318 spr_blockbig
+@0233b0 spr_blocktall
+@02343f spr_blockwide
+@0234ce spr_blocktall2
+@02356c spr_blockwide2
+@02360a spr_blockwide3
+@0236a2 spr_blocktall3
+@02373a spr_blockhuge
+@0237e1 spr_text
+@024609 spr_allblack
+@0246ed spr_checkpoint
+@024841 spr_options
+@024984 spr_map_levelx
+@0253e0 spr_title
+@025a51 spr_mov_52
+@0269f2 spr_mapblack
+@026c5a spr_mov_53
+@027153 spr_mov_53b
+@02726c spr_mov_53c
+@027422 spr_quessiem
+@0274be spr_dronemask
+@02755e spr_reavermask
+@0276f9 spr_crushermask
+@027794 spr_annihilatormask
+@027a86 spr_endfade
+@028268 spr_goal
+@028319 bg_back
+@02872b scr_death
+@02873c if (global.difficulty==2)
+    global.supergun=0;
+global.men-=1;
+scr_playsound(12);
+obj_sabot.alarm[1]=60;
+obj_sabot.cannotpause=1;
+instance_create(x,y,obj_explo);
+instance_destroy();
+
+@028803 scr_scroll
+@028815 //Executed by Sabot
+report="";
+report2="";
+reportxoff=0;
+report2xoff=0;
+reportyoff=98;
+with (obj_deleteme)
+    instance_destroy();
+with (obj_door)
+    instance_destroy();
+if (global.gmversion==5){
+    view_left[0]=x;
+    view_top[0]=y;
+    }
+else{
+    view_xview[0]=x;
+    view_yview[0]=y;
+    }
+instance_deactivate_all(1);
+instance_activate_region(x,y,319,319,1);
+
+//Update map
+if (global.level==5)
+    mapyshift=1;
+else
+    mapyshift=0;
+mapposx=floor(x/320);
+mapposy=floor(y/320)-mapyshift;
+if (mapposx>=0 && mapposy>=0 && mapposx<mapwidth && mapposy<mapheight)
+    map[mapposx,mapposy]=1;
+
+//Deactivate blocks outside level boundary
+if (x<0 || y<0 || x>=room_width || y>=room_height)
+    instance_deactivate_object(obj_block);
+
+//Report yoff
+if (instance_number(obj_reportplacer)==1)
+    reportyoff=(obj_reportplacer.y-6) mod 320;
+
+//Checkpoint logic and enemy spawns
+with (obj_checkpoint){
+    ready2=0;
+    readywait=1;
+    if (!(x>=floor(obj_sabot.checkpointx/320)*320 && x<=floor(obj_sabot.checkpointx/320)*320+320 && y>=floor(obj_sabot.checkpointy/320)*320 && y<=floor(obj_sabot.checkpointy/320)*320+320)){
+        ready=1;
+        readycyc=0;
+        }
+    }
+noenemies=0;
+if (instance_number(obj_checkpoint)==1){
+    if (!obj_checkpoint.ready)
+        noenemies=1;
+    }
+if (!noenemies){
+    with (obj_drone_s)
+        instance_create(x,y,obj_drone);
+    with (obj_reaver_s)
+        instance_create(x,y,obj_reaver);
+    with (obj_crusher_s)
+        instance_create(x,y,obj_crusher);
+    with (obj_hunter_s)
+        (instance_create(x,y,obj_hunter)).boss=boss;
+    with (obj_spawner_s)
+        (instance_create(x,y,obj_spawner)).boss=boss;
+    with (obj_annihilator_s){
+        tempid=instance_create(x,y,obj_annihilator);
+        tempid.boss=boss;
+        tempid.pseudoboss=pseudoboss;
+        }
+    }
+if (!global.generator){
+    with (obj_generator_s)
+        instance_create(x,y,obj_generator);
+    with (obj_barrier_s)
+        instance_create(x,y,obj_barrier);
+    }
+if (!global.door){
+    with (obj_door_s)
+        instance_create(x,y,obj_door);
+    }
+
+//Moving landscape
+with (obj_mov_21){
+    if (!done){
+        image_single=0;
+        alarm[0]=30;
+        alarm[1]=0;
+        }
+    else{
+        image_single=8;
+        alarm[0]=0;
+        alarm[1]=0;
+        }
+    }
+with (obj_mov_31){
+    if (!done){
+        done=1;
+        alarm[0]=40;
+        alarm[1]=0;
+        y=ystart;
+        }
+    else
+        instance_destroy();
+    }
+with (obj_mov_32){
+    if (!done){
+        done=1;
+        alarm[0]=40;
+        alarm[1]=0;
+        y=ystart;
+        }
+    else
+        instance_destroy();
+    }
+with (obj_mov_33){
+    image_single=-1;
+    image_index=0;
+    image_speed=0.3;
+    alarm[0]=7;
+    alarm[1]=0;
+    }
+with (obj_mov_34){
+    if (!done){
+        image_single=0;
+        doit=0;
+        done2=0;
+        cycle=0;
+        totcycle=0;
+        y=obj_sabot.y;
+        alarm[0]=30;
+        }
+    else{
+        doit=0;
+        done2=1;
+        alarm[0]=0;
+        image_single=3;
+        y=ystart+128;
+        }
+    }
+with (obj_mov_43){
+    image_single=-1;
+    image_index=0;
+    image_speed=0.06;
+    cycle=0;
+    }
+with (obj_mov_51){
+    image_single=-1;
+    image_index=0;
+    image_speed=0.3;
+    alarm[0]=7;
+    }
+with (obj_mov_52){
+    if (!done){
+        image_single=0;
+        alarm[0]=30;
+        alarm[1]=0;
+        }
+    else{
+        image_single=6;
+        alarm[0]=0;
+        alarm[1]=0;
+        }
+    }
+with (obj_mov_53){
+    if (!done){
+        image_single=0;
+        alarm[1]=0;
+        if (y>obj_sabot.y)
+            alarm[0]=40;
+        else
+            alarm[0]=0;
+        }
+    else
+        instance_destroy();
+    }
+
+//Failsafe
+with (obj_shot)
+    instance_destroy();
+
+//Tetron
+if (global.level==6 && x==960){
+    fightingboss=1;
+    flashtime=1;
+    flashtimecyc=0;
+    obj_tetron.x=obj_tetron.xstart;
+    obj_tetron.y=obj_tetron.ystart;
+    obj_tetron.damage=0;
+    obj_tetron.image_single=0;
+    obj_tetron.busy=0;
+    obj_tetron.sethp=0;
+    obj_tetron.go=0;
+    obj_tetron.tim=0;
+    cannotpause=1;
+    with (obj_hero){
+        ignorecontrols=1;
+        image_single=1;
+        }
+    }
+@029909 scr_home
+@029919 if (instance_number(obj_hero)==1)
+    direction=point_direction(x,y,obj_hero.x,obj_hero.y);
+else
+    direction=random(360);
+@0299a3 scr_save
+@0299b3 tempid=file_text_open_write("hero.sav");
+scr_valuecheck();
+tempstring=global.fireleft;
+tempstring+=global.fireright;
+tempstring+=string(global.levels);
+tempstring+=string(global.fullscreen);
+tempstring+=string(global.soundvolume);
+tempstring+=string(global.musicvolume);
+tempstring+=string(global.bossflash);
+tempstring+=string(global.pixelsize);
+tempstring+=string(global.autofireconstant);
+tempstring+=string(global.soundsystem);
+tempstring+=string(global.cheatcodes);
+for (i=0;i<10;i+=1)
+    tempstring+=string(global.specialbake[i]);
+file_text_write_string(tempid,tempstring);
+file_text_writeln(tempid);
+file_text_write_string(tempid,"Hero savefile v1.1 (10 Feb 2025)");
+file_text_writeln(tempid);
+file_text_writeln(tempid);
+file_text_write_string(tempid,"Manually modifying this savefile may make it corrupt.");
+file_text_writeln(tempid);
+file_text_write_string(tempid,"As in it can't be loaded properly. Not, like, morally.");
+file_text_close(tempid);
+@029d8f scr_load
+@029d9f //Load current file
+if file_exists("hero.sav"){
+    tempid=file_text_open_read("hero.sav");
+    tempstring=file_text_read_string(tempid);
+    global.fireleft=string_char_at(tempstring,1);
+    global.fireright=string_char_at(tempstring,2);
+    global.levels=real(string_char_at(tempstring,3));
+    global.fullscreen=real(string_char_at(tempstring,4));
+    global.soundvolume=real(string_char_at(tempstring,5));
+    global.musicvolume=real(string_char_at(tempstring,6));
+    global.bossflash=real(string_char_at(tempstring,7));
+    global.pixelsize=real(string_char_at(tempstring,8));
+    global.autofireconstant=real(string_char_at(tempstring,9));
+    global.soundsystem=real(string_char_at(tempstring,10));
+    global.cheatcodes=real(string_char_at(tempstring,11));
+    for (i=0;i<10;i+=1)
+        global.specialbake[i]=string_char_at(tempstring,12+i);
+    file_text_close(tempid);
+    scr_valuecheck();
+    if (global.fullscreen==1)
+        scr_fullscreen(1);
+    }
+
+//Import from old file
+else if file_exists("herosave.sav"){
+    tempid=file_text_open_read("herosave.sav");
+    global.fireleft=chr(file_text_read_real(tempid));
+    file_text_readln(tempid);
+    global.fireright=chr(file_text_read_real(tempid));
+    file_text_readln(tempid);
+    password=file_text_read_real(tempid);
+    if (password==92458661)
+        global.levels=2;
+    if (password==34528467)
+        global.levels=3;
+    if (password==43832971)
+        global.levels=4;
+    if (password==79246135)
+        global.levels=5;
+    if (password==97329479)
+        global.levels=6;
+    if (password==31597645)
+        global.levels=7;
+    file_text_close(tempid);
+    }
+@02a43e scr_sabotcreate
+@02a455 //IN-GAME SABOT
+scr_stopsound();
+sprite_index=spr_flame;
+mask_index=spr_flame;
+global.supergun=0;
+global.generator=0;
+global.door=0;
+global.men=5;
+cannotpause=0;
+firstscroll=0;
+flashtime=0;
+flashtimecyc=0;
+holdscyc=0;
+holdsmsg="";
+holdmsgoff=0;
+codestring="";
+fightingboss=0;
+firstcheckpoint=0; //Is there a checkpoint in starting room?
+inputcooldown=0;
+report="";
+report2="";
+reportxoff=0;
+report2xoff=0;
+reportyoff=0;
+selections=4;
+selected=0;
+heromapposx=0;
+heromapposy=0;
+gameover=0;
+gameovercyc=0;
+
+if (global.level==1){
+    mapwidth=3;
+    mapheight=3;
+    }
+else if (global.level==2){
+    mapwidth=4;
+    mapheight=4;
+    }
+else if (global.level==3){
+    mapwidth=5;
+    mapheight=5;
+    }
+else if (global.level==4){
+    mapwidth=6;
+    mapheight=6;
+    }
+else if (global.level==5){
+    mapwidth=8;
+    mapheight=8;
+    }
+else if (global.level==6){
+    mapwidth=4;
+    mapheight=1;
+    }
+else if (global.level==8){
+    mapwidth=3;
+    mapheight=3;
+    }
+mapcyc=0;
+for (i=0;i<8;i+=1){
+    for (j=0;j<8;j+=1)
+        map[i,j]=0;
+    }
+
+helptext[0]="PRESS "+global.fireleft+" OR 1 TO FIRE LEFT/";
+helptext[1]="PRESS "+global.fireright+" OR 2 TO FIRE RIGHT";
+helptext[2]="PRESS SPACE TO";
+helptext[3]="TOGGLE AUTOFIRE";
+for (i=0;i<4;i+=1)
+    helptextoff[i]=scr_textoffwide(helptext[i]);
+
+maptext[0]="AUTOMAP";
+if (global.level==8)
+    maptext[1]="LEVEL X";
+else
+    maptext[1]="LEVEL "+string(global.level);
+maptext[2]="PRESS ENTER TO RETURN";
+for (i=0;i<3;i+=1)
+    maptextoff[i]=scr_textoffwide(maptext[i]);
+
+if (global.level==6){
+    checkpointx=x+110;
+    checkpointy=y+216;
+    }
+else{
+    checkpointx=x+160;
+    checkpointy=y+160;
+    }
+
+if (global.level>=1 && global.level<=6)
+    scr_playmusic(global.level);
+else if (global.level==8)
+    scr_playmusic(9);
+
+//Speeds (pixels per frame)
+//Easy
+if (global.difficulty==0){
+    global.speeds[0]=0; //unused
+    global.speeds[1]=2.0; //Hero
+    global.speeds[2]=1.42; //Hero diagonal
+    global.speeds[3]=4.0; //Hero shot
+    global.speeds[4]=3.0; //Hero supershot
+    global.speeds[5]=0.75; //Drone
+    global.speeds[6]=1.5; //Reaver
+    global.speeds[7]=1.6; //Crusher
+    global.speeds[8]=1.3; //Hunter
+    global.speeds[9]=2.2; //Hunter shot
+    global.speeds[10]=1.2; //Spawner shot
+    global.speeds[11]=1.4; //Generator wild shot
+    global.speeds[12]=1.2; //Generator shot
+    global.speeds[13]=1.5; //Annihilator
+    global.speeds[14]=0.5; //Annihilator mine
+    global.speeds[15]=1.9; //Annihilator shot
+    global.speeds[16]=2.4; //Annihilator midray
+    global.speeds[17]=2.8; //Annihilator fastray
+    global.speeds[18]=1.5; //Tetron
+    global.speeds[19]=2.2; //Tetron aimed laser
+    global.speeds[20]=2.8; //Tetron laser
+    }
+//Normal, Original
+else{
+    global.speeds[0]=0; //unused
+    global.speeds[1]=2.0; //Hero
+    global.speeds[2]=1.42; //Hero diagonal
+    global.speeds[3]=4.0; //Hero shot
+    global.speeds[4]=3.0; //Hero supershot
+    global.speeds[5]=1.0; //Drone
+    global.speeds[6]=2.0; //Reaver
+    global.speeds[7]=2.2; //Crusher
+    global.speeds[8]=1.8; //Hunter
+    global.speeds[9]=3.0; //Hunter shot
+    global.speeds[10]=1.7; //Spawner shot
+    global.speeds[11]=1.9; //Generator random shot
+    global.speeds[12]=1.7; //Generator targeted shot and spread shot
+    global.speeds[13]=2.0; //Annihilator
+    global.speeds[14]=0.5; //Annihilator mine
+    global.speeds[15]=2.6; //Annihilator shot
+    global.speeds[16]=3.2; //Annihilator midray
+    global.speeds[17]=3.8; //Annihilator fastray
+    global.speeds[18]=2.0; //Tetron
+    global.speeds[19]=3.0; //Tetron aimed laser
+    global.speeds[20]=3.8; //Tetron laser
+    }
+
+//Hero sprite dot matrix
+for (i=0;i<6;i+=1){
+    for (j=0;j<8;j+=1){
+        if (j==4){
+            dotsl[i,j]=2;
+            dotsr[i,j]=2;
+            }
+        else{
+            dotsl[i,j]=0;
+            dotsr[i,j]=0;
+            }
+        }
+    }
+dotsl[2,0]=2;
+dotsl[3,0]=2;
+dotsl[1,1]=2;
+dotsl[3,1]=2;
+dotsl[5,1]=1;
+dotsl[1,2]=2;
+dotsl[2,2]=2;
+dotsl[3,2]=2;
+dotsl[4,2]=2;
+dotsl[5,2]=1;
+dotsl[3,3]=2;
+dotsl[4,3]=2;
+dotsl[5,3]=2;
+dotsl[3,5]=2;
+dotsl[4,5]=2;
+dotsl[2,6]=2;
+dotsl[3,6]=2;
+dotsl[1,7]=2;
+dotsl[3,7]=2;
+dotsr[2,0]=2;
+dotsr[3,0]=2;
+dotsr[0,1]=1;
+dotsr[2,1]=2;
+dotsr[4,1]=2;
+dotsr[0,2]=1;
+dotsr[1,2]=2;
+dotsr[2,2]=2;
+dotsr[3,2]=2;
+dotsr[4,2]=2;
+dotsr[0,3]=2;
+dotsr[1,3]=2;
+dotsr[2,3]=2;
+dotsr[1,5]=2;
+dotsr[2,5]=2;
+dotsr[2,6]=2;
+dotsr[3,6]=2;
+dotsr[2,7]=2;
+dotsr[4,7]=2;
+
+scr_hps();
+scr_respawn();
+
+@02b675 scr_fullscreen
+@02b68b //argument0 = what to set the fullscreen to
+
+//GM5
+if (global.gmversion==5)
+    execute_string("full_screen=global.fullscreen");
+
+//GM7
+else{
+    execute_string("window_set_fullscreen(global.fullscreen)");
+    execute_string("window_center()");
+    }
+@02b797 scr_drawtext
+@02b7ab //Draw proportional font
+pfx=floor(argument0); //x origin
+pfy=floor(argument1); //y origin
+pftext=argument2; //text
+pflen=string_length(pftext); //string length
+pfx2=pfx; //cursor x
+pfy2=pfy; //cursor y
+pfchar=0; //current character 0-94
+
+if (pflen>0){
+    for (pfi=0;pfi<pflen;pfi+=1){
+        pfchar=ord(string_char_at(pftext,pfi+1))-32;
+        if (pfchar==3){
+            pfx2=pfx;
+            pfy2+=16;
+            }
+        else{
+            draw_sprite(spr_text,pfchar,pfx2,pfy2)
+            pfx2+=global.pf[pfchar];
+            }
+        }
+    }
+
+@02b9f7 scr_sound
+@02ba08 //In sabot step events
+for (i=0;i<global.numsounds;i+=1){
+    if (global.soundtimer[i]>0)
+        global.soundtimer[i]-=1;
+    }
+@02ba94 scr_initsound
+@02baa9 global.numsounds=17;
+global.soundname[0]="hit";
+global.soundname[1]="hitboss";
+global.soundname[2]="hitsolid";
+global.soundname[3]="reaver";
+global.soundname[4]="crusher";
+global.soundname[5]="hunter";
+global.soundname[6]="generator";
+global.soundname[7]="bigbang";
+global.soundname[8]="shot";
+global.soundname[9]="laser";
+global.soundname[10]="crumble";
+global.soundname[11]="spawn";
+global.soundname[12]="death";
+global.soundname[13]="checkpoint";
+global.soundname[14]="supergun";
+global.soundname[15]="pause";
+global.soundname[16]="autofire";
+
+for (i=0;i<global.numsounds;i+=1){
+    tempname=global.soundname[i]+".wav";
+    if (file_exists("sound/"+tempname)){
+        //GM5
+        global.sound[i]=sound_add("sound/"+tempname,1,1,0);
+        //GM7
+        //global.sound[i]=sound_add("sound/"+tempname,0,1);
+        global.xesound[i]=XsoundLoad("sound/"+tempname);
+        }
+    else if (file_exists(tempname)){
+        //GM5
+        global.sound[i]=sound_add(tempname,1,1,0);
+        //GM7
+        //global.sound[i]=sound_add(tempname,0,1);
+        global.xesound[i]=XsoundLoad(tempname);
+        }
+    else{
+        global.sound[i]=-1;
+        global.xesound[i]=-1;
+        }
+    global.soundtimer[i]=0;
+    }
+
+@02bf9a scr_playsound
+@02bfaf //argument0 is sound
+//argument1 1=override soundtimer
+if (global.soundvolume>0){
+    if (global.sound[argument0]!=-1 && (global.soundtimer[argument0]==0 || argument1==1)){
+        if (global.soundsystem==0){
+            XsoundStop(global.xesound[argument0]);
+            XsoundPlay(global.xesound[argument0]);
+            }
+        else{
+            //This works around GM7's sound system being broken
+            repeat(10)
+                sound_stop(global.sound[argument0]);
+            sound_play(global.sound[argument0]);
+            }
+        global.soundtimer[argument0]=2;
+        }
+    }
+
+@02c222 scr_pressf4
+@02c235 if (keyboard_check(vk_alt))
+    game_end();
+@02c26d scr_dronestep
+@02c282 //Death
+if (damage>=hp)
+    instance_destroy();
+    
+//Movement
+scr_enemymove(8,8);
+
+//Timeline
+if (tim==0)
+    image_single=1;
+else if (tim==10)
+    image_single=0;
+else if (tim==20)
+    image_single=1;
+else if (tim==30)
+    image_single=0;
+else if (tim==40){
+    speed=global.speeds[5];
+    scr_home();
+    }
+else if ((tim==160 && global.difficulty==0) || (tim==120 && global.difficulty>=1)){
+    tim=40;
+    scr_home();
+    speed=global.speeds[5];
+    tempid=instance_place(x,y,obj_drone);
+    if (tempid>0){
+        if (tempid.id>id){
+            speed=global.speeds[5]*(0.25+random(0.75));
+            direction+=-10+random(20);
+            }
+        }
+    }
+tim+=1;
+scr_pixelsize();
+@02c55b scr_reaverstep
+@02c571 //Death
+if (damage>=hp){
+    scr_playsound(3);
+    instance_destroy();
+    }
+
+//Movement
+scr_enemymove(8,8);
+
+//Timeline
+if (tim==0)
+    image_single=1;
+else if (tim==10)
+    image_single=0;
+else if (tim==20)
+    image_single=1;
+else if (tim==30)
+    scr_home();
+else if (tim==40){
+    speed=global.speeds[6];
+    scr_home();
+    }
+else if ((tim==70 && global.difficulty==0) || (tim==60 && global.difficulty>=1)){
+    tim=40;
+    scr_home();
+    speed=global.speeds[6];
+    tempid=instance_place(x,y,obj_reaver);
+    if (tempid>0){
+        if (tempid.id>id){
+            speed=global.speeds[6]*(0.5+random(0.5));
+            direction+=-5+random(10);
+            }
+        }
+    }
+tim+=1;
+
+//Change facing
+if (tim>=31){
+    if (direction>90 && direction<=270)
+        image_single=2;
+    else
+        image_single=3;
+    }
+
+scr_pixelsize();
+@02c8ed scr_crusherstep
+@02c904 //Death
+if (damage>=hp){
+    scr_playsound(4);
+    instance_destroy();
+    }
+
+//Movement
+scr_enemymove(8,8);
+
+//Timeline
+if (tim==0)
+    image_single=1;
+else if (tim==10)
+    image_single=0;
+else if (tim==20)
+    image_single=1;
+else if (tim==30)
+    image_single=0;
+else if (tim==40){
+    speed=global.speeds[7];
+    scr_home();
+    }
+else if ((tim==124 && global.difficulty==0) || (tim==96 && global.difficulty>=1)){
+    tim=40;
+    scr_home();
+    speed=global.speeds[7];
+    tempid=instance_place(x,y,obj_crusher);
+    if (tempid>0){
+        if (tempid.id>id){
+            speed=global.speeds[7]*(0.5+random(0.5));
+            direction+=-5+random(10);
+            }
+        }
+    }
+tim+=1;
+
+scr_pixelsize();
+@02cbf8 scr_hunterstep
+@02cc0e //Death
+if (damage>=hp){
+    if (boss){
+        global.door=1;
+        with (obj_door)
+            instance_destroy();
+        with (obj_hunter_s)
+            instance_destroy();
+        if (global.level<5){
+            obj_sabot.report="DOOR OPENED";
+            obj_sabot.reportxoff=scr_textoffwide(obj_sabot.report);
+            }
+        else{
+            obj_sabot.report="DOORS OPENED";
+            obj_sabot.reportxoff=scr_textoffwide(obj_sabot.report);
+            }
+        }
+    scr_playsound(5);
+    instance_destroy();
+    }
+
+//Movement
+scr_enemymove(10,10);
+
+//Timeline
+if (tim==0)
+    image_single=1;
+else if (tim==10)
+    image_single=0;
+else if (tim==20)
+    image_single=1;
+else if (tim==30)
+    scr_home();
+else if (tim==40){
+    speed=global.speeds[8];
+    scr_home();
+    }
+else if ((tim==142 && global.difficulty==0) || (tim==108 && global.difficulty>=1)){
+    tim=40;
+    scr_home();
+    speed=global.speeds[8];
+    tempid=instance_place(x,y,obj_hunter);
+    if (tempid>0){
+        if (tempid.id>id){
+            speed=global.speeds[8]*(0.5+random(0.5));
+            direction+=-5+random(10);
+            }
+        }
+    scr_playsound(8);
+    tempid=instance_create(x,y,obj_eshot);
+    with (tempid){
+        speed=global.speeds[9];
+        scr_home();
+        }
+    }
+tim+=1;
+
+//Change facing
+if (tim>=31){
+    if (direction>90 && direction<=270)
+        image_single=2;
+    else
+        image_single=3;
+    }
+
+scr_pixelsize();
+@02d201 scr_spawnerstep
+@02d218 //Death
+if (damage>=hp){
+    if (boss){
+        global.door=1;
+        with (obj_door)
+            instance_destroy();
+        with (obj_spawner_s)
+            instance_destroy();
+        if (global.level<5){
+            obj_sabot.report="DOOR OPENED";
+            obj_sabot.reportxoff=scr_textoffwide(obj_sabot.report);
+            }
+        else{
+            obj_sabot.report="DOORS OPENED";
+            obj_sabot.reportxoff=scr_textoffwide(obj_sabot.report);
+            }
+        }
+    scr_playsound(4);
+    instance_create(x,y+2,obj_explo);
+    instance_create(x,y-6,obj_explo);
+    instance_create(x-12,y+8,obj_explo);
+    instance_create(x+12,y+8,obj_explo);
+    instance_destroy();
+    }
+
+//Cycles
+shoot+=1;
+if ((shoot>=60 && global.difficulty==0) || (shoot>=40 && global.difficulty>=1)){
+    scr_playsound(8);
+    shoot=0;
+    tempid=instance_create(x,y,obj_eshot);
+    tempid.speed=global.speeds[10];
+    tempid.direction=random(180);
+    }
+
+spawn+=1;
+if ((spawn>=180 && global.difficulty==0) || (spawn>=120 && global.difficulty>=1)){
+    spawn=0;
+    if (instance_number(obj_drone)<3 && instance_number(obj_reaver)<3){
+        type=random(1);
+        if (type<0.5)
+            instance_create(x,y-10,obj_drone);
+        else
+            instance_create(x,y-10,obj_reaver);
+        }
+    }
+
+scr_pixelsize();
+@02d774 scr_generatorstep
+@02d78d //Death
+if (damage>=hp){
+    global.generator=1;
+    scr_playsound(6);
+    instance_create(x,y,obj_explo);
+    instance_create(x+16,y,obj_explo);
+    instance_create(x-16,y,obj_explo);
+    instance_create(x,y+16,obj_explo);
+    instance_create(x,y-16,obj_explo);
+    instance_destroy();
+    with (obj_barrier)
+        instance_destroy();
+    }
+
+//Cycles
+imgcyc+=1;
+if (imgcyc==4)
+    image_single=1;
+else if (imgcyc==8){
+    image_single=0;
+    imgcyc=0;
+    }
+
+cycle+=1;
+if ((cycle==120 && global.difficulty==0) || (cycle==80 && global.difficulty>=1)){
+    cycle=0;
+    totcycle+=1;
+    scr_playsound(8);
+    if (totcycle==5){
+        totcycle=0;
+        if (facing==0){
+            for(i=0;i<9;i+=1){
+                tempid=instance_create(x,y,obj_eshot);
+                tempid.speed=global.speeds[12];
+                tempid.direction=135+(11.25*i);
+                }
+            }
+        else{
+            for(i=0;i<9;i+=1){
+                tempid=instance_create(x,y,obj_eshot);
+                tempid.speed=global.speeds[12];
+                tempid.direction=-45+(11.25*i);
+                }
+            }
+        }
+    else{
+        tempid=instance_create(x,y,obj_eshot);
+        tempid.speed=global.speeds[11];
+        if (facing==0)
+            tempid.direction=random(90)+135;
+        else
+            tempid.direction=random(90)-45;
+        tempid=instance_create(x,y,obj_eshot);
+        tempid.speed=global.speeds[12];
+        with (tempid)
+            scr_home();
+        }
+    }
+
+scr_pixelsize();
+@02ddb8 scr_annihilatorstep
+@02ddd3 //Death
+if (damage>=hp){
+    with (obj_eshot){
+        if (place_meeting(x,y,obj_annihilator))
+            instance_destroy();
+        }
+    if (global.level==8 && pseudoboss){
+        with (obj_annihilator_s)
+            instance_destroy();
+        with (obj_mov_51){
+            image_single=1;
+            alarm[1]=6;
+            }
+        obj_sabot.report="EXIT OPENED";
+        obj_sabot.reportxoff=scr_textoffwide(obj_sabot.report);
+        }
+    if (boss){
+        if (global.level==8){
+            with (obj_mov_33){
+                image_single=1;
+                alarm[1]=6;
+                }
+            with (obj_block){
+                if (x>obj_sabot.x+8 && x<obj_sabot.x+320-24 && y>obj_sabot.y+8 && y<obj_sabot.y+320-24)
+                    instance_destroy();
+                }
+            }
+        global.door=1;
+        with (obj_door)
+            instance_destroy();
+        with (obj_annihilator_s)
+            instance_destroy();
+        if (global.level<5){
+            if (global.level==4)
+                obj_sabot.report="DOORS OPENED";
+            else
+                obj_sabot.report="DOOR OPENED";
+            obj_sabot.reportxoff=scr_textoffwide(obj_sabot.report);
+            with (obj_mov_33){
+                image_single=1;
+                alarm[1]=6;
+                }
+            }
+        else{
+            obj_sabot.report="DOORS OPENED";
+            obj_sabot.reportxoff=scr_textoffwide(obj_sabot.report);
+            with (obj_mov_51){
+                image_single=1;
+                alarm[1]=6;
+                }
+            }
+        }
+    scr_playsound(7);
+    instance_create(x,y,obj_explo);
+    instance_create(x+12,y-12,obj_explo);
+    instance_create(x-12,y-12,obj_explo);
+    instance_create(x-12,y+12,obj_explo);
+    instance_create(x+12,y+12,obj_explo);
+    (instance_create(drawx,drawy,obj_dying)).image_single=image_single-2;
+    instance_destroy();
+    }
+
+//Movement
+scr_enemymove(16,16);
+
+//Timeline
+if (global.difficulty==0)
+    timmult=1.5;
+else
+    timmult=1;
+if (tim==-80)
+    image_single=1;
+else if (tim==-40)
+    image_single=0;
+else if (tim==-27)
+    image_single=1;
+else if (tim==-14)
+    scr_home();
+else if (tim==0){
+    speed=global.speeds[13];
+    scr_home();
+    }
+else if (tim==floor(40*timmult)){
+    scr_playsound(8);
+    for (i=0;i<4;i+=1){
+        tempid=instance_create(x,y,obj_eshot);
+        tempid.speed=global.speeds[15];
+        tempid.direction=45-(pattern*45)+(i*90);
+        }
+    tempid=instance_create(x,y,obj_eshot);
+    tempid.speed=global.speeds[14];
+    tempid.direction=random(360);
+    }
+else if (tim==floor(80*timmult)){
+    speed=0;
+    scr_home();
+    }
+else if (tim==floor(83*timmult)){
+    scr_playsound(9);
+    tempid=instance_create(x,y,obj_eshot);
+    tempid.speed=global.speeds[15];
+    tempid.direction=direction;
+    tempid=instance_create(x,y,obj_eshot);
+    tempid.speed=global.speeds[14];
+    tempid.direction=random(360);
+    }
+else if (tim==floor(86*timmult)){
+    tempid=instance_create(x,y,obj_eshot);
+    tempid.speed=global.speeds[16];
+    tempid.direction=direction;
+    }
+else if (tim==floor(89*timmult)){
+    tempid=instance_create(x,y,obj_eshot);
+    tempid.speed=global.speeds[17];
+    tempid.direction=direction;
+    }
+else if (tim==floor(120*timmult)){
+    speed=global.speeds[13];
+    if (pattern==0)
+        scr_home();
+    else
+        direction=random(360);
+    pattern=1-pattern;
+    tim=0;
+    }
+tim+=1;
+
+//Change facing
+if (tim>=-13){
+    if (direction>90 && direction<=270)
+        image_single=2;
+    else
+        image_single=3;
+    }
+
+scr_pixelsize();
+@02ec5f scr_tetronstep
+@02ec75 //Set HP
+if (!sethp){
+    sethp=1;
+    hp=global.hps[7];
+    }
+
+//Death
+if (damage>=hp && instance_exists(obj_hero)){
+    scr_playmusic(99);
+    scr_stopsound();
+    scr_playsound(1,1);
+    blink=1;
+    obj_hero.nocheateffects=1;
+    go=0;
+    busy=1;
+    speed=0;
+    damage=0;
+    with (obj_laser)
+        instance_destroy();
+    with (obj_shot)
+        instance_destroy();
+    with (obj_flame)
+        instance_destroy();
+    with (obj_explo){
+        freeze=1;
+        alarm[0]=1000;
+        }
+    obj_sabot.cannotpause=1;
+    with (obj_hero)
+        ignorecontrols=1;
+    }
+
+//Movement
+scr_enemymove(24,40);
+
+//Timeline
+if (global.difficulty==0)
+    timmult=1.5;
+else
+    timmult=1;
+if (go==1){
+    if (tim==0){
+        speed=global.speeds[18];
+        direction=random(140)+110;
+        }
+    else if (tim==floor(40*timmult)){
+        scr_playsound(9);
+        if (image_single==0){
+            tempid=instance_create(x-24,y+2,obj_laser);
+            tempid.speed=global.speeds[19];
+            with (tempid)
+                scr_home();
+            }
+        else{
+            tempid=instance_create(x+23,y+2,obj_laser);
+            tempid.speed=global.speeds[19];
+            with (tempid)
+                scr_home();
+            }        
+        }
+    else if (tim==floor(80*timmult)){
+        direction+=180;
+        scr_playsound(9);
+        if (image_single==0){
+            tempid=instance_create(x-24,y+2,obj_laser);
+            tempid.speed=global.speeds[19];
+            with (tempid)
+                scr_home();
+            }
+        else{
+            tempid=instance_create(x+23,y+2,obj_laser);
+            tempid.speed=global.speeds[19];
+            with (tempid)
+                scr_home();
+            }        
+        }
+    else if (tim==floor(120*timmult)){
+        speed=0;
+        busy=1;
+        }
+    else if (tim==floor(124*timmult))
+        image_single=0;
+    else if (tim==floor(128*timmult)){
+        scr_playsound(9);
+        tempid=instance_create(x-24,y+2,obj_laser);
+        tempid.speed=global.speeds[20];
+        tempid.direction=202.5;
+        }
+    else if (tim==floor(144*timmult))
+        image_single=2;
+    else if (tim==floor(148*timmult)){
+        scr_playsound(9);
+        tempid=instance_create(x+1,y+20,obj_laser);
+        tempid.speed=global.speeds[20];
+        tempid.direction=270;
+        }
+    else if (tim==floor(164*timmult))
+        image_single=1;
+    else if (tim==floor(168*timmult)){
+        scr_playsound(9);
+        tempid=instance_create(x+23,y+2,obj_laser);
+        tempid.speed=global.speeds[20];
+        tempid.direction=337.5;
+        tempid.image_single=3;
+        tempid.okay=1;
+        }
+    else if (tim==floor(184*timmult))
+        image_single=3;
+    else if (tim==floor(188*timmult)){
+        scr_playsound(9);
+        tempid=instance_create(x,y-24,obj_laser);
+        tempid.speed=global.speeds[20];
+        tempid.direction=0;
+        tempid=instance_create(x,y-24,obj_laser);
+        tempid.speed=global.speeds[20];
+        tempid.direction=45;
+        tempid=instance_create(x,y-24,obj_laser);
+        tempid.speed=global.speeds[20];
+        tempid.direction=90;
+        tempid=instance_create(x,y-24,obj_laser);
+        tempid.speed=global.speeds[20];
+        tempid.direction=135;
+        tempid=instance_create(x,y-24,obj_laser);
+        tempid.speed=global.speeds[20];
+        tempid.direction=180;
+        }
+    else if (tim==floor(220*timmult)){
+        speed=global.speeds[18];
+        direction=random(360);
+        busy=0;
+        if (x+24>obj_hero.x)
+            image_single=0;
+        else
+            image_single=1;
+        }
+    else if (tim==floor(260*timmult)){
+        direction=random(360);
+        scr_playsound(9);
+        if (image_single==0){
+            tempid=instance_create(x-24,y+2,obj_laser);
+            tempid.speed=global.speeds[19];
+            with (tempid)
+                scr_home();
+            }
+        else{
+            tempid=instance_create(x+23,y+2,obj_laser);
+            tempid.speed=global.speeds[19];
+            with (tempid)
+                scr_home();
+            }        
+        }
+    else if (tim==floor(300*timmult))
+        speed=0;
+    else if (tim==floor(320*timmult)){
+        scr_playsound(9);
+        if (image_single==0){
+            tempid=instance_create(x-24,y+2,obj_laser);
+            tempid.speed=global.speeds[19];
+            with (tempid)
+                scr_home();
+            }
+        else{
+            tempid=instance_create(x+23,y+2,obj_laser);
+            tempid.speed=global.speeds[19];
+            with (tempid)
+                scr_home();
+            }        
+        }
+    else if (tim==floor(360*timmult)){
+        speed=global.speeds[18];
+        scr_home();
+        tim=0;
+        }
+    tim+=1;
+    }
+
+//Change facing
+if (!busy){
+    if (x+24>obj_hero.x)
+        image_single=0;
+    else
+        image_single=1;
+    }
+
+//Blink
+if (blink){
+    with (obj_explo){
+        freeze=1;
+        alarm[0]=1000;
+        }
+    blinkcycle+=1;
+    if (blinkcycle mod 4<=1){
+        visible=0;
+        obj_explo.visible=0;
+        obj_hero.visible=0;
+        }
+    else{
+        visible=1;
+        obj_explo.visible=1;
+        obj_hero.visible=1;
+        }
+    if (blinkcycle==120)
+        room_goto(rom_ending);
+    }
+
+scr_pixelsize();
+@0301f2 scr_herostep
+@030206 //Crushed by moving landscape
+if (!place_free(x,y) && !global.invincible && !global.noclip)
+    scr_death();
+
+//Movement
+pressx=0;
+pressy=0;
+if (ignorecontrols){
+    madd=0;
+    shield=0;
+    }
+else{
+    if (keyboard_check(vk_up))
+        pressy=-1;
+    else if (keyboard_check(vk_down))
+        pressy=1;
+    if (keyboard_check(vk_left))
+        pressx=-1;
+    else if (keyboard_check(vk_right))
+        pressx=1;
+    if (pressx!=0 && pressy!=0)
+        madd+=global.speeds[2];
+    else if (pressx!=0 || pressy!=0)
+        madd+=global.speeds[1];
+    else
+        shield=0;
+    while (madd>global.pixelsize){
+        madd-=global.pixelsize;
+        movex=x+pressx*global.pixelsize;
+        movey=y+pressy*global.pixelsize;
+        if (place_free(movex,movey) || global.noclip){
+            x=movex;
+            y=movey;
+            shield=0;
+            flamecycle+=1;
+            }
+        else if (place_free(movex,y)){
+            x=movex;
+            shield=1;
+            flamecycle+=1;
+            }
+        else if (place_free(x,movey)){
+            y=movey;
+            shield=1;
+            flamecycle+=1;
+            }
+        else
+            shield=1;
+        }
+    }
+//Fix when changing option on the fly
+if (global.pixelsize==2 && (x mod 2==1 || y mod 2==1)){
+    tryx=floor(x/2)*2;
+    tryy=floor(y/2)*2;
+    trydone=0;
+    for (i=0;i<2;i+=1){
+        for (j=0;j<2;j+=1){
+            if ((place_free(tryx+i*2,tryy+j*2) || global.noclip) && !trydone){
+                x=tryx;
+                y=tryy;
+                trydone=1;
+                }
+            }
+        }
+    }
+
+//Shield
+if (shield){
+    if (!global.invincible){
+        shielddamage+=1;
+        if (shielddamage==shielddamagemax)
+            scr_death();
+        }
+    shieldcycle+=1;
+    }
+else{
+    shielddamage=0;
+    shieldcycle=0;
+    }
+
+//Flame
+if (flamecycle>=12/global.pixelsize){
+    flamecycle=0;
+    if (facing==0)
+        instance_create(x+4,y+2,obj_flame);
+    else
+        instance_create(x-6,y+2,obj_flame);
+    }
+
+//Activate autofire
+pressautoprev=pressauto;
+if (!ignorecontrols && keyboard_check(vk_space))
+    pressauto=1;
+else
+    pressauto=0;
+if (pressauto && !pressautoprev){
+    global.autofire=1-global.autofire;
+    autofirecyc=0;
+    scr_playsound(16);
+    }
+
+//Autofire
+if (global.autofire){
+    if (autofirecyc<4)
+        autofirecyc+=1;
+    if (autofirecyc>=4){
+        if (global.autofireconstant)
+            scr_herofire(facing);
+        else if (!ignorecontrols && (keyboard_check(ord(global.fireright)) || keyboard_check(ord("2")) || keyboard_check(vk_numpad2)))
+            scr_herofire(1);
+        else if (!ignorecontrols && (keyboard_check(ord(global.fireleft)) || keyboard_check(ord("1")) || keyboard_check(vk_numpad1)))
+            scr_herofire(0);
+        }
+    }
+
+//Fire
+fireleftprev=fireleft;
+if (!ignorecontrols && (keyboard_check(ord(global.fireleft)) || keyboard_check(ord("1")) || keyboard_check(vk_numpad1))){
+    if (global.autofire)
+        facing=0;
+    else
+        fireleft=1;
+    }
+else
+    fireleft=0;
+firerightprev=fireright;
+if (!ignorecontrols && (keyboard_check(ord(global.fireright)) || keyboard_check(ord("2")) || keyboard_check(vk_numpad2))){
+    if (global.autofire)
+        facing=1;
+    else
+        fireright=1;
+    }
+else
+    fireright=0;
+if (fireleft && !fireleftprev)
+    scr_herofire(0);
+if (fireright && !firerightprev)
+    scr_herofire(1);
+@030fd5 scr_heroendstep
+@030fec //Stop on screen edges
+if (obj_sabot.fightingboss && !global.noclip){
+    if (x<obj_sabot.x+6)
+        x=obj_sabot.x+6;
+    else if (x>obj_sabot.x+314)
+        x=obj_sabot.x+314;
+    if (y<obj_sabot.y+8)
+        y=obj_sabot.y+8;
+    else if (y>obj_sabot.y+312)
+        y=obj_sabot.y+312;
+    }
+
+//Scroll and goal
+if ((!obj_sabot.fightingboss || global.noclip) && (x<obj_sabot.x+6 || x>obj_sabot.x+320-6 || y<obj_sabot.y+8 || y>obj_sabot.y+320-8)){
+    if (place_meeting(x,y,obj_goal)){
+        scr_stopsound();
+        scr_playmusic(99);
+        room_goto(rom_complete);
+        }
+    if (x<obj_sabot.x+6){
+        x-=34;
+        obj_sabot.x-=320;
+        }
+    else if (x>obj_sabot.x+320-6){
+        x+=34;
+        obj_sabot.x+=320;
+        }
+    else if (y<obj_sabot.y+8){
+        y-=36;
+        obj_sabot.y-=320;
+        }
+    else if (y>obj_sabot.y+320-8){
+        y+=36;
+        obj_sabot.y+=320;
+        }
+    with (obj_sabot){
+        scr_scroll();
+        firstscroll=1;
+        }
+    }
+
+@0313ff scr_enemymove
+@031414 //Bounce on screen edges
+//argument0 = width
+//argument1 = height
+if (x<obj_sabot.x+argument0)
+    hspeed=abs(hspeed);
+if (x>obj_sabot.x+320-argument0)
+    hspeed=-abs(hspeed);
+if (y<obj_sabot.y+argument1)
+    vspeed=abs(vspeed);
+if (y>obj_sabot.y+320-argument1)
+    vspeed=-abs(vspeed);
+@031545 scr_playmusic
+@03155a //argument0 is song (set to 99 for no song)
+scr_stopmusic();
+global.songplaying=argument0;
+if (global.musicvolume>0 && global.songplaying!=99){
+    if (global.song[global.songplaying]>-1){
+        XmusicPlay(global.song[global.songplaying]);
+        XmusicRepeat(global.song[global.songplaying],1);
+        }
+    }
+@0316a4 scr_respawn
+@0316b7 if (global.level==6){
+    if (fightingboss)
+        scr_playmusic(6);
+    fightingboss=0;
+    flashtime=0;
+    flashtimecyc=0;
+    obj_tetron.x=obj_tetron.xstart;
+    obj_tetron.y=obj_tetron.ystart;
+    obj_tetron.damage=0;
+    obj_tetron.image_single=0;
+    obj_tetron.busy=0;
+    obj_tetron.sethp=0;
+    obj_tetron.go=0;
+    obj_tetron.tim=0;
+    tim=0;
+    }
+scr_stopsound();
+
+if (global.men>0 && !global.skipit)
+    scr_playsound(11);
+if (global.skipit)
+    global.skipit=0;
+
+x=floor(checkpointx/320)*320;
+y=floor(checkpointy/320)*320;
+scr_scroll();
+
+if (global.men>0)
+    instance_create(checkpointx,checkpointy,obj_hero);
+else{
+    alarm[0]=120;
+    gameover=1;
+    }
+
+if (global.men<5 || global.level>1){
+    if (global.men<=0){
+        report="GAME OVER";
+        firstscroll=1;
+        }
+    else if (global.men==1){
+        report="1 LIFE LEFT";
+        obj_sabot.cannotpause=0;
+        }
+    else{
+        report=string(global.men)+" LIVES LEFT";
+        obj_sabot.cannotpause=0;
+        }
+    reportxoff=scr_textoffwide(report);
+    }
+
+//Is there a checkpoint in starting room?
+if (!firstcheckpoint){
+    firstcheckpoint=1;
+    if (instance_number(obj_checkpoint)==1 && global.difficulty<2){
+        obj_checkpoint.ready=0;
+        obj_checkpoint.ready2=1;
+        checkpointx=obj_checkpoint.x+8;
+        checkpointy=obj_checkpoint.y-24;
+        }
+    }
+
+@031c51 scr_introsabotstep
+@031c6b scr_sound();
+
+if (state==2 && cyc==0 && explo==0)
+    scr_playsound(7);
+if (state==5 && cyc==8)
+    scr_restartgame();
+cyc+=1;
+
+@031cf9 scr_restartgame
+@031d10 scr_stopsound();
+scr_playmusic(99);
+room_goto(rom_title);
+
+@031d55 scr_sabotstep
+@031d6a scr_sound();
+
+//Fade music on game over
+if (gameover){
+    gameovercyc+=1;
+    if (gameovercyc<80)
+        scr_finemusicvolume(0.225*global.musicvolume*((80-gameovercyc)/80));
+    else if (gameovercyc==80)
+        scr_stopmusic();
+    }
+
+//Empty codestring
+if (pause){
+    codestring="";
+    keyboard_string="";
+    }
+
+//Pause menu cooldown
+if (inputcooldown>0 && tier!=99)
+    inputcooldown-=1;
+
+//Tetron throne room flash
+else if (flashtime==1){
+    if (flashtimecyc==0)
+        scr_playmusic(99);
+    else if (flashtimecyc==30)
+        scr_playmusic(7);
+    if (flashtimecyc==30 || flashtimecyc==42 || flashtimecyc==54 || flashtimecyc==66 || flashtimecyc==78 || flashtimecyc==90 || flashtimecyc==102){
+        with (obj_block)
+            visible=0;
+        }
+    else if (flashtimecyc==36 || flashtimecyc==48 || flashtimecyc==60 || flashtimecyc==72 || flashtimecyc==84 || flashtimecyc==96 || flashtimecyc==108){
+        with (obj_block)
+        visible=1;
+        }
+    else if (flashtimecyc==114){
+        x-=640;
+        y+=320;
+        with (obj_block)
+            visible=1;
+        obj_tetron.x-=640;
+        obj_tetron.y+=320;
+        obj_tetron.go=1;
+        obj_tetron.tim=0;
+        cannotpause=0;
+        with (obj_hero){
+            ignorecontrols=0;
+            x-=640;
+            y+=320;
+            }
+        scr_scroll();
+        with (obj_block)
+            visible=0;
+        }
+    flashtimecyc+=1;
+    }
+
+//Hero touches checkpoint
+touchcheckpoint=0;
+with (obj_hero){
+    if (place_meeting(x,y+32,obj_checkpoint))
+        obj_sabot.touchcheckpoint=1;
+    }
+if (touchcheckpoint==1){
+    if (obj_checkpoint.ready){
+        obj_checkpoint.ready=0;
+        obj_checkpoint.ready2=0;
+        checkpointx=obj_checkpoint.x+8;
+        checkpointy=obj_checkpoint.y-24;
+        report="CHECKPOINT SET";
+        reportxoff=scr_textoffwide(report);
+        if (global.level==1){
+            report2="TOUCH AGAIN FOR AUTOMAP";
+            report2xoff=scr_textoffwide(report2);
+            }
+        scr_playsound(13);
+        with (obj_annihilator){
+            instance_create(x,y,obj_explo);
+            instance_create(x-8,y,obj_explo);
+            instance_create(x+8,y,obj_explo);
+            instance_create(x,y-8,obj_explo);
+            instance_create(x,y+8,obj_explo);
+            instance_destroy();
+            }
+        with (obj_drone){
+            instance_create(x,y,obj_explo);
+            instance_destroy();
+            }
+        with (obj_reaver){
+            instance_create(x,y,obj_explo);
+            instance_destroy();
+            }
+        with (obj_crusher){
+            instance_create(x,y,obj_explo);
+            instance_destroy();
+            }
+        with (obj_hunter){
+            instance_create(x,y,obj_explo);
+            instance_destroy();
+            }
+        with (obj_spawner){
+            instance_create(x,y+2,obj_explo);
+            instance_create(x,y-6,obj_explo);
+            instance_create(x-12,y+8,obj_explo);
+            instance_create(x+12,y+8,obj_explo);
+            instance_destroy();
+            }
+        with (obj_eshot){
+            instance_create(x,y,obj_explo);
+            instance_destroy();
+            }
+        }
+    //Automap
+    else if (obj_checkpoint.ready2){
+        obj_checkpoint.ready2=0;
+        pause=1;
+        tier=1;
+        selected=0;
+        if (instance_number(obj_hero)==1){
+            heromapposx=floor(obj_hero.x/320*20)*2-20;
+            if (global.level==5)
+                heromapposy=floor(obj_hero.y/320*20)*2-60;
+            else
+                heromapposy=floor(obj_hero.y/320*20)*2-20;
+            }
+        else{
+            heroposx=100000;
+            heroposy=100000;
+            }
+        scr_stopsound();
+        scr_playsound(15)
+        instance_deactivate_all(1);
+        }
+    }
+@032cca scr_stopsound
+@032cdf //Stop all sounds
+if (global.soundsystem==0){
+    for (i=0;i<global.numsounds;i+=1){
+        if (global.xesound[i]!=-1)
+            XsoundStop(global.xesound[i]);
+        }
+    }
+else{
+    repeat(10){
+        for (i=0;i<global.numsounds;i+=1){
+            if (global.sound[i]!=-1)
+                sound_stop(global.sound[i]);
+            }
+        }
+    }
+@032e58 scr_introsabotcreate
+@032e74 //Intro sabot
+global.gmversion=5; //Also check scr_initsound
+
+//Init audio
+XaudioInit("XeAudiere.dll");
+scr_initsound();
+scr_initmusic();
+
+scr_createtext();
+state=0;
+cyc=0;
+explo=0;
+bigannix=-320;
+bigannispd=36;
+biganniimg=0;
+global.supergun=0;
+global.infiniteshots=0;
+global.autofire=0;
+global.invincible=0;
+global.fullmaps=0;
+global.noclip=0;
+global.difficulty=1;
+global.level=1;
+global.firsttitle=0;
+global.songplaying=99;
+global.bonusviewending=0;
+
+global.levels=1;
+global.fullscreen=0;
+global.soundvolume=4;
+global.musicvolume=4;
+global.fireleft="Z";
+global.fireright="X";
+global.bossflash=1;
+global.pixelsize=2;
+global.autofireconstant=0;
+global.soundsystem=1;
+global.cheatcodes=1;
+for (i=0;i<10;i+=1)
+    global.specialbake[i]=0;
+
+scr_load();
+scr_soundvolume();
+scr_musicvolume();
+scr_playmusic(99);
+
+for (i=0;i<21;i+=1){
+    for (j=0;j<21;j+=1)
+        fade[i,j]=0;
+    }
+fadecyc=-8;
+fadetemp=0;
+@033236 scr_endgame
+@033249 //Executed on end game event
+//argument0 1=nosave
+if (argument0!=1)
+    scr_save();
+
+scr_stopsound();
+for (i=0;i<global.numsounds;i+=1){
+    if (global.xesound[i]>-1){
+        XsoundStop(global.xesound[i])
+        XsoundFree(global.xesound[i]);
+        }
+    }
+for (i=0;i<global.numsongs;i+=1){
+    if (global.song[i]>-1){
+        XmusicStop(global.song[i])
+        XmusicFree(global.song[i]);
+        }
+    } 
+XsoundCleanup();
+XmusicCleanup();
+XaudioFree();
+
+@033431 scr_pressf3
+@033444 global.fullscreen=1-global.fullscreen;
+scr_fullscreen();
+@033485 scr_herofire
+@033499 //argument0 0=left 1=right
+if (!global.supergun && (instance_number(obj_shot)<5 || global.infiniteshots)){
+    facing=argument0;
+    autofirecyc=0;
+    tempid=instance_create(x-4+argument0*6,y,obj_shot);
+    tempid.spd=global.speeds[3];
+    tempid.facing=argument0;
+    }
+if (global.supergun && (instance_number(obj_shot)<9 || global.infiniteshots)){
+    facing=argument0;
+    autofirecyc=0;
+    tempid=instance_create(x-4+argument0*6,y,obj_shot);
+    tempid.spd=global.speeds[3];
+    tempid.facing=argument0;
+    tempid=instance_create(x-4+argument0*6,y,obj_shot);
+    tempid.spd=global.speeds[4];
+    tempid.facing=argument0;
+    }
+@03372b scr_createtext
+@033741 //Create proportional font set
+for (i=0;i<100;i+=1)
+    global.pf[i]=8;
+
+global.pf[0]=4; //space
+global.pf[1]=4; //!
+global.pf[4]=8; //$ (long space)
+global.pf[6]=2; //& (short space)
+global.pf[7]=4; //'
+global.pf[8]=10; //(
+global.pf[9]=10; //)
+global.pf[12]=6; //,
+global.pf[14]=4; //.
+global.pf[15]=4; /// (mid space)
+global.pf[26]=4; //:
+global.pf[27]=4; //;
+global.pf[28]=10; //<
+global.pf[30]=10; //>
+global.pf[41]=4; //I
+global.pf[45]=12; //M
+global.pf[46]=10; //N
+global.pf[55]=12; //W
+global.pf[59]=10; //[
+global.pf[61]=10; //]
+
+@03397b scr_linebreak
+@033990 //Linebreak a string of proportional text and returns new text
+pftext=argument0; //text
+pfhor=argument1; //horizontal maximum
+textrows=0; //rows of actual text
+pfx=0; //cursor x
+pfchar=0; //current character 0-94
+pfnewtext=pftext; //modified text
+pflen=string_length(pfnewtext); //string length
+//insert #s
+if (pflen>0){
+    for (pfi=0;pfi<pflen;pfi+=1){
+        pfchar=ord(string_char_at(pfnewtext,pfi+1))-32;
+        pfx+=global.pf[pfchar];
+        if (pfchar==3){
+            textrows+=1;
+            pfx=0;
+            }
+        if (pfx>pfhor+1){
+            textrows+=1;
+            pfx=0;
+            while (pfi>0 && pfchar!=0){
+                pfi-=1;
+                pfchar=ord(string_char_at(pfnewtext,pfi+1))-32;
+                if (pfi==0)
+                    return "X";
+                }
+            if (pfchar==0){
+                pfnewtext=string_insert("#",pfnewtext,pfi+1);
+                pfnewtext=string_delete(pfnewtext,pfi+2,1);
+                }
+            }
+        }
+    }
+return (pfnewtext);
+
+
+@033db7 scr_findlength
+@033dcd //Returns the pixel width of a string of text without linebreaks
+pffltext=argument0; //text
+pffllen=string_length(pffltext); //string length
+pfflx=0;
+
+if (pffllen>0){
+    for (pfi=0;pfi<pffllen;pfi+=1){
+        pfchar=ord(string_char_at(pffltext,pfi+1))-32;
+        pfflx+=global.pf[pfchar];
+        }
+    }
+return pfflx;
+
+@033f23 scr_holdstring
+@033f39 if (string_length(keyboard_string)>0)
+    codestring=string_copy(keyboard_string,string_length(keyboard_string)-5,6);
+
+if (instance_number(obj_hero)==1 && !pause){
+    if (!obj_hero.ignorecontrols){
+        nocheatmsg=0;
+        //INVINCIBLE
+        if (string_upper(codestring)="RGIOSA"){
+            codestring="";
+            keyboard_string="";
+            if (global.cheatcodes){
+                global.invincible=1-global.invincible;
+                holdscyc=60;
+                if (global.invincible)
+                    holdsmsg="INVINCIBILITY ON";
+                else
+                    holdsmsg="INVINCIBILITY OFF";
+                holdsmsgoff=160-floor(scr_findlength(holdsmsg)/2);
+                scr_playsound(1);
+                }
+            else
+                nocheatmsg=1;
+            }
+        
+        //FILL MAP
+        else if (string_upper(codestring)="RGFILL"){
+            codestring="";
+            keyboard_string="";
+            if (global.cheatcodes){
+                if (global.difficulty==2){
+                    holdscyc=60;
+                    holdsmsg="NO EFFECT ON THIS DIFFICULTY";
+                    holdsmsgoff=160-floor(scr_findlength(holdsmsg)/2);
+                    scr_playsound(1);
+                    }
+                else{
+                    holdscyc=60;
+                    global.fullmaps=1-global.fullmaps;
+                    if (global.fullmaps)
+                        holdsmsg="CHECKPOINT AUTOMAP FILLED";
+                    else
+                        holdsmsg="AUTOMAP RETURNED TO NORMAL";
+                    holdsmsgoff=160-floor(scr_findlength(holdsmsg)/2);
+                    scr_playsound(1);
+                    }
+                }
+            else
+                nocheatmsg=1;
+            }
+
+        //GIVE LIVES
+        else if (string_upper(codestring)="RGCATS"){
+            codestring="";
+            keyboard_string="";
+            if (global.cheatcodes){
+                holdscyc=60;
+                holdsmsg="MAX LIVES";
+                global.men=5;
+                holdsmsgoff=160-floor(scr_findlength(holdsmsg)/2);
+                scr_playsound(1);
+                }
+            else
+                nocheatmsg=1;
+            }
+        
+        //GIVE SUPERGUN
+        else if (string_upper(codestring)="RGGIVE"){
+            codestring="";
+            keyboard_string="";
+            if (global.cheatcodes){
+                global.supergun=1-global.supergun;
+                holdscyc=60;
+                if (global.supergun){
+                    holdsmsg="SUPERGUN";
+                    scr_playsound(14);
+                    }
+                else{
+                    holdsmsg="NO SUPERGUN";
+                    scr_playsound(1);
+                    }
+                holdsmsgoff=160-floor(scr_findlength(holdsmsg)/2);
+                }
+            else
+                nocheatmsg=1;
+            }
+
+        //INFINITE SHOTS ON SCREEN
+        else if (string_upper(codestring)="RGCELL"){
+            codestring="";
+            keyboard_string="";
+            if (global.cheatcodes){
+                holdscyc=60;
+                global.infiniteshots=1-global.infiniteshots;
+                if (global.infiniteshots)
+                    holdsmsg="INFINITE SHOTS ON SCREEN";
+                else
+                    holdsmsg="LIMITED SHOTS ON SCREEN";
+                holdsmsgoff=160-floor(scr_findlength(holdsmsg)/2);
+                scr_playsound(1);
+                }
+            else
+                nocheatmsg=1;
+            }
+        
+        //LEVEL SKIP
+        else if (string_upper(codestring)="RGWISH"){
+            codestring="";
+            keyboard_string="";
+            if (global.cheatcodes){
+                scr_stopsound();
+                scr_playmusic(99);
+                if (global.level==6)
+                    room_goto(rom_ending);
+                else
+                    room_goto(rom_complete);
+                }
+            else
+                nocheatmsg=1;
+            }
+        
+        //EXPLODE
+        else if (string_upper(codestring)="RGNULL"){
+            codestring="";
+            keyboard_string="";
+            if (global.cheatcodes){
+                holdscyc=60;
+                if (global.invincible)
+                    holdsmsg="NOT INVINCIBLE ENOUGH";
+                else
+                    holdsmsg="EXPLODE";
+                with (obj_hero)
+                    scr_death();
+                holdsmsgoff=160-floor(scr_findlength(holdsmsg)/2);
+                }
+            else
+                nocheatmsg=1;
+            }
+        
+        //NOCLIP
+        else if (string_upper(codestring)="RGCLIP"){
+            codestring="";
+            keyboard_string="";
+            if (global.cheatcodes){
+                global.noclip=1-global.noclip;
+                holdscyc=60;
+                if (global.noclip)
+                    holdsmsg="PASS THROUGH WALLS ON";
+                else
+                    holdsmsg="PASS THROUGH WALLS OFF";
+                holdsmsgoff=160-floor(scr_findlength(holdsmsg)/2);
+                scr_playsound(1);
+                }
+            else
+                nocheatmsg=1;
+            }
+        //CHEATS ARE DISABLED
+        if (nocheatmsg){
+            nocheatmsg=0;
+            holdscyc=60;
+            holdsmsg="CHEATS ARE DISABLED IN OPTIONS MENU";
+            holdsmsgoff=160-floor(scr_findlength(holdsmsg)/2);
+            scr_playsound(1);
+            }
+        }
+    }
+@035521 scr_sabotdraw
+@035536 //Draw over Hero inside walls
+if (instance_number(obj_hero)==1){
+    if (global.noclip){
+        for (i=0;i<6;i+=1){
+            for (j=0;j<9;j+=1){
+                if ((dotsl[i,j]>=2-global.autofire && obj_hero.facing==0) || (dotsr[i,j]>=2-global.autofire && obj_hero.facing==1)){
+                    if (floor(obj_hero.noclipcyc/2)!=j){
+                        tempx=obj_hero.x-6+i*2;
+                        tempy=obj_hero.y-8+j*2;
+                        if (!place_free(tempx,tempy))
+                            draw_sprite(spr_flame,1,tempx,tempy);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+//Help text
+if (!firstscroll && global.level==1 && x==xstart && y==ystart && !gameover){
+    scr_drawtext(x+helptextoff[0],y+120,helptext[0]);
+    scr_drawtext(x+helptextoff[1],y+136,helptext[1]);
+    }
+if (!firstscroll && x==xstart && y==ystart && !gameover){
+    if (global.level==6){
+        scr_drawtext(x+helptextoff[2],y+136,helptext[2]);
+        scr_drawtext(x+helptextoff[3],y+152,helptext[3]);
+        }
+    else{
+        scr_drawtext(x+helptextoff[2],y+176,helptext[2]);
+        scr_drawtext(x+helptextoff[3],y+192,helptext[3]);
+        }
+    }
+
+//Report
+if (report!="")
+    scr_drawtext(x+reportxoff,y+reportyoff,report);
+if (report2!="")
+    scr_drawtext(x+report2xoff,y+reportyoff+16,report2);
+
+//Cheat message
+if (holdscyc>0 && !pause){
+    for (i=0;i<20;i+=1)
+        draw_sprite(spr_black,0,x+i*16,y-2);
+    scr_drawtext(x+holdsmsgoff,y+2,holdsmsg);
+    holdscyc-=1;
+    if (holdscyc==0)
+        holdsmsg="";
+    }
+
+//Pause
+if (pause && tier==0){
+    for (i=0;i<2;i+=1){
+        for (j=0;j<2;j+=1)
+            draw_sprite(spr_allblack,0,x+i*160,y+j*160);
+        }
+    draw_sprite(spr_pause,0,x+122,y+48);
+    temptext[0]="RESUME GAME";
+    temptext[1]="OPTIONS";
+    temptext[2]="QUIT TO TITLE";
+    temptext[3]="QUIT GAME";
+    for (i=0;i<selections;i+=1)
+        scr_drawtext(x+114,y+120+i*20,temptext[i]);
+    draw_sprite(spr_hero,1,x+100,y+124+selected*20);
+    }
+
+//Automap
+else if (pause && tier==1){
+    mapcyc+=1;
+    if (mapcyc==12)
+        mapcyc=0;
+    for (i=0;i<2;i+=1){
+        for (j=0;j<2;j+=1)
+            draw_sprite(spr_allblack,0,x+i*160,y+j*160);
+        }
+    if (global.level==1)
+        tempsprite=spr_map_level1;
+    else if (global.level==2)
+        tempsprite=spr_map_level2;
+    else if (global.level==3)
+        tempsprite=spr_map_level3;
+    else if (global.level==4)
+        tempsprite=spr_map_level4;
+    else if (global.level==5)
+        tempsprite=spr_map_level5;
+    else if (global.level==6)
+        tempsprite=spr_map_level6;
+    else if (global.level==8)
+        tempsprite=spr_map_levelx;
+    draw_sprite(tempsprite,floor(mapcyc/6)*2,x,y);
+    mapleft=x+(320-mapwidth*40)/2;
+    maptop=y+(320-mapheight*40)/2;
+    
+    //Room covers
+    if (!global.fullmaps){
+        for (i=0;i<mapwidth;i+=1){
+            for (j=0;j<mapheight;j+=1){
+                if (map[i,j]==0){
+                    draw_sprite(spr_mapblack,0,mapleft+i*40,maptop+j*40);
+                    if (i==0)
+                        draw_sprite(spr_mapblack,2,mapleft+i*40,maptop+j*40);
+                    if (i==mapwidth-1)
+                        draw_sprite(spr_mapblack,3,mapleft+i*40,maptop+j*40);
+                    if (j==0)
+                        draw_sprite(spr_mapblack,4,mapleft+i*40,maptop+j*40);
+                    if (j==mapheight-1)
+                        draw_sprite(spr_mapblack,5,mapleft+i*40,maptop+j*40);
+                    }
+                }
+            }
+        }
+    if (mapcyc>=6)
+        draw_sprite(spr_mapblack,1,mapleft+heromapposx,maptop+heromapposy);
+    if (global.level==5){
+        if (map[3,0]==0 && map[4,0]==0){
+            scr_drawtext(x+maptextoff[0],y+8,maptext[0]);
+            scr_drawtext(x+maptextoff[1],y+24,maptext[1]);
+            }
+        }
+    else{
+        scr_drawtext(x+maptextoff[0],maptop-34,maptext[0]);
+        scr_drawtext(x+maptextoff[1],maptop-18,maptext[1]);
+        scr_drawtext(x+maptextoff[2],maptop+mapheight*40+8,maptext[2]);
+        }
+    }
+@0365b0 scr_herodraw
+@0365c4 //Outside boundary
+if (obj_sabot.x<0 || obj_sabot.y<0 || obj_sabot.x>=room_width || obj_sabot.y>=room_height){
+    for (i=0;i<2;i+=1){
+        for (j=0;j<2;j+=1)
+            draw_sprite(spr_allblack,0,obj_sabot.x+i*160,obj_sabot.y+j*160);
+        }
+    }
+if (global.level==5 && obj_sabot.x>=320 && obj_sabot.y==0){
+    for (i=0;i<2;i+=1){
+        for (j=0;j<2;j+=1)
+            draw_sprite(spr_allblack,0,obj_sabot.x+i*160,obj_sabot.y+j*160);
+        }
+    }
+
+//Draw self
+noclipcyc+=1;
+if (noclipcyc==64)
+    noclipcyc=0;
+//Noclip or normal
+if (global.noclip && noclipcyc<16 && !nocheateffects)
+    draw_sprite(sprite_index,2+floor(noclipcyc/2)+facing*8,x,y);
+else
+    draw_sprite(sprite_index,facing,x,y);
+//Autofire
+if (global.autofire){
+    if (!(global.noclip && noclipcyc>=2 && noclipcyc<=3))
+        draw_sprite(spr_flame,0,x+4-facing*10,y-6);
+    if (!(global.noclip && noclipcyc>=4 && noclipcyc<=5))
+        draw_sprite(spr_flame,0,x+4-facing*10,y-4);
+    }
+//Shield
+if (shield && shieldcycle mod 3<=1)
+    draw_sprite(spr_shield,floor(shielddamage/shielddamagemax*8),round(x),round(y));
+//Invincible
+if (global.invincible && !nocheateffects){
+    tempx=round((x-1+(cos(degtorad(noclipcyc*5.625)))*7.9)/global.pixelsize)*global.pixelsize;
+    tempy=round((y-1-(sin(degtorad(noclipcyc*5.625)))*9.9)/global.pixelsize)*global.pixelsize;
+    draw_sprite(spr_flame,0,tempx,tempy);
+    tempx=round((x-1+(cos(degtorad(noclipcyc*5.625+180)))*7.9)/global.pixelsize)*global.pixelsize;
+    tempy=round((y-1-(sin(degtorad(noclipcyc*5.625+180)))*9.9)/global.pixelsize)*global.pixelsize;
+    draw_sprite(spr_flame,0,tempx,tempy);
+    }
+@036c52 scr_soundvolume
+@036c69 //Change volume of all sounds
+//Audiere
+tempvol=0.25*global.soundvolume;
+for (i=0;i<global.numsounds;i+=1){
+    if (global.xesound[i]!=-1)
+        XsoundVolume(global.xesound[i],tempvol);
+    }
+//GM
+tempvol=0.04*global.soundvolume+0.84;
+for (i=0;i<global.numsounds;i+=1){
+    if (global.sound[i]!=-1)
+        sound_volume(global.sound[i],tempvol);
+    }
+@036dde scr_textoffwide
+@036df5 //Centers a text
+return (162-ceil(scr_findlength(argument0)/4)*2);
+@036e44 scr_stopmusic
+@036e59 //Stop specific song
+if (global.songplaying!=99){
+    if (global.song[global.songplaying]>-1){
+        XmusicStop(global.song[global.songplaying]);
+        XmusicReset(global.song[global.songplaying]);
+        }
+    }
+@036f54 scr_valuecheck
+@036f6a //Value checks
+if (ord(global.fireleft)<65 || ord(global.fireleft)>90 || ord(global.fireright)<65 || ord(global.fireright)>90 || global.fireleft==global.fireright){
+    global.fireleft="Z";
+    global.fireright="X";
+    }
+if (global.levels<1 || global.levels>7)
+    global.levels=1;
+if (global.fullscreen<0 || global.fullscreen>1)
+    global.fullscreen=0;
+if (global.soundvolume<0 || global.soundvolume>4)
+    global.soundvolume=4;
+if (global.musicvolume<0 || global.musicvolume>4)
+    global.musicvolume=4;
+if (global.bossflash<0 || global.bossflash>2)
+    global.bossflash=1;
+if (global.pixelsize<1 || global.pixelsize>2)
+    global.pixelsize=2;
+if (global.autofireconstant<0 || global.autofireconstant>1)
+    global.autofireconstant=0;
+if (global.soundsystem<0 || global.soundsystem>1)
+    global.soundsystem=1;
+if (global.cheatcodes<0 || global.cheatcodes>1)
+    global.cheatcodes=1;
+
+@037301 scr_initmusic
+@037316 global.numsongs=10;
+for (i=0;i<global.numsongs;i+=1)
+    global.song[i]=-1;
+songfilename[0]="machine.xm";
+songfilename[1]="infiltrate.xm";
+songfilename[2]="cave.xm";
+songfilename[3]="tension.xm";
+songfilename[4]="eclipse.xm";
+songfilename[5]="power.xm";
+songfilename[6]="lurk.xm";
+songfilename[7]="clash.xm";
+songfilename[8]="victory.xm";
+songfilename[9]="elite.xm";
+
+for (i=0;i<10;i+=1){
+    if (file_exists("music/"+songfilename[i]))
+        global.song[i]=XmusicLoad("music/"+songfilename[i])
+    else if (file_exists(songfilename[i]))
+        global.song[i]=XmusicLoad(songfilename[i])
+    else
+        global.song[i]=-1;
+    }
+@0375ba XmusicCleanup
+@0375cf // return: true if successful
+return(external_call(global.__xmusiccleanup))
+
+@037623 XmusicFree
+@037635 // argument0: music element
+// return: true if successful
+return(external_call(global.__xmusicfree,argument0))
+
+@0376ac XmusicIsPlaying
+@0376c3 // argument0: music element
+// return: true if is playing
+return(external_call(global.__xmusicisplaying,argument0))
+
+@03773f XmusicLength
+@037753 // argument0: music element
+// return: length (frames)
+return(external_call(global.__xmusiclength,argument0))
+
+@0377c9 XmusicLoad
+@0377db // argument0: filename (Supported file formats: Uncompressed WAV, Uncompressed AIFF, Ogg Vorbis, FLAC, MP3, MOD, S3M, IT, XM)
+// return: music element
+return(external_call(global.__xmusicload,argument0))
+
+@0378af XmusicPan
+@0378c0 // argument0: music element
+// argument1: pan
+// return: true if successful
+return(external_call(global.__xmusicpan,argument0,min(1,max(-1,argument1))))
+
+@037961 XmusicPanGet
+@037975 // argument0: music element
+// return: pan
+return(external_call(global.__xmusicpanget,argument0))
+
+@0379df XmusicPitch
+@0379f2 // argument0: music element
+// argument1: pitch
+// return: true if successful
+return(external_call(global.__xmusicpitch,argument0,min(2,max(0.5,argument1))))
+
+@037a98 XmusicPitchGet
+@037aae // argument0: music element
+// return: pitch
+return(external_call(global.__xmusicpitchget,argument0))
+
+@037b1c XmusicPlay
+@037b2e // argument0: music element
+// return: true if successful
+return(external_call(global.__xmusicplay,argument0))
+
+@037ba5 XmusicPosition
+@037bbb // argument0: music element
+// return: position (frames)
+return(external_call(global.__xmusicposition,argument0))
+
+@037c35 XmusicRepeat
+@037c49 // argument0: music element
+// argument1: repeat
+// return: true if successful
+return(external_call(global.__xmusicrepeat,argument0,argument1))
+
+@037ce1 XmusicReset
+@037cf4 // argument0: music element
+// return: true if successful
+return(external_call(global.__xmusicreset,argument0))
+
+@037d6c XmusicSeek
+@037d7e // argument0: music element
+// argument1: position (frames)
+// return: true if successful
+return(external_call(global.__xmusicseek,argument0,max(0,argument1)))
+
+@037e26 XmusicStop
+@037e38 // argument0: music element
+// return: true if successful
+return(external_call(global.__xmusicstop,argument0))
+
+@037eaf XmusicVolume
+@037ec3 // argument0: music element
+// argument1: volume
+// return: true if successful
+return(external_call(global.__xmusicvolume,argument0,min(1,max(0,argument1))))
+
+@037f69 XmusicVolumeGet
+@037f80 // argument0: music element
+// return: volume
+return(external_call(global.__xmusicvolumeget,argument0))
+
+@037ff0 XsoundCleanup
+@038005 // return: true if successful
+return(external_call(global.__xsoundcleanup))
+
+@038059 XsoundFree
+@03806b // argument0: sound element
+// return: true if successful
+return(external_call(global.__xsoundfree,argument0))
+
+@0380e2 XsoundLoad
+@0380f4 // argument0: filename (Supported file formats: Uncompressed WAV, Uncompressed AIFF, Ogg Vorbis, FLAC, MP3, MOD, S3M, IT, XM)
+// return: sound element
+return(external_call(global.__xsoundload,argument0))
+
+@0381c8 XsoundPan
+@0381d9 // argument0: sound element
+// argument1: pan
+// return: true if successful
+return(external_call(global.__xsoundpan,argument0,min(1,max(-1,argument1))))
+
+@03827a XsoundPanGet
+@03828e // argument0: sound element
+// return: pan
+return(external_call(global.__xsoundpanget,argument0))
+
+@0382f8 XsoundPitch
+@03830b // argument0: sound element
+// argument1: pitch
+// return: true if successful
+return(external_call(global.__xsoundpitch,argument0,min(2,max(0.5,argument1))))
+
+@0383b1 XsoundPitchGet
+@0383c7 // argument0: sound element
+// return: pitch
+return(external_call(global.__xsoundpitchget,argument0))
+
+@038435 XsoundPlay
+@038447 // argument0: sound element
+// return: true if successful
+return(external_call(global.__xsoundplay,argument0))
+
+@0384be XsoundStop
+@0384d0 // argument0: sound element
+// return: true if successful
+return(external_call(global.__xsoundstop,argument0))
+
+@038547 XsoundVolume
+@03855b // argument0: sound element
+// argument1: volume
+// return: true if successful
+return(external_call(global.__xsoundvolume,argument0,min(1,max(0,argument1))))
+
+@038601 XsoundVolumeGet
+@038618 // argument0: sound element
+// return: true if successful
+return(external_call(global.__xsoundvolumeget,argument0))
+
+@038694 XaudioFree
+@0386a6 if(variable_global_exists('__xaudiodllname'))
+external_free(global.__xaudiodllname)
+
+@038702 XaudioHeader
+@038716 ID3V11=0
+TITLE=0
+ARTIST=1
+ALBUM=2
+YEAR=3
+COMMENT=4
+TRACK=5
+GENRE=6
+
+@038761 XaudioInit
+@038773 // argument0: DLL filename
+if(file_exists(argument0))
+{
+global.__xaudiodllname=argument0
+global.__xmusicload=external_define(argument0,'XmusicLoad',dll_cdecl,ty_real,1,ty_string)
+global.__xmusicfree=external_define(argument0,'XmusicFree',dll_cdecl,ty_real,1,ty_real)
+global.__xmusicplay=external_define(argument0,'XmusicPlay',dll_cdecl,ty_real,1,ty_real)
+global.__xmusicstop=external_define(argument0,'XmusicStop',dll_cdecl,ty_real,1,ty_real)
+global.__xmusicvolume=external_define(argument0,'XmusicVolume',dll_cdecl,ty_real,2,ty_real,ty_real)
+global.__xmusicvolumeget=external_define(argument0,'XmusicVolumeGet',dll_cdecl,ty_real,1,ty_real)
+global.__xmusicpan=external_define(argument0,'XmusicPan',dll_cdecl,ty_real,2,ty_real,ty_real)
+global.__xmusicpanget=external_define(argument0,'XmusicPanGet',dll_cdecl,ty_real,1,ty_real)
+global.__xmusicpitch=external_define(argument0,'XmusicPitch',dll_cdecl,ty_real,2,ty_real,ty_real)
+global.__xmusicpitchget=external_define(argument0,'XmusicPitchGet',dll_cdecl,ty_real,1,ty_real)
+global.__xmusicreset=external_define(argument0,'XmusicReset',dll_cdecl,ty_real,1,ty_real)
+global.__xmusicisplaying=external_define(argument0,'XmusicIsPlaying',dll_cdecl,ty_real,1,ty_real)
+global.__xmusicseek=external_define(argument0,'XmusicSeek',dll_cdecl,ty_real,2,ty_real,ty_real)
+global.__xmusicposition=external_define(argument0,'XmusicPosition',dll_cdecl,ty_real,1,ty_real)
+global.__xmusiclength=external_define(argument0,'XmusicLength',dll_cdecl,ty_real,1,ty_real)
+global.__xmusicrepeat=external_define(argument0,'XmusicRepeat',dll_cdecl,ty_real,2,ty_real,ty_real)
+global.__xmusiccleanup=external_define(argument0,'XmusicCleanup',dll_cdecl,ty_real,0)
+global.__xsoundload=external_define(argument0,'XsoundLoad',dll_cdecl,ty_real,1,ty_string)
+global.__xsoundfree=external_define(argument0,'XsoundFree',dll_cdecl,ty_real,1,ty_real)
+global.__xsoundplay=external_define(argument0,'XsoundPlay',dll_cdecl,ty_real,1,ty_real)
+global.__xsoundstop=external_define(argument0,'XsoundStop',dll_cdecl,ty_real,1,ty_real)
+global.__xsoundvolume=external_define(argument0,'XsoundVolume',dll_cdecl,ty_real,2,ty_real,ty_real)
+global.__xsoundvolumeget=external_define(argument0,'XsoundVolumeGet',dll_cdecl,ty_real,1,ty_real)
+global.__xsoundpan=external_define(argument0,'XsoundPan',dll_cdecl,ty_real,2,ty_real,ty_real)
+global.__xsoundpanget=external_define(argument0,'XsoundPanGet',dll_cdecl,ty_real,1,ty_real)
+global.__xsoundpitch=external_define(argument0,'XsoundPitch',dll_cdecl,ty_real,2,ty_real,ty_real)
+global.__xsoundpitchget=external_define(argument0,'XsoundPitchGet',dll_cdecl,ty_real,1,ty_real)
+global.__xsoundcleanup=external_define(argument0,'XsoundCleanup',dll_cdecl,ty_real,0)
+global.__xtagget=external_define(argument0,'XtagGet',dll_cdecl,ty_string,3,ty_string,ty_real,ty_real)
+}
+else
+    show_error("Error:#Audiere.dll or XeAudiere.dll not found",true)
+
+@0392b6 XtagGet
+@0392c5 // argument0: filename
+// argument1: tag type
+// argument2: tag version
+// return: tag string
+return(external_call(global.__xtagget,argument0,argument1,argument2))
+
+@039375 scr_musicvolume
+@03938c for (i=0;i<global.numsongs;i+=1){
+    if (global.song[i]>-1)
+        XmusicVolume(global.song[i],0.225*global.musicvolume);
+    }
+@03941c scr_herocreate
+@039432 if (x<=obj_sabot.x+160)
+    facing=1;
+else
+    facing=0;
+fireleft=0;
+fireleftprev=0;
+fireright=0;
+firerightprev=0;
+pressauto=0;
+pressautoprev=0;
+shield=0;
+shielddamage=0;
+shielddamagemax=20;
+ignorecontrols=0;
+pressh=0;
+pressv=0;
+madd=0;
+noclipcyc=0;
+nocheateffects=0; //Disables invincible and clip effects
+autofirecyc=0;
+@03958e scr_pixelsize
+@0395a3 drawx=round(x/global.pixelsize)*global.pixelsize;
+drawy=round(y/global.pixelsize)*global.pixelsize;
+
+@039611 scr_enemydraw
+@039626 draw_sprite(sprite_index,image_single,drawx,drawy);
+if (argument0==1){
+    if (bosshit>0){
+        draw_sprite(sprite_index,image_single,drawx-2,drawy);
+        draw_sprite(sprite_index,image_single,drawx+2,drawy);
+        draw_sprite(sprite_index,image_single,drawx,drawy-2);
+        draw_sprite(sprite_index,image_single,drawx,drawy+2);
+        bosshit-=1;
+        }
+    }
+@0397ad scr_hps
+@0397bc //Set HP values
+if (global.difficulty==0){
+    global.hps[0]=1; //Drone
+    global.hps[1]=2; //Reaver
+    global.hps[2]=4; //Crusher
+    global.hps[3]=8; //Hunter
+    global.hps[4]=8; //Spawner
+    global.hps[5]=32; //Annihilator
+    global.hps[6]=16; //Generator
+    global.hps[7]=64; //Tetron
+    }
+else{
+    global.hps[0]=2; //Drone
+    global.hps[1]=4; //Reaver
+    global.hps[2]=8; //Crusher
+    global.hps[3]=16; //Hunter
+    global.hps[4]=16; //Spawner
+    global.hps[5]=64; //Annihilator
+    global.hps[6]=32; //Generator
+    global.hps[7]=128; //Tetron
+    }
+@039a0f scr_introsabotdraw
+@039a29 //Text
+if (state==0){
+    if (cyc>=0 && cyc<=44)
+        draw_sprite(spr_intro_introtext,0,96,154);
+    else if (cyc==45)
+        draw_sprite(spr_intro_introtext,1,96,154);
+    else if (cyc==46)
+        draw_sprite(spr_intro_introtext,2,96,154);
+    else if (cyc==62){
+        state=1;
+        cyc=0;
+        }
+    }
+//Move into view
+else if (state==1){
+    draw_sprite(spr_intro_littlehero,0,-48+cyc*12,48);
+    draw_sprite(spr_intro_littleanni,0,370-cyc*30,194);
+    if (cyc==8){
+        state=2;
+        cyc=0;
+        }
+    }
+//Battle
+else if (state==2){
+    draw_sprite(spr_intro_littlehero,0,48,48);
+    draw_sprite(spr_intro_littleanni,0,130,194);
+    if (cyc<=2){
+        draw_sprite(spr_intro_muzzle,0,80,80);
+        draw_sprite(spr_intro_muzzle,1,114,188);
+        }
+    if (explo mod 3==0){
+        draw_sprite(spr_intro_heroexplo,floor((cyc-1)/2),14,22);
+        draw_sprite(spr_intro_anexplo1,floor((cyc-1)/2),222,180);
+        }
+    else if (explo mod 3==1){
+        draw_sprite(spr_intro_heroexplo,floor((cyc-1)/2),94,30);
+        draw_sprite(spr_intro_anexplo2,floor((cyc-1)/2),172,228);
+        }
+    else{
+        draw_sprite(spr_intro_heroexplo,floor((cyc-1)/2),30,102);
+        draw_sprite(spr_intro_anexplo3,floor((cyc-1)/2),140,282);
+        }
+    if (cyc==10){
+        if (explo<11)
+            explo+=1;
+        else
+            state=3;
+        cyc=0;
+        }
+    }
+//Biganni move
+else if (state==3){
+    if (cyc>8){
+        bigannispd/=1.112;
+        bigannix+=bigannispd;
+        }
+    draw_sprite(spr_intro_biganni,0,floor(bigannix/2)*2,0);
+    if (cyc==60){
+        state=4;
+        cyc=0;
+        biganniimg=1;
+        }
+    }
+//Biganni explode
+else if (state==4){
+        fadecyc+=2-floor(fadecyc/100);
+        for (i=0;i<21;i+=1){
+            for (j=0;j<21;j+=1){
+                if (fade[i,j]<32){
+                    fadetemp=point_distance(i*10,j*16,100,160);
+                    if (fadetemp>fadecyc*2 && fadetemp<fadecyc*3)
+                        fade[i,j]+=2;
+                    if (fadetemp>fadecyc && fadetemp<fadecyc*2.1){
+                        fade[i,j]-=2;
+                        if (fade[i,j]<0)
+                            fade[i,j]=0;
+                        }
+                    }
+                fadeimg=fade[i,j];
+                if (fadeimg>32)
+                    fadeimg=32;
+                draw_sprite(spr_endfade,fadeimg,-8+i*16,-8+j*16);
+                }
+            }
+    if (cyc<10){
+        for (i=0;i<320;i+=96){
+            for (j=0;j<320;j+=96)
+                draw_sprite(spr_blockhuge,0,i,j);
+            }
+        }
+    else if (cyc<180)
+        draw_sprite(spr_intro_biganni,1,0,0);
+    else if (cyc==180){
+        state=5;
+        cyc=0;
+        }
+    }
+@03a542 scr_finemusicvolume
+@03a55d //Currently used during game over sequence
+if (global.songplaying!=99){
+    if (global.song[global.songplaying]>-1)
+            XmusicVolume(global.song[global.songplaying],argument0);
+    }
+@03a667 obj_block
+@03a6c8 obj_hero
+@03a724 action_execute_script
+@03a7da action_execute_script
+@03a884 action_execute_script
+@03a96e tempcol=0;
+with (other){
+    if (place_meeting(drawx,drawy,obj_hero))
+        obj_hero.tempcol=1;
+    }
+if (tempcol){
+    if (!global.invincible){
+        obj_tetron.go=0;
+        obj_tetron.tim=0;
+        obj_tetron.damage=0;
+        obj_tetron.image_single=3;
+        obj_tetron.speed=0;
+        obj_tetron.busy=1;
+        scr_death();
+        }
+    }
+@03ab71 tempcol=0;
+with (other){
+    if (place_meeting(drawx,drawy,obj_hero))
+        obj_hero.tempcol=1;
+    }
+if (tempcol){
+    if (!global.invincible){
+        obj_tetron.go=0;
+        obj_tetron.tim=0;
+        obj_tetron.damage=0;
+        obj_tetron.image_single=3;
+        obj_tetron.speed=0;
+        obj_tetron.busy=1;
+        scr_death();
+        }
+    }
+@03ad74 supergun=1;
+scr_playsound(14);
+with (other){
+    y=0;
+    alarm[0]=90;
+    }
+@03ae58 global.supergun=1;
+scr_playsound(14);
+with (other)
+    instance_destroy();
+@03af38 if (!global.invincible)
+    scr_death();
+@03aff4 tempcol=0;
+with (other){
+    if (sprite_index==spr_drone)
+        mask_index=spr_dronemask;
+    else if (sprite_index==spr_reaver)
+        mask_index=spr_reavermask;
+    else if (sprite_index==spr_crusher)
+        mask_index=spr_crushermask;
+    else if (sprite_index==spr_annihilator)
+        mask_index=spr_annihilatormask;
+    if (place_meeting(drawx,drawy,obj_hero))
+        obj_hero.tempcol=1;
+    if (sprite_index==spr_drone || sprite_index==spr_reaver || sprite_index==spr_crusher || sprite_index==spr_annihilator)
+        mask_index=sprite_index;
+    }
+if (tempcol && !global.invincible)
+    scr_death();
+@03b2fb tempcol=0;
+with (other){
+    if (place_meeting(drawx,drawy,obj_hero))
+        obj_hero.tempcol=1;
+    }
+if (tempcol){
+    if (!global.invincible)
+        scr_death();
+    with (other)
+        instance_destroy();
+    }
+
+@03b447 action_execute_script
+@03b4d5 obj_shot
+@03b56d madd=0;
+@03b613 if (place_meeting(x-4,y-32,obj_mov_34))
+    instance_destroy();
+if (x<obj_sabot.x || x>obj_sabot.x+320)
+    instance_destroy();
+
+madd+=spd;
+while (madd>=global.pixelsize){
+    madd-=global.pixelsize;
+    if (facing==0)
+        x-=global.pixelsize;
+    else
+        x+=global.pixelsize;
+    }
+//Fix when changing option on the fly
+if (global.pixelsize==2 && (x mod 2==1 || y mod 2==1)){
+    x=floor(x/2)*2;
+    y=floor(y/2)*2;
+    }
+@03b86a if (y<obj_tetron.y-24){
+    other.damage+=1;
+    if (global.bossflash==1)
+        other.bosshit=1;
+    else if (global.bossflash==2)
+        other.bosshit=2;
+    scr_playsound(1);
+    instance_create(x,y,obj_explo);
+    }
+else
+    scr_playsound(2);
+instance_destroy();
+@03ba14 instance_destroy();
+scr_playsound(2);
+
+@03bacf hit=0;
+
+//Drone
+if (other.sprite_index==spr_drone){
+    scr_playsound(0);
+    other.direction+=180;
+    hit=1;
+    }
+
+//Generator
+else if (other.sprite_index==spr_generator){
+    if (other.damage<other.hp-1)
+        scr_playsound(1);
+    if (global.bossflash==1)
+        other.bosshit=1;
+    else if (global.bossflash==2)
+        other.bosshit=2;
+    hit=1;
+    }
+
+//Annihilator
+else if (other.sprite_index==spr_annihilator){
+    global.shotid=id;
+    tempcol=0;
+    with (other){
+        mask_index=spr_annihilatormask;
+        if (place_meeting(drawx,drawy,global.shotid))
+            global.shotid.tempcol=1;
+        mask_index=sprite_index;
+        }
+    if (tempcol){
+        if (other.boss || other.pseudoboss){
+            scr_playsound(1);
+            if (global.bossflash==1)
+                other.bosshit=1;
+            else if (global.bossflash==2)
+                other.bosshit=2;
+            }
+        else
+            scr_playsound(0);
+        hit=1;
+        }
+    }
+
+//Reaver, Crusher, Hunter, Spawner
+else{
+    if (other.damage<other.hp-1){
+        if (other.boss){
+            scr_playsound(1);
+            if (global.bossflash==1)
+                other.bosshit=1;
+            else if (global.bossflash==2)
+                other.bosshit=2;
+            }
+        else
+            scr_playsound(0);
+        }
+    hit=1;
+    }
+
+if (hit){
+    instance_destroy();
+    if (other.sprite_index==spr_spawner || other.sprite_index==spr_generator || other.sprite_index==spr_annihilator)
+        instance_create(x,y,obj_explo);
+    else
+        instance_create(other.drawx,other.drawy,obj_explo);
+    other.damage+=1;
+    }
+@03c201 instance_destroy();
+scr_playsound(2);
+
+@03c280 action_kill_object
+@03c31a obj_flame
+@03c3b3 image_single=0;
+alarm[0]=20;
+@03c42f action_kill_object
+@03c4d1 obj_explo
+@03c56a image_single=0;
+cyc=0;
+alarm[0]=15;
+scr_pixelsize();
+freeze=0;
+@03c60b action_kill_object
+@03c6f1 if (cyc==5)
+    image_single=1;
+else if (cyc==10)
+    image_single=2;
+if (!freeze)
+    cyc+=1;
+scr_pixelsize();
+@03c80d draw_sprite(sprite_index,image_single,drawx,drawy);
+@03c87f obj_sabot
+@03c8dc action_execute_script
+@03c98d action_execute_script
+@03ca37 action_execute_script
+@03cae5 action_execute_script
+@03cb9f action_execute_script
+@03cc4d action_execute_script
+@03ccfb action_execute_script
+@03cda5 action_execute_script
+@03ce8b if (pause && tier==0){
+    if (selected<selections-1)
+        selected+=1;
+    else
+        selected=0;
+    }
+@03cf90 if (pause && tier==0){
+    if (selected>0)
+        selected-=1;
+    else
+        selected=selections-1;
+    }
+@03d095 //Game over
+if (gameover)
+    scr_restartgame();
+//Pause game
+else if (!pause && !cannotpause){
+    pause=1;
+    tier=0;
+    selected=0;
+    scr_stopsound();
+    scr_playsound(15)
+    instance_deactivate_all(1);
+    }
+//Pause menu
+else if (pause && tier==0 && inputcooldown==0){
+    pause=0;
+    instance_activate_region(x,y,319,319,1);
+    helptext[0]="PRESS "+global.fireleft+" OR 1 TO FIRE LEFT/";
+    helptext[1]="PRESS "+global.fireright+" OR 2 TO FIRE RIGHT";
+    for (i=0;i<2;i+=1)
+        helptextoff[i]=scr_textoffwide(helptext[i]);
+    }
+//Map station
+else if (pause && tier==1){
+    pause=0;
+    tier=0;
+    instance_activate_region(x,y,319,319,1);
+    }
+
+@03d3dd //Game over
+if (gameover)
+    scr_restartgame();
+//Pause game
+else if (!pause && !cannotpause){
+    pause=1;
+    tier=0;
+    selected=0;
+    scr_stopsound();
+    scr_playsound(15)
+    instance_deactivate_all(1);
+    }
+//Pause menu
+else if (pause && tier==0 && inputcooldown==0){
+    if (selected==0){
+        pause=0;
+        instance_activate_region(x,y,319,319,1);
+        helptext[0]="PRESS "+global.fireleft+" OR 1 TO FIRE LEFT/";
+        helptext[1]="PRESS "+global.fireright+" OR 2 TO FIRE RIGHT";
+        for (i=0;i<2;i+=1)
+            helptextoff[i]=scr_textoffwide(helptext[i]);
+        }
+    else if (selected==1){
+        tier=99;
+        instance_create(x,y,obj_optionmenu);
+        inputcooldown=2;
+        }
+    else if (selected==2)
+        scr_restartgame();
+    else if (selected==3)
+        game_end();
+    }
+//Map station
+else if (pause && tier==1){
+    pause=0;
+    tier=0;
+    instance_activate_region(x,y,319,319,1);
+    }
+
+@03d847 if (!pause)
+    scr_holdstring();
+
+@03d8a2 obj_holder
+@03d904 obj_drone_s
+@03d967 obj_drone
+@03da00 tim=0;
+hp=global.hps[0];
+scr_pixelsize();
+@03da8e action_execute_script
+@03db78 instance_create(x,y,obj_explo);
+scr_playsound(0);
+instance_destroy();
+@03dc52 instance_create(x,y,obj_explo);
+scr_playsound(0);
+instance_destroy();
+@03dcf0 action_bounce
+@03dda1 action_execute_script
+@03de2f obj_reaver_s
+@03de93 obj_reaver
+@03df2d tim=0;
+hp=global.hps[1];
+scr_pixelsize();
+@03dfbb action_execute_script
+@03e069 action_bounce
+@03e11a action_execute_script
+@03e1a8 obj_hunter
+@03e242 tim=0;
+hp=global.hps[3];
+scr_pixelsize();
+@03e2d0 action_execute_script
+@03e37e action_bounce
+@03e42f action_execute_script
+@03e4bd obj_hunter_s
+@03e521 obj_crusher_s
+@03e586 obj_crusher
+@03e621 tim=0;
+hp=global.hps[2];
+scr_pixelsize();
+@03e6af action_execute_script
+@03e75d action_bounce
+@03e80e action_execute_script
+@03e89c obj_eshot
+@03e935 image_single=0;
+cyc=0;
+scr_pixelsize();
+@03e9fd cyc+=1;
+if (cyc==2)
+    image_single=1;
+else if (cyc==3){
+    cyc=0;
+    image_single=0;
+    }
+if (x<obj_sabot.x || x>obj_sabot.x+320 || y<obj_sabot.y || y>obj_sabot.y+320)
+    instance_destroy();
+scr_pixelsize();
+@03eb36 action_kill_object
+@03ebec action_execute_script
+@03ec7a obj_spawner
+@03ed15 spawn=floor(random(3))*30;
+tim=0;
+hp=global.hps[4];
+scr_pixelsize();
+@03edbf action_execute_script
+@03ee7d action_execute_script
+@03ef0b obj_spawner_s
+@03ef74 obj_enemy
+@03efd5 obj_annihilator_s
+@03f03e obj_annihilator
+@03f0dd tim=-80;
+pattern=0;
+hp=global.hps[5];
+scr_pixelsize();
+@03f179 action_execute_script
+@03f227 action_bounce
+@03f2d8 action_execute_script
+@03f366 obj_dying
+@03f3ff scr_pixelsize();
+@03f4ae cycle+=2;
+if (cycle>=3){
+    totcycle+=1;
+    cycle-=3;
+    tempid=instance_create(x,y,obj_explo);
+    tempid.speed=1;
+    tempid.direction=random(360);
+    }
+if (totcycle==124){
+    instance_create(x,y,obj_explo);
+    instance_create(x+12,y-12,obj_explo);
+    instance_create(x-12,y-12,obj_explo);
+    instance_create(x-12,y+12,obj_explo);
+    instance_create(x+12,y+12,obj_explo);
+    for (j=0;j<2;j+=1){
+        for (i=0;i<4;i+=1){
+            tempid=instance_create(x,y,obj_explo);
+            tempid.speed=1.5+j*1.1;
+            tempid.direction=i*90+j*45;
+            }
+        }
+    instance_destroy();
+    }
+scr_pixelsize();
+@03f7a8 action_execute_script
+@03f836 obj_generator_s
+@03f89d obj_generator
+@03f93a image_single=0;
+imgcyc=0;
+tim=0;
+hp=global.hps[6];
+if (x>obj_sabot.x+160)
+    facing=0;
+else
+    facing=1;
+scr_pixelsize();
+@03fa20 action_execute_script
+@03fade action_execute_script
+@03fb6c obj_barrier_s
+@03fbd1 obj_barrier
+@03fc78 cycle+=1;
+if (cycle==3)
+    visible=1;
+if (cycle==6){
+    visible=0;
+    cycle=0;
+    }
+@03fd28 obj_door_s
+@03fd8a obj_door
+@03fe42 draw_sprite(spr_black,0,x,y);
+draw_sprite(spr_black,0,x,y+16);
+draw_sprite(spr_door,0,x,y);
+@03feda obj_goal
+@03ff3a obj_supergun
+@03ffe2 cycle+=1;
+if (cycle==3)
+    visible=1;
+if (cycle==6){
+    visible=0;
+    cycle=0;
+    }
+@040096 obj_titlesabot
+@040134 scr_stopsound();
+scr_musicvolume();
+scr_playmusic(0);
+//Returning from bonus view ending
+if (global.bonusviewending){
+    global.bonusviewending=0;
+    tier=99;
+    selected=1;
+    (instance_create(x,y,obj_bonusmenu)).selected=4;
+    }
+//Returning from Level X
+else if (global.level==8){
+    global.level=1;
+    tier=99;
+    selected=1;
+    (instance_create(x,y,obj_bonusmenu)).selected=5;
+    }
+//Title
+else if (global.firsttitle)
+    tier=1;
+//Main menu
+else
+    tier=0;
+//Safety catch
+if (global.level>6)
+    global.level=1;
+
+arrowcyc=0;
+global.firsttitle=1; //Skip to main menu next time
+global.supergun=0;
+global.autofire=0;
+global.infiniteshots=0;
+global.invincible=0;
+global.noclip=0;
+global.fullmaps=0;
+
+if (global.levels==7){
+    menutext[0]="START$[/LEVEL 1]";
+    menutext[1]="BONUS!!";
+    menutext[2]="OPTIONS";
+    menutext[3]="HELP";
+    menutext[4]="QUIT";
+    selections=5;
+    havebonus=1;
+    }
+else{
+    menutext[0]="START$[/LEVEL 1]";
+    menutext[1]="OPTIONS";
+    menutext[2]="HELP";
+    menutext[3]="QUIT";
+    menutext[4]="";
+    selections=4;
+    havebonus=0;
+    }
+menutext[5]="EASY ENEMIES";
+menutext[6]="NORMAL ENEMIES";
+menutext[7]="NO CHECKPOINTS OR AUTOMAP";
+menutext[8]="LOSE SUPERGUN ON DEATH";
+for (i=0;i<9;i+=1)
+    menutextoff[i]=scr_textoffwide(menutext[i]);
+
+@040720 cycle+=1;
+if (cycle==60){
+    cycle=0;
+    totcycle+=1;
+    if (totcycle=1 && tier!=99)
+        instance_create(104,16,obj_sparkle);
+    if (totcycle=2 && tier!=99)
+        instance_create(214,158,obj_sparkle);
+    if (totcycle=3 && tier!=99)
+        instance_create(40,48,obj_sparkle);
+    if (totcycle=4){
+        totcycle=0;
+        if (tier!=99)
+            instance_create(278,108,obj_sparkle);
+        }
+    }
+arrowcyc+=1;
+if (arrowcyc==20)
+    arrowcyc=0;
+if (inputcooldown>0 && tier!=99)
+    inputcooldown-=1;
+
+scr_sound();
+@0409b0 action_execute_script
+@040a9a //Title
+if (tier==0){
+    draw_sprite(spr_title,0,8,16);
+    draw_sprite(spr_pressenter,0,76,210)
+    }
+
+//Main menu
+else if (tier==1){
+    draw_sprite(spr_title,0,8,16);
+    menutext[0]="START$";
+    if (global.levels>1){
+        if (arrowcyc>=10 && selected==0)
+            menutext[0]+="</"
+        else
+            menutext[0]+="[/"
+        menutext[0]+="LEVEL "+string(global.level);
+        if (arrowcyc>=10 && selected==0)
+            menutext[0]+="/>"
+        else
+            menutext[0]+="/]"
+        }
+    for (i=0;i<selections;i+=1)
+        scr_drawtext(134,200+i*20,menutext[i]);
+    draw_sprite(spr_hero,1,120,204+selected*20);
+    }
+
+//Difficulty selection
+else if (tier==2){
+    draw_sprite(spr_title,0,8,16);
+    menutext[0]="START$";
+    if (arrowcyc>=10)
+        menutext[0]+="</"
+    else
+        menutext[0]+="[/"
+    if (global.difficulty==0)
+        menutext[0]+="EASY";
+    else if (global.difficulty==1)
+        menutext[0]+="NORMAL";
+    else if (global.difficulty==2)
+        menutext[0]+="ORIGINAL";
+    if (arrowcyc>=10)
+        menutext[0]+="/>"
+    else
+        menutext[0]+="/]"
+    
+    scr_drawtext(134,200,menutext[0]);
+    draw_sprite(spr_hero,1,120,204);
+    
+    if (global.difficulty==0)
+        scr_drawtext(menutextoff[5],236,menutext[5]);
+    else if (global.difficulty==1)
+        scr_drawtext(menutextoff[6],236,menutext[6]);
+    else if (global.difficulty==2){
+        scr_drawtext(menutextoff[6],236,menutext[6]);
+        scr_drawtext(menutextoff[7],252,menutext[7]);
+        scr_drawtext(menutextoff[8],268,menutext[8]);
+        }
+    }
+
+@04115f action_execute_script
+@041209 action_execute_script
+@0412ef if (tier==1){
+    selected+=1;
+    arrowcyc=0;
+    if (selected==selections)
+        selected=0;
+    }
+@0413ed //Main menu
+if (tier==1){
+    if (selected==0 && global.levels>1){
+        if (global.level<global.levels && global.level<6)
+            global.level+=1;
+        else
+            global.level=1;
+        }
+    }
+//Difficulty selection
+else if (tier==2){
+    if (global.difficulty<2)
+        global.difficulty+=1;
+    else
+        global.difficulty=0;
+    }
+@0415f2 if (tier==1){
+    selected-=1;
+    arrowcyc=0;
+    if (selected==-1)
+        selected=selections-1;
+    }
+@0416f3 //Main menu
+if (tier==1){
+    if (selected==0 && global.levels>1){
+        if (global.level>1)
+            global.level-=1;
+        else if (global.levels>6)
+            global.level=6;
+        else
+            global.level=global.levels;
+        }
+    }
+//Difficulty selection
+else if (tier==2){
+    if (global.difficulty>0)
+        global.difficulty-=1;
+    else
+        global.difficulty=2;
+    }
+@041926 if (inputcooldown==0){
+    //Title
+    if (tier==0)
+        game_end();
+    //Main menu
+    else if (tier==1)
+        game_end();
+    //Difficulty selection
+    else if (tier==2)
+        tier=1;
+    }
+@041a8b if (inputcooldown==0){
+    //Title
+    if (tier==0)
+        tier=1;
+    //Main menu
+    else if (tier==1){
+        if (selected==0)
+            tier=2;
+        else if (selected==1 && havebonus){
+            with (obj_sparkle)
+                instance_destroy();
+            tier=99;
+            instance_create(x,y,obj_bonusmenu);
+            inputcooldown=2;
+            }
+        else if (selected==1+havebonus){
+            with (obj_sparkle)
+                instance_destroy();
+            tier=99;
+            instance_create(x,y,obj_optionmenu);
+            inputcooldown=2;
+            }
+        else if (selected==2+havebonus){
+            show_info();
+            inputcooldown=2;
+            }
+        else if (selected==3+havebonus)
+            game_end();
+        }
+    //Difficulty selection
+    else if (tier==2){
+        if (global.level==1){
+            scr_stopmusic();
+            room_goto(rom_briefing);
+            }
+        else{
+            global.level-=1;
+            scr_stopmusic();
+            room_goto(rom_entering);
+            }
+        }
+    }
+@041f20 obj_intersabot
+@041fbe scr_stopsound();
+scr_playmusic(99);
+scr_hps();
+
+if (room==rom_complete && global.level!=8){
+    if ((global.level+1)>global.levels)
+        global.levels=global.level+1;
+    scr_save();
+    }
+
+helmetcyc=0;
+text[0]="PROGRESS SAVED";
+text[1]="YOU CAN NOW WARP";
+text[2]="TO LEVEL "+string(global.level+1)+" AT THE";
+text[3]="TITLE SCREEN";
+text[4]="TYPE THESE CHEAT CODES DURING PLAY:";
+text[5]="RGIOSA$$RGFILL$$RGCATS";
+text[6]="RGGIVE$$RGCELL$$RGWISH";
+text[7]="RGNULL$$RGCLIP";
+for (i=0;i<8;i+=1)
+    textoff[i]=scr_textoffwide(text[i]);
+
+if (room!=rom_entering)
+    scr_playsound(11);
+
+if (room==rom_briefing){
+    brieftext[0]="DESTROY GENERATOR";
+    brieftext[1]="TO LOWER BARRIERS!";
+    brieftext[2]="DESTROY BOSS ENEMY";
+    brieftext[3]="TO OPEN DOORS!";
+    brieftext[4]="PRESS ENTER";
+    brieftext[5]="TO START";
+    for (i=0;i<6;i+=1)
+        brieftextoff[i]=76+scr_textoffwide(brieftext[i]);
+    }
+
+if (room==rom_entering){
+    if (global.level==1)
+        entertext=scr_linebreak("AFTER MANAGING TO INFILTRATE A LOW-SECURITY OUTPOST OF TETRON'S BASE, HERO HAS REACHED THE ENTRANCE OF A CAVE LEADING DEEPER INTO THE ASTEROID. AT THE OTHER END OF THE CAVE LIES A COMPUTER STATION, WHERE HERO COULD SEARCH FOR A WAY INTO THE MAIN BASE...",242);
+    else if (global.level==2)
+        entertext=scr_linebreak("AT THE COMPUTER STATION, HERO LEARNS ABOUT A WAY INTO THE HEART OF THE BASE NESTLED INTO A NETWORK OF TUNNELS AND CAVES. THE ONLY WAY IN IS THE HEAVILY GUARDED FRONT DOOR. TIME IS SHORT, SO HERO DECIDES TO BLAST THROUGH THE CAVE AND BUST RIGHT IN...",242);
+    else if (global.level==3)
+        entertext=scr_linebreak("HERO HAS ENTERED THE MAIN BASE WHERE TETRON'S ELITE TROOPS PATROL EVERY SECTOR TO FIND HIM. THE FALL OF THE ANNIHILATOR GUARDING THE ENTRANCE HAS CAUSED SECURITY TO TIGHTEN GREATLY, SO HERO MUST BE CAREFUL EXPLORING THIS PLACE. THE SHOWDOWN WITH TETRON DRAWS CLOSER...",242);
+    else if (global.level==4)
+        entertext=scr_linebreak("IN THE MAIN BASE, HERO LEARNS THAT TETRON'S THRONE ROOM IS LOCATED IN A CAVE AHEAD. THE CAVE TURNS OUT TO BE ENORMOUS, HOWEVER, AND FILLED WITH DEADLY MACHINES - BUT HERO IS CONFIDENT THAT TETRON FEARS HIM.",242);
+    else if (global.level==5)
+        entertext=scr_linebreak("AT LAST, HERO HAS ENTERED THE HALL LEADING INTO TETRON'S THRONE ROOM. IT'S TIME FOR ANOTHER CONFRONTATION OF THE TWO ARCH-RIVALS, AND THEY BOTH KNOW THAT THEY'RE EVENLY MATCHED. ONLY ONE OF THEM WILL LEAVE THE BASE ALIVE.",242);
+    else if (global.level==8)
+        entertext=scr_linebreak("WHILE EXPLORING THE ASTEROID BASE, HERO FINDS HIMSELF TRAPPED IN A REMOTE SECTOR, SURROUNDED ON ALL SIDES BY HEAVY OPPOSITION. TO MAKE MATTERS WORSE, A SWARM OF MACHINES HAS BARRICADED THE ONLY EXIT. THIS WILL BE A BATTLE TO REMEMBER...",242);
+    else
+        entertext="";
+    }
+@042b98 if (global.level==8)
+    room_goto(rom_levelx);
+else{
+    global.level+=1;
+    if (global.level==2)
+        room_goto(rom_level2);
+    else if (global.level==3)
+        room_goto(rom_level3);
+    else if (global.level==4)
+        room_goto(rom_level4);
+    else if (global.level==5)
+        room_goto(rom_level5);
+    else if (global.level==6)
+        room_goto(rom_level6);
+    }
+@042db9 cycle+=1;
+if (cycle=200){
+    cycle=0;
+    temp=ceil(random(80)+26);
+    }
+if (temp>0){
+    temp-=1;
+    obj_star.direction-=1.6875;
+    }
+scr_sound();
+@042ec0 action_execute_script
+@042faa if (room==rom_briefing){
+    draw_sprite(spr_drone,0,28,32);
+    draw_sprite(spr_reaver,3,28,72);
+    draw_sprite(spr_crusher,0,28,112);
+    draw_sprite(spr_hunter,3,26,154);
+    draw_sprite(spr_spawner,0,26,192);
+    draw_sprite(spr_generator,0,26,238);
+    draw_sprite(spr_quessiem,0,20,264);
+    draw_sprite(spr_barrier,0,176,24);
+    draw_sprite(spr_door,0,184,96);
+    draw_sprite(spr_supergun,0,184,136);
+    scr_drawtext(52,24,"DRONE");
+    scr_drawtext(52,40,string(global.hps[0])+" HP");
+    scr_drawtext(52,64,"REAVER");
+    scr_drawtext(52,80,string(global.hps[1])+" HP");
+    scr_drawtext(52,104,"CRUSHER");
+    scr_drawtext(52,120,string(global.hps[2])+" HP");
+    scr_drawtext(52,144,"HUNTER");
+    scr_drawtext(52,160,string(global.hps[3])+" HP");
+    scr_drawtext(52,184,"SPAWNER");
+    scr_drawtext(52,200,string(global.hps[4])+" HP");
+    scr_drawtext(52,224,"GENERATOR");
+    scr_drawtext(52,240,string(global.hps[6])+" HP");
+    scr_drawtext(52,264,"ANNIHILATOR");
+    scr_drawtext(52,280,string(global.hps[5])+" HP");
+    scr_drawtext(216,50,"BARRIER");
+    scr_drawtext(216,106,"DOOR");
+    scr_drawtext(216,140,"SUPERGUN");
+    scr_drawtext(brieftextoff[0],178,brieftext[0]);
+    scr_drawtext(brieftextoff[1],194,brieftext[1]);
+    scr_drawtext(brieftextoff[2],210,brieftext[2]);
+    scr_drawtext(brieftextoff[3],226,brieftext[3]);
+    scr_drawtext(brieftextoff[4],264,brieftext[4]);
+    scr_drawtext(brieftextoff[5],280,brieftext[5]);
+    }
+
+else if (room==rom_entering){
+    if (inprogress){
+        if (helmetcyc<9)
+            helmetcyc+=1;
+        }
+    scr_drawtext(40,16,entertext);
+    if (global.level==8)
+        scr_drawtext(64,200,"ENTERING LEVEL X")
+    else
+        scr_drawtext(64,200,"ENTERING LEVEL "+string(global.level+1))
+    draw_sprite(spr_pressenter,0,76,248);
+    draw_sprite(spr_pressenter,1,76,274);
+    draw_sprite(spr_helmet,helmetcyc,208,168);
+    }
+
+else if (room==rom_complete){
+    draw_sprite(spr_levelcomplete,0,86,16);
+    if (global.level==8){
+        draw_sprite(spr_bignumber,5,198,16);
+        scr_drawtext(textoff[4],120,text[4]);
+        for (i=0;i<3;i+=1)
+            scr_drawtext(textoff[i+5],152+i*16,text[i+5]);
+        }
+    else{
+        draw_sprite(spr_bignumber,global.level-1,198,16);
+        scr_drawtext(textoff[0],108,text[0]);
+        for (i=0;i<3;i+=1)
+            scr_drawtext(textoff[i+1],160+i*16,text[i+1]);
+        }
+    draw_sprite(spr_pressenter,0,76,248);
+    draw_sprite(spr_pressenter,1,76,274);
+    }
+@043a01 action_execute_script
+@043aab action_execute_script
+@043b91 if (room!=rom_briefing && global.level!=8)
+    global.level+=1;
+scr_restartgame();
+@043c78 if (room==rom_briefing)
+    room_goto(rom_level1);
+else if (room==rom_complete){
+    scr_stopsound();
+    if (global.level==8)
+        scr_restartgame();
+    else
+        room_goto(rom_entering);
+    }
+else if (room==rom_entering){
+    if (!inprogress){
+        inprogress=1;
+        global.skipit=1;
+        scr_playsound(11);
+        alarm[0]=60;
+        }
+    }
+
+@043e2d obj_star
+@043ec5 image_single=0;
+speed=random(1.8)+0.45;
+direction=225;
+@043f9c if (x<0){
+    x=320;
+    speed=random(1.8)+0.45;
+    }
+if (x>320){
+    x=0;
+    speed=random(1.8)+0.45;
+    }
+if (y<0){
+    y=320;
+    speed=random(1.8)+0.45;
+    }
+if (y>320){
+    y=0;
+    speed=random(1.8)+0.45;
+    }
+scr_pixelsize();
+@04413f draw_sprite(sprite_index,0,drawx,drawy);
+@0441a2 obj_sparkle
+@04423d image_speed=0.5;
+alarm[0]=10;
+@0442ba action_kill_object
+@044380 obj_introsabot
+@0443e2 action_execute_script
+@044498 action_execute_script
+@044552 action_execute_script
+@044600 action_execute_script
+@0446ae action_execute_script
+@044758 action_execute_script
+@044802 action_execute_script
+@0448ac action_execute_script
+@044962 obj_black
+@0449c3 obj_mov_21
+@044a5d image_single=0;
+@044b07 done=1;
+image_single=8;
+@044bb2 done=1;
+image_single=-1;
+image_index=0;
+image_speed=0.25;
+alarm[1]=36;
+scr_playsound(10);
+@044c67 obj_mov_31
+@044ccd action_kill_object
+@044daf doit=1;
+done=1;
+alarm[1]=72;
+@044e64 if (doit){
+    cycle+=1;
+    if (cycle=8 && loops<14){
+        cycle=0;
+        loops+=1;
+        y-=16;
+        }
+    }
+@044f36 obj_mov_32
+@044f9c action_kill_object
+@04507e doit=1;
+done=1;
+alarm[1]=72;
+@045133 if (doit){
+    cycle+=1;
+    if (cycle=8 && loops<14){
+        cycle=0;
+        loops+=1;
+        y+=16;
+        }
+    }
+@045201 obj_mov_33
+@04529b image_single=0;
+@045309 action_kill_object
+@0453eb image_single=2;
+@04544d obj_mov_34
+@0454e7 image_single=0;
+done=0;
+done2=0;
+@0455a4 doit=1;
+done=1;
+with (obj_hunter_s)
+    instance_destroy();
+scr_playsound(10);
+@04568d if (doit){
+    cycle+=1;
+    if (cycle=5 && !done2){
+        if (place_meeting(x,y+32,obj_hunter)){
+            with (obj_hunter){
+                instance_destroy();
+                instance_create(x,y,obj_explo);
+                scr_playsound(5);
+                }
+            }
+        cycle=0;
+        totcycle+=1;
+        if (totcycle<9)
+            y+=16;
+        else if (totcycle<12)
+            image_single=totcycle-8;
+        else if (totcycle=13)
+            done2=1;
+        }
+    }
+@0458e6 obj_mov_41
+@045980 image_speed=0.06;
+@0459ec obj_mov_42
+@045a86 image_speed=0.15;
+@045b36 cycle+=1;
+if  (cycle==33){
+    image_single=0;
+    image_index=0;
+    }
+if  (cycle==93){
+    image_single=-1;
+    image_index=0;
+    image_speed=0.15;
+    cycle=0;
+    }
+@045c38 obj_mov_44
+@045cd2 image_speed=0.15;
+@045d82 cycle+=1;
+if  (cycle==46){
+    image_single=0;
+    image_index=0;
+    }
+if  (cycle==86){
+    image_single=-1;
+    image_index=0;
+    image_speed=0.15;
+    cycle=0;
+    }
+@045e84 obj_mov_43
+@045f1e image_speed=0.06;
+@045fce cycle+=1;
+if  (cycle==233){
+    image_single=0;
+    image_index=0;
+    instance_deactivate_object(obj_mov_43b);
+    }
+if  (cycle==353){
+    image_single=-1;
+    image_index=0;
+    image_speed=0.06;
+    cycle=0;
+    instance_activate_object(obj_mov_43b);
+    }
+@04612c obj_mov_43b
+@04618f obj_falsewall
+@0461f4 obj_secret
+@046296 if (place_meeting(x,ystart,obj_hero))
+    alarm[0]=20;
+else
+    y=ystart;
+
+@04637b cycle+=1;
+if (cycle=3)
+    visible=0;
+if (cycle=6){
+    visible=1;
+    cycle=0;
+    }
+@046425 obj_mov_51
+@0464bf image_single=0;
+@04652d action_kill_object
+@04660f image_single=2;
+@046671 obj_tetron
+@04670b image_single=0;
+tim=0;
+sethp=0;
+go=0;
+scr_pixelsize();
+@0467a8 action_execute_script
+@046866 action_execute_script
+@0468f8 obj_laser
+@046991 scr_pixelsize();
+@046a40 if (!okay){
+    okay=1;
+    if (direction>22.5 && direction<337.5){
+        image_single=floor((direction+22.5)/45);
+        }
+    else
+        image_single=0;
+    }
+if (x<obj_sabot.x-16 || x>obj_sabot.x+320+16 || y<obj_sabot.y-16 || y>obj_sabot.y+320+16)
+    instance_destroy();
+cycle+=1;
+    if (cycle==2)
+        visible=0;
+    if (cycle==4){
+        cycle=0
+        visible=1;
+        }
+scr_pixelsize();
+@046c53 action_execute_script
+@046ce5 obj_endingsabot
+@046d84 scr_stopsound();
+scr_playmusic(99);
+scr_playsound(7);
+//instance_create(0,-3,obj_end1);
+//obj_compart2.visible=0;
+//obj_end7.visible=0;
+if (global.levels<7)
+    global.levels=7;
+scr_save();
+state=0;
+statecyc=0;
+img=0;
+scroll=0;
+floorscroll=0;
+for (i=0;i<21;i+=1){
+    for (j=0;j<21;j+=1)
+        fade[i,j]=0;
+    }
+fadecyc=16;
+
+text[0]="AT LAST, HERO HAS DEFEATED THE";
+text[1]="POWERFUL WARLORD, CRUISER TETRON,";
+text[2]="AND HAS PUT AN END TO HIS BRUTAL PLANS";
+text[3]="OF WORLD DOMINATION. HIS MISSION";
+text[4]="COMPLETED, HERO HEADS BACK TO EARTH";
+text[5]="AND HIS PEACEFUL HOME. TO HIM, THANKS";
+text[6]="AND REWARDS ARE NOT NECESSARY - AFTER";
+text[7]="ALL, A HERO IS SOMEONE WHO FIGHTS NOT";
+text[8]="FOR THEMSELVES, BUT FOR EVERYONE.";
+text[9]="-CAST-";
+text[10]="DRONE";
+text[11]="REAVER";
+text[12]="CRUSHER";
+text[13]="HUNTER";
+text[14]="SPAWNER";
+text[15]="GENERATOR";
+text[16]="ANNIHILATOR";
+text[17]="CRUISER";
+text[18]="TETRON";
+text[19]="FLIP HERO";
+text[20]="THANK YOU FOR PLAYING !!";
+text[21]="PROGRESS SAVED";
+text[22]="BONUS FEATURES AVAILABLE";
+text[23]="AT TITLE SCREEEN";
+
+for (i=0;i<=9;i+=1){
+    textoffx[i]=scr_textoffwide(text[i]);
+    textoffy[i]=320+i*16;
+    }
+textoffy[9]=544;
+for (i=10;i<=16;i+=1){
+    textoffx[i]=140;
+    textoffy[i]=590+(i-10)*38;
+    }
+textoffy[15]=782;
+textoffy[16]=826;
+textoffx[17]=160;
+textoffy[17]=892;
+textoffx[18]=160;
+textoffy[18]=908;
+textoffx[19]=140;
+textoffy[19]=968;
+for (i=20;i<=23;i+=1)
+    textoffx[i]=scr_textoffwide(text[i]);
+textoffy[20]=1088;
+textoffy[21]=1216;
+textoffy[22]=1248;
+textoffy[23]=1264;
+
+@047490 scr_sound();
+if (state==3 && statecyc==0)
+    scr_playmusic(8);
+
+@04753a action_execute_script
+@047624 //Tetron
+if (state==0){
+    statecyc+=1;
+    if (statecyc==75)
+        img=1;
+    else if (statecyc==95)
+        img=2;
+    else if (statecyc==115)
+        img=3;
+    draw_sprite(spr_end1,img,0,-((floor(statecyc/2) mod 2)*2));
+    if (statecyc=180){
+        state=1;
+        statecyc=-1;
+        }
+    }
+
+//Explode
+else if (state==1){
+    statecyc+=1;
+    if (statecyc<40)
+        shake=((floor(statecyc/2) mod 2)*2);
+    else
+        shake=0;
+    if (statecyc>=10){
+        fadecyc+=2-floor(fadecyc/100);
+        for (i=0;i<21;i+=1){
+            for (j=0;j<21;j+=1){
+                if (fade[i,j]<32){
+                    fadetemp=point_distance(i*10,j*16,100,160);
+                    if (fadetemp>fadecyc*2 && fadetemp<fadecyc*3)
+                        fade[i,j]+=2;
+                    if (fadetemp>fadecyc && fadetemp<fadecyc*2.1){
+                        fade[i,j]-=2;
+                        if (fade[i,j]<0)
+                            fade[i,j]=0;
+                        }
+                    if (fadetemp<fadecyc)
+                        fade[i,j]+=1;
+                    }
+                fadeimg=fade[i,j];
+                if (fadeimg>32)
+                    fadeimg=32;
+                draw_sprite(spr_endfade,fadeimg,-8+i*16,-8+j*16-shake);
+                }
+            }
+        draw_sprite(spr_end2,0,0,-shake);
+        }
+    else{
+        for (i=0;i<320;i+=96){
+            for (j=0;j<320;j+=96)
+                draw_sprite(spr_blockhuge,0,i,j);
+            }
+        }
+    if (statecyc==240){
+        state=2;
+        statecyc=-1;
+        }
+    }
+
+//Black
+else if (state==2){
+    statecyc+=1;
+    if (statecyc==40){
+        state=3;
+        statecyc=-1;
+        }
+    }
+
+//Scroll
+else if (state==3){
+    statecyc+=1;
+    scroll-=0.355;
+    floorscroll=floor(scroll/global.pixelsize)*global.pixelsize;
+    if (statecyc>=300 && statecyc<780){
+        draw_sprite(spr_hero,1,floor((-8+statecyc-300)/global.pixelsize)*global.pixelsize,306+floorscroll);
+        for (i=0;i<3;i+=1)
+            draw_sprite(spr_flame,0,floor((8+statecyc-340)/8)*8+i*8,308+floorscroll);
+        }
+    if (floorscroll<=-1024){
+        state=4;
+        statecyc=0;
+        }
+    for (i=0;i<21;i+=1){
+        if (textoffy[i]+floorscroll>-10 && textoffy[i]+floorscroll<320)
+            scr_drawtext(textoffx[i],textoffy[i]+floorscroll,text[i]);
+        }
+    draw_sprite(spr_drone,0,116,594+floorscroll);
+    draw_sprite(spr_reaver,3,116,632+floorscroll);
+    draw_sprite(spr_crusher,0,116,670+floorscroll);
+    draw_sprite(spr_hunter,3,114,708+floorscroll);
+    draw_sprite(spr_spawner,0,114,742+floorscroll);
+    draw_sprite(spr_generator,0,114,788+floorscroll);
+    draw_sprite(spr_annihilator,3,114,832+floorscroll);
+    draw_sprite(spr_tetron,1,122,906+floorscroll);
+    draw_sprite(spr_hero,1,116,974+floorscroll);
+    draw_sprite(spr_end3,0,108,1130+floorscroll);
+    }
+
+//End
+else if (state==4){
+    for (i=20;i<24;i+=1){
+        if (textoffy[i]+floorscroll>-10 && textoffy[i]+floorscroll<320)
+            scr_drawtext(textoffx[i],textoffy[i]+floorscroll,text[i]);
+        }
+    draw_sprite(spr_end3,0,108,1130+floorscroll);
+    }
+@048322 action_execute_script
+@0483cc action_execute_script
+@048476 action_execute_script
+@04855c if (state==4)
+    scr_restartgame();
+@0485e8 obj_bonusmenu
+@048685 tier=0;
+selected=0;
+selections=6;
+arrowcyc=0;
+levelmap=0;
+levelmaps=7;
+soundtest=0;
+musictest=0;
+mapcyc=0;
+inputcooldown=2;
+
+musictestname[0]="MACHINE";
+musictestname[1]="INFILTRATE";
+musictestname[2]="CAVE";
+musictestname[3]="TENSION";
+musictestname[4]="ECLIPSE";
+musictestname[5]="POWER";
+musictestname[6]="LURK";
+musictestname[7]="CLASH";
+musictestname[8]="VICTORY";
+musictestname[9]="ELITE";
+musictestname[10]="STOP MUSIC";
+
+diftext[0]="EASY ENEMIES";
+diftext[1]="NORMAL ENEMIES";
+diftext[2]="NO CHECKPOINTS OR AUTOMAP";
+diftext[3]="LOSE SUPERGUN ON DEATH";
+diftext[4]="[/LEVEL X/]";
+for (i=0;i<5;i+=1)
+    diftextoff[i]=scr_textoffwide(diftext[i]);
+
+@0489d0 if (inputcooldown>0)
+    inputcooldown-=1;
+@048aa2 //Menu
+if (tier==0){
+    arrowcyc+=1;
+    if (arrowcyc==20)
+        arrowcyc=0;
+    draw_sprite(spr_bonus,0,112,48);
+    temptext[0]="BACK TO TITLE SCREEN";
+    
+    temptext[1]="LEVEL MAPS$/&";
+    if (arrowcyc>=10 && selected==1)
+        temptext[1]+="</"
+    else
+        temptext[1]+="[/"
+    if (levelmap==6)
+        temptext[1]+="LEVEL X";
+    else
+        temptext[1]+="LEVEL "+string(levelmap+1);
+    if (arrowcyc>=10 && selected==1)
+        temptext[1]+="/>"
+    else
+        temptext[1]+="/]"
+    
+    temptext[2]="SOUND TEST$$";
+    if (arrowcyc>=10 && selected==2)
+        temptext[2]+="</"
+    else
+        temptext[2]+="[/"
+    temptext[2]+=string_upper(global.soundname[soundtest]);
+    if (arrowcyc>=10 && selected==2)
+        temptext[2]+="/>"
+    else
+        temptext[2]+="/]"
+    
+    temptext[3]="MUSIC TEST$$&";
+    if (arrowcyc>=10 && selected==3)
+        temptext[3]+="</"
+    else
+        temptext[3]+="[/"
+    temptext[3]+=musictestname[musictest];
+    if (arrowcyc>=10 && selected==3)
+        temptext[3]+="/>"
+    else
+        temptext[3]+="/]"
+    
+    temptext[4]="VIEW ENDING";
+    
+    temptext[5]="BONUS LEVEL X$$";
+    if (arrowcyc>=10 && selected==5)
+        temptext[5]+="</"
+    else
+        temptext[5]+="[/"
+    if (global.difficulty==0)
+        temptext[5]+="EASY";
+    else if (global.difficulty==1)
+        temptext[5]+="NORMAL";
+    else if (global.difficulty==2)
+        temptext[5]+="ORIGINAL";
+    if (arrowcyc>=10 && selected==5)
+        temptext[5]+="/>"
+    else
+        temptext[5]+="/]"
+    
+    for (i=0;i<selections;i+=1)
+        scr_drawtext(82,120+i*20,temptext[i]);
+    draw_sprite(spr_hero,1,68,124+selected*20);
+    scr_drawtext(bottomtextoff,262,bottomtext);
+    
+    if (selected==5){
+        if (global.difficulty==0)
+            scr_drawtext(diftextoff[0],256,diftext[0]);
+        else if (global.difficulty==1)
+            scr_drawtext(diftextoff[1],256,diftext[1]);
+        else if (global.difficulty==2){
+            scr_drawtext(diftextoff[1],256,diftext[1]);
+            scr_drawtext(diftextoff[2],272,diftext[2]);
+            scr_drawtext(diftextoff[3],288,diftext[3]);
+            }
+        }
+    }
+//Maps
+else if (tier==1){
+    arrowcyc+=1;
+    if (arrowcyc==20)
+        arrowcyc=0;
+    
+    mapcyc+=1;
+    if (mapcyc==12)
+        mapcyc=0;
+    temptext[0]="";
+    if (arrowcyc>=10)
+        temptext[0]+="</"
+    else
+        temptext[0]+="[/"
+    if (levelmap==6)
+        temptext[0]+="LEVEL X";
+    else
+        temptext[0]+="LEVEL "+string(levelmap+1);
+    if (arrowcyc>=10)
+        temptext[0]+="/>"
+    else
+        temptext[0]+="/]"
+    
+    scr_drawtext(diftextoff[4],16,temptext[0])
+    if (levelmap==0)
+        tempsprite=spr_map_level1;
+    else if (levelmap==1)
+        tempsprite=spr_map_level2;
+    else if (levelmap==2)
+        tempsprite=spr_map_level3;
+    else if (levelmap==3)
+        tempsprite=spr_map_level4;
+    else if (levelmap==4)
+        tempsprite=spr_map_level5;
+    else if (levelmap==5)
+        tempsprite=spr_map_level6;
+    else if (levelmap==6)
+        tempsprite=spr_map_levelx;
+    draw_sprite(tempsprite,floor(mapcyc/6),0,0);
+    }
+@0497f0 if (tier==0){
+    selected+=1;
+    arrowcyc=0;
+    if (selected==selections)
+        selected=0;
+    }
+@0498ee if (selected==1){
+    levelmap+=1;
+    if (levelmap==levelmaps)
+        levelmap=0;
+    }
+else if (selected==2){
+    soundtest+=1;
+    if (soundtest==global.numsounds)
+        soundtest=0;
+    }
+else if (selected==3){
+    musictest+=1;
+    if (musictest==global.numsongs+1)
+        musictest=0;
+    }
+else if (selected==5){
+    global.difficulty+=1;
+    if (global.difficulty==3)
+        global.difficulty=0;
+    }
+@049b32 if (tier==0){
+    selected-=1;
+    arrowcyc=0;
+    if (selected==-1)
+        selected=selections-1;
+    }
+@049c33 if (selected==1){
+    levelmap-=1;
+    if (levelmap==-1)
+        levelmap=levelmaps-1;
+    }
+else if (selected==2){
+    soundtest-=1;
+    if (soundtest==-1)
+        soundtest=global.numsounds-1;
+    }
+else if (selected==3){
+    musictest-=1;
+    if (musictest==-1)
+        musictest=global.numsongs;
+    }
+else if (selected==5){
+    global.difficulty-=1;
+    if (global.difficulty==-1)
+        global.difficulty=2;
+    }
+@049e7d if (inputcooldown==0){
+    //Menu
+    if (tier==0){
+        obj_titlesabot.tier=1;
+        if (global.songplaying!=0)
+            scr_playmusic(0);
+        instance_destroy();
+        }
+    //Maps
+    else if (tier==1)
+        tier=0;
+    }
+@04a00b if (inputcooldown==0){
+    //Menu
+    if (tier==0){
+        if (selected==0){
+            obj_titlesabot.tier=1;
+            if (global.songplaying!=0)
+                scr_playmusic(0);
+            instance_destroy();
+            }
+        else if (selected==1){
+            tier=1;
+            mapcyc=0;
+            arrowcyc=0;
+            }
+        else if (selected==2){
+            scr_stopsound();
+            scr_playsound(soundtest);
+            }
+        else if (selected==3){
+            if (musictest==musictests-1)
+                scr_playmusic(99);
+            else
+                scr_playmusic(musictest);
+            }
+        else if (selected==4){
+            global.bonusviewending=1;
+            room_goto(rom_ending);
+            }
+        else if (selected==5){
+            global.level=8;
+            scr_stopmusic();
+            room_goto(rom_entering);
+            }
+        }
+    //Maps
+    else if (tier==1){
+        tier=0;
+        arrowcyc=0;
+        }
+    }
+@04a448 obj_blockmed
+@04a4ac obj_blockbig
+@04a510 obj_blockhuge
+@04a575 obj_blockwide
+@04a5da obj_blockwide2
+@04a640 obj_blockwide3
+@04a6a6 obj_blocktall
+@04a70b obj_blocktall2
+@04a771 obj_blocktall3
+@04a7db obj_deleteme
+@04a83f obj_checkpoint
+@04a8dd ready=1;
+ready2=0;
+readycyc=0;
+if (global.difficulty==2)
+    instance_destroy();
+@04a9d0 if (!ready && !ready2){
+    if (readywait>0)
+        readywait-=1;
+    else if (!place_meeting(x-8,y-40,obj_hero) && !place_meeting(x-8,y-24,obj_hero) && !place_meeting(x+8,y-40,obj_hero) && !place_meeting(x+8,y-24,obj_hero)){
+        ready2=1;
+        readycyc=0;
+        }
+    }
+@04ab96 draw_sprite(spr_checkpoint,2,x,y);
+if (ready || ready2){
+    if (readycyc<=3)
+        draw_sprite(spr_checkpoint,1,x,y-16);
+    if (readycyc>=2 && readycyc<=5)
+        draw_sprite(spr_checkpoint,0+ready2*3,x,y-32);
+    readycyc+=1;
+    if (readycyc==6)
+        readycyc=0;
+    }
+@04acf4 obj_optionmenu
+@04ad92 tier=0;
+selected=0;
+selections=11;
+arrowcyc=0;
+map=0;
+inputcooldown=2;
+bottomtext[0]="PRESS A LETTER KEY FOR FIRING LEFT";
+bottomtext[1]="PRESS A LETTER KEY FOR FIRING RIGHT";
+bottomtext[2]="CAN ONLY BE CHANGED ON TITLE SCREEN";
+bottomtext[3]="MAY CRASH THE GAME ON SOME COMPUTERS";
+for (i=0;i<4;i+=1)
+    bottomtextoff[i]=scr_textoffwide(bottomtext[i]);
+//Align the fire texts
+bottomtextoff[0]=scr_textoffwide(bottomtext[1]);
+
+hidefireleft=0;
+hidefireright=0;
+starfieldx=0;
+starfieldy=0;
+if (room==rom_title)
+    canchangecheats=1;
+else
+    canchangecheats=0;
+
+@04b079 if (inputcooldown>0)
+    inputcooldown-=1;
+@04b14b arrowcyc+=1;
+if (arrowcyc==20)
+    arrowcyc=0;
+
+//Options
+if (tier==0){
+    for (i=0;i<2;i+=1){
+        for (j=0;j<2;j+=1)
+            draw_sprite(spr_allblack,0,x+i*160,y+j*160);
+        }
+    draw_sprite(spr_options,0,x+94,y+18);
+    
+    if (room==rom_title)
+        temptext[0]="BACK TO TITLE SCREEN";
+    else
+        temptext[0]="BACK TO PAUSE MENU";
+    
+    temptext[1]="FULLSCREEN$$";
+    if (arrowcyc>=10 && selected==1)
+        temptext[1]+="</"
+    else
+        temptext[1]+="[/"
+    if (global.fullscreen==1)
+        temptext[1]+="ON";
+    else
+        temptext[1]+="OFF";
+    if (arrowcyc>=10 && selected==1)
+        temptext[1]+="/>"
+    else
+        temptext[1]+="/]"
+    
+    temptext[2]="SOUND$$";
+    if (arrowcyc>=10 && selected==2)
+        temptext[2]+="</"
+    else
+        temptext[2]+="[/"
+    if (global.soundvolume==4)
+        temptext[2]+="100%"
+    else if (global.soundvolume==3)
+        temptext[2]+="$75%"
+    else if (global.soundvolume==2)
+        temptext[2]+="$50%"
+    else if (global.soundvolume==1)
+        temptext[2]+="$25%"
+    else if (global.soundvolume==0)
+        temptext[2]+="$OFF"
+    if (arrowcyc>=10 && selected==2)
+        temptext[2]+="/>"
+    else
+        temptext[2]+="/]"
+    
+    temptext[3]="MUSIC$$&";
+    if (arrowcyc>=10 && selected==3)
+        temptext[3]+="</"
+    else
+        temptext[3]+="[/"
+    if (global.musicvolume==4)
+        temptext[3]+="100%"
+    else if (global.musicvolume==3)
+        temptext[3]+="$75%"
+    else if (global.musicvolume==2)
+        temptext[3]+="$50%"
+    else if (global.musicvolume==1)
+        temptext[3]+="$25%"
+    else if (global.musicvolume==0)
+        temptext[3]+="$OFF"
+    if (arrowcyc>=10 && selected==3)
+        temptext[3]+="/>"
+    else
+        temptext[3]+="/]"
+    
+    temptext[4]="BOSS FLASH$$";
+    if (arrowcyc>=10 && selected==4)
+        temptext[4]+="</"
+    else
+        temptext[4]+="[/"
+    if (global.bossflash==0)
+        temptext[4]+="OFF";
+    else if (global.bossflash==1)
+        temptext[4]+="SUBTLE";
+    else
+        temptext[4]+="STRONG";
+    if (arrowcyc>=10 && selected==4)
+        temptext[4]+="/>"
+    else
+        temptext[4]+="/]"
+    
+    temptext[5]="FIRE LEFT:$"
+    if (!hidefireleft)
+        temptext[5]+=global.fireleft;
+    
+    temptext[6]="FIRE RIGHT:$"
+    if (!hidefireright)
+        temptext[6]+=global.fireright;
+    
+    temptext[7]="GRAPHICS MODE$$";
+    if (arrowcyc>=10 && selected==7)
+        temptext[7]+="</"
+    else
+        temptext[7]+="[/"
+    if (global.pixelsize==2)
+        temptext[7]+="NORMAL";
+    else
+        temptext[7]+="HALF-PIXEL";
+    if (arrowcyc>=10 && selected==7)
+        temptext[7]+="/>"
+    else
+        temptext[7]+="/]"
+    
+    temptext[8]="AUTOFIRE$$";
+    if (arrowcyc>=10 && selected==8)
+        temptext[8]+="</"
+    else
+        temptext[8]+="[/"
+    if (global.autofireconstant==0)
+        temptext[8]+="HOLD FIRE KEY";
+    else
+        temptext[8]+="CONSTANT";
+    if (arrowcyc>=10 && selected==8)
+        temptext[8]+="/>"
+    else
+        temptext[8]+="/]"
+    
+    temptext[9]="CHEAT CODES$$";
+    if (canchangecheats){
+        if (arrowcyc>=10 && selected==9)
+            temptext[9]+="</"
+        else
+            temptext[9]+="[/"
+        if (global.cheatcodes==0)
+            temptext[9]+="OFF";
+        else
+            temptext[9]+="ON";
+        if (arrowcyc>=10 && selected==9)
+            temptext[9]+="/>"
+        else
+            temptext[9]+="/]"
+        }
+    else{
+        if (global.cheatcodes==0)
+            temptext[9]+="(/OFF/)";
+        else
+            temptext[9]+="(/ON/)";
+        }
+    
+    temptext[10]="SFX SYSTEM$$";
+    if (arrowcyc>=10 && selected==10)
+        temptext[10]+="</"
+    else
+        temptext[10]+="[/"
+    if (global.soundsystem==0)
+        temptext[10]+="AUDIERE";
+    else
+        temptext[10]+="GAME MAKER";
+    if (arrowcyc>=10 && selected==10)
+        temptext[10]+="/>"
+    else
+        temptext[10]+="/]"
+
+    for (i=0;i<selections;i+=1)
+        scr_drawtext(x+80,y+60+i*20,temptext[i]);
+    draw_sprite(spr_hero,1,x+66,y+64+selected*20);
+    
+    if (selected==4){
+        if (arrowcyc>=20-global.bossflash){
+            draw_sprite(spr_hero,1,x+64,y+64+selected*20);
+            draw_sprite(spr_hero,1,x+68,y+64+selected*20);
+            draw_sprite(spr_hero,1,x+66,y+62+selected*20);
+            draw_sprite(spr_hero,1,x+66,y+66+selected*20);
+            }
+        }
+    else if (selected==5 || selected==6)
+        scr_drawtext(x+bottomtextoff[selected-5],y+290,bottomtext[selected-5]);
+    else if (selected==9)
+        scr_drawtext(x+bottomtextoff[2],y+290,bottomtext[2]);
+    else if (selected==10 && global.soundsystem==0)
+        scr_drawtext(x+bottomtextoff[3],y+290,bottomtext[3]);
+    else if (selected==7){
+        starfieldx+=7;
+        if (starfieldx>=360)
+            starfieldx=0;
+        starfieldy+=5;
+        if (starfieldy>=360)
+            starfieldy=0;
+        for (i=0;i<4;i+=1){
+            tempx=round((x+65+(cos(degtorad(starfieldx+i*90)))*(7.9-i*2))/global.pixelsize)*global.pixelsize;
+            tempy=round((y+63+selected*20-(sin(degtorad(starfieldy+i*90)))*9.9)/global.pixelsize)*global.pixelsize;
+            draw_sprite(spr_shot,0,tempx,tempy);
+            }
+        }
+    }
+
+@04c724 if (tier==0){
+    arrowcyc=0;
+    hidefireleft=0;
+    hidefireright=0;
+    if (selected<selections-1)
+        selected+=1;
+    else
+        selected=0;
+    }
+@04c85c //Options
+if (tier==0){
+    if (selected==1)
+        scr_pressf3();
+    else if (selected==2){
+        global.soundvolume+=1;
+        if (global.soundvolume==5)
+            global.soundvolume=0;
+        if (global.soundvolume==0)
+            scr_stopsound();
+        else{
+            scr_soundvolume();
+            scr_playsound(13,1);
+            }
+        }
+    else if (selected==3){
+        global.musicvolume+=1;
+        if (global.musicvolume==5){
+            global.musicvolume=0;
+            scr_stopmusic();
+            }
+        else if (global.musicvolume==1){
+            scr_musicvolume();
+            scr_playmusic(global.songplaying);
+            }
+        else
+            scr_musicvolume();
+        }
+    else if (selected==4){
+        global.bossflash+=1;
+        if (global.bossflash==3)
+            global.bossflash=0;
+        }
+    else if (selected==7)
+        global.pixelsize=3-global.pixelsize;
+    else if (selected==8)
+        global.autofireconstant=1-global.autofireconstant;
+    else if (selected==9 && canchangecheats)
+        global.cheatcodes=1-global.cheatcodes;
+    else if (selected==10){
+        global.soundsystem=1-global.soundsystem;
+        scr_playsound(13);
+        }
+    }
+@04cddb if (tier==0){
+    arrowcyc=0;
+    hidefireleft=0;
+    hidefireright=0;
+    if (selected>0)
+        selected-=1;
+    else
+        selected=selections-1;
+    }
+@04cf13 //Options
+if (tier==0){
+    if (selected==1)
+        scr_pressf3();
+    else if (selected==2){
+        global.soundvolume-=1;
+        if (global.soundvolume==-1)
+            global.soundvolume=4;
+        if (global.soundvolume==0)
+            scr_stopsound();
+        else{
+            scr_soundvolume();
+            scr_playsound(13,1);
+            }
+        }
+    else if (selected==3){
+        global.musicvolume-=1;
+        if (global.musicvolume==0)
+            scr_stopmusic();
+        else if (global.musicvolume==-1){
+            global.musicvolume=4;
+            scr_musicvolume();
+            scr_playmusic(global.songplaying);
+            }
+        else
+            scr_musicvolume();
+        }
+    else if (selected==4){
+        global.bossflash-=1;
+        if (global.bossflash==-1)
+            global.bossflash=2;
+        }
+    else if (selected==7)
+        global.pixelsize=3-global.pixelsize;
+    else if (selected==8)
+        global.autofireconstant=1-global.autofireconstant;
+    else if (selected==9 && canchangecheats)
+        global.cheatcodes=1-global.cheatcodes;
+    else if (selected==10){
+        global.soundsystem=1-global.soundsystem;
+        scr_playsound(13);
+        }
+    }
+@04d485 //Options
+if (tier==0){
+    if (hidefireleft || hidefireright){
+        hidefireleft=0;
+        hidefireright=0;
+        }
+    else{
+        scr_save();
+        if (room==rom_title)
+            obj_titlesabot.tier=1;
+        else
+            obj_sabot.tier=0;
+        instance_destroy();
+        }
+    }
+@04d655 if (inputcooldown==0){
+    //Options
+    if (tier==0){
+        if (selected==0){
+            scr_save();
+            if (room==rom_title)
+                obj_titlesabot.tier=1;
+            else
+                obj_sabot.tier=0;
+            instance_destroy();
+            }
+        else if (selected==1)
+            scr_pressf3();
+        else if (selected==2){
+            global.soundvolume+=1;
+            if (global.soundvolume==5)
+                global.soundvolume=0;
+            if (global.soundvolume==0)
+                scr_stopsound();
+            else{
+                scr_soundvolume();
+                scr_playsound(13,1);
+                }
+            }
+        else if (selected==3){
+            global.musicvolume+=1;
+            if (global.musicvolume==5){
+                global.musicvolume=0;
+                scr_stopmusic();
+                }
+            else if (global.musicvolume==1){
+                scr_musicvolume();
+                scr_playmusic(global.songplaying);
+                }
+            else
+                scr_musicvolume();
+            }
+        else if (selected==4){
+            global.bossflash+=1;
+            if (global.bossflash==3)
+                global.bossflash=0;
+            }
+        else if (selected==5)
+            hidefireleft=1;
+        else if (selected==6)
+            hidefireright=1;
+        else if (selected==7)
+            global.pixelsize=3-global.pixelsize;
+        else if (selected==8)
+            global.autofireconstant=1-global.autofireconstant;
+        else if (selected==9 && canchangecheats)
+            global.cheatcodes=1-global.cheatcodes;
+        else if (selected==10){
+            scr_stopsound();
+            global.soundsystem=1-global.soundsystem;
+            scr_playsound(13);
+            }
+        }
+    }
+@04de22 keycheck=keyboard_lastkey;
+if (tier==0 && selected==5){
+    if (keycheck>=65 && keycheck<=90){
+        if (global.fireright==chr(keycheck))
+            global.fireright=global.fireleft;
+        global.fireleft=chr(keycheck);
+        hidefireleft=0;
+        }
+     }
+else if (tier==0 && selected==6){
+    if (keycheck>=65 && keycheck<=90){
+        if (global.fireleft==chr(keycheck))
+            global.fireleft=global.fireright;
+        global.fireright=chr(keycheck);
+        hidefireright=0;
+        }
+     }
+@04e067 obj_reportplacer
+@04e0cf obj_mov_52
+@04e169 image_single=0;
+@04e213 done=1;
+image_single=6;
+@04e2be image_single=-1;
+image_index=0;
+image_speed=0.25;
+alarm[1]=28;
+scr_playsound(10);
+@04e36e obj_mov_53
+@04e408 image_single=0;
+@04e476 action_kill_object
+@04e558 done=1;
+image_single=-1;
+image_index=0;
+image_speed=0.25;
+alarm[1]=24;
+scr_playsound(10);
+instance_activate_object(obj_mov_53b);
+with (obj_mov_53b){
+    x=xstart-16;
+    y=ystart+192;
+    sprite_index=spr_mov_53c;
+    }
+@04e691 obj_mov_53b
+@04e700 rom_level2
+@04e712 Hero - Press F3 for fullscreen
+@0514b4 boss=1;
+@0517eb rom_title
+@0517fc Hero - Press F3 for fullscreen
+@051b86 rom_level1
+@051b98 Hero - Press F3 for fullscreen
+@053ae2 boss=1;
+@053d29 rom_briefing
+@053d3d Hero - Press F3 for fullscreen
+@0542a7 rom_level3
+@0542b9 Hero - Press F3 for fullscreen
+@059053 boss=1;
+@05923a rom_level4
+@05924c Hero - Press F3 for fullscreen
+@060e66 boss=1;
+@0619f5 rom_level5
+@061a07 Hero - Press F3 for fullscreen
+@06a4c1 boss=1;
+@06b580 rom_complete
+@06b594 Hero - Press F3 for fullscreen
+@06bb06 rom_entering
+@06bb1a Hero - Press F3 for fullscreen
+@06bea4 rom_intro
+@06beb5 Hero - Press F3 for fullscreen
+@06c23f rom_level6
+@06c251 Hero - Press F3 for fullscreen
+@06e5bb rom_ending
+@06e5cd Hero - Press F3 for fullscreen
+@06e95b rom_levelx
+@06e96d Hero - Press F3 for fullscreen
+@070167 boss=1;
+@070606 pseudoboss=1;
+@0739bc Sprites
+@0739d7 global
+@0739f1 spr_hero
+@073a0d spr_text
+@073a29 spr_shot
+@073a45 spr_flame
+@073a62 spr_explo
+@073a7f spr_shield
+@073a9d spr_holder
+@073abb spr_eshot
+@073ad8 spr_barrier
+@073af7 spr_door
+@073b13 spr_supergun
+@073b33 spr_checkpoint
+@073b55 build
+@073b6e spr_block
+@073b8b spr_blockmed
+@073bab spr_blockbig
+@073bcb spr_blockhuge
+@073bec spr_blockwide
+@073c0d spr_blockwide2
+@073c2f spr_blockwide3
+@073c51 spr_blocktall
+@073c72 spr_blocktall2
+@073c94 spr_blocktall3
+@073cb6 spr_goal
+@073cd2 enemies
+@073ced spr_drone
+@073d0a spr_dronemask
+@073d2b spr_reaver
+@073d49 spr_reavermask
+@073d6b spr_crusher
+@073d8a spr_crushermask
+@073dad spr_hunter
+@073dcb spr_spawner
+@073dea spr_annihilator
+@073e0d spr_annihilatormask
+@073e34 spr_ghost
+@073e51 spr_dying
+@073e6e spr_generator
+@073e8f spr_tetron
+@073ead spr_laser
+@073eca specific
+@073ee6 spr_title
+@073f03 spr_pressenter
+@073f25 spr_levelcomplete
+@073f4a spr_pause
+@073f67 spr_bonus
+@073f84 spr_options
+@073fa3 spr_sparkle
+@073fc2 spr_bignumber
+@073fe3 spr_helmet
+@074001 spr_black
+@07401e spr_allblack
+@07403e spr_secret
+@07405c spr_mapblack
+@07407c spr_map_level1
+@07409e spr_map_level2
+@0740c0 spr_map_level3
+@0740e2 spr_map_level4
+@074104 spr_map_level5
+@074126 spr_map_level6
+@074148 spr_map_levelx
+@07416a spr_quessiem
+@07418a moving
+@0741a4 spr_mov_21
+@0741c2 spr_mov_31
+@0741e0 spr_mov_32
+@0741fe spr_mov_33
+@07421c spr_mov_34
+@07423a spr_mov_41
+@074258 spr_mov_42
+@074276 spr_mov_43
+@074294 spr_mov_43b
+@0742b3 spr_mov_44
+@0742d1 spr_mov_51
+@0742ef spr_mov_52
+@07430d spr_mov_53
+@07432b spr_mov_53b
+@07434a spr_mov_53c
+@074369 intro
+@074382 spr_intro_introtext
+@0743a9 spr_intro_littlehero
+@0743d1 spr_intro_littleanni
+@0743f9 spr_intro_heroexplo
+@074420 spr_intro_anexplo1
+@074446 spr_intro_anexplo2
+@07446c spr_intro_anexplo3
+@074492 spr_intro_biganni
+@0744b7 spr_intro_muzzle
+@0744db ending
+@0744f5 spr_end1
+@074511 spr_end2
+@07452d spr_end3
+@074549 spr_endfade
+@074568 Sounds
+@074582 Backgrounds
+@0745a1 bg_back
+@0745bc Paths
+@0745d5 Scripts
+@0745f0 scr_introsabotcreate
+@074618 scr_introsabotstep
+@07463e scr_introsabotdraw
+@074664 scr_fullscreen
+@074686 scr_sabotcreate
+@0746a9 scr_sabotstep
+@0746ca scr_sabotdraw
+@0746eb scr_pressf3
+@07470a scr_pressf4
+@074729 scr_restartgame
+@07474c scr_endgame
+@07476b game
+@074783 scr_hps
+@07479e scr_holdstring
+@0747c0 scr_herocreate
+@0747e2 scr_herostep
+@074802 scr_heroendstep
+@074825 scr_herodraw
+@074845 scr_herofire
+@074865 scr_death
+@074882 scr_respawn
+@0748a1 scr_scroll
+@0748bf scr_pixelsize
+@0748e0 enemy
+@0748f9 scr_dronestep
+@07491a scr_reaverstep
+@07493c scr_crusherstep
+@07495f scr_hunterstep
+@074981 scr_spawnerstep
+@0749a4 scr_annihilatorstep
+@0749cb scr_generatorstep
+@0749f0 scr_tetronstep
+@074a12 scr_home
+@074a2e scr_enemymove
+@074a4f scr_enemydraw
+@074a70 sound
+@074a89 scr_initsound
+@074aaa scr_sound
+@074ac7 scr_playsound
+@074ae8 scr_stopsound
+@074b09 scr_soundvolume
+@074b2c scr_initmusic
+@074b4d scr_playmusic
+@074b6e scr_stopmusic
+@074b8f scr_musicvolume
+@074bb2 scr_finemusicvolume
+@074bd9 audiere
+@074bf4 XmusicCleanup
+@074c15 XmusicFree
+@074c33 XmusicIsPlaying
+@074c56 XmusicLength
+@074c76 XmusicLoad
+@074c94 XmusicPan
+@074cb1 XmusicPanGet
+@074cd1 XmusicPitch
+@074cf0 XmusicPitchGet
+@074d12 XmusicPlay
+@074d30 XmusicPosition
+@074d52 XmusicRepeat
+@074d72 XmusicReset
+@074d91 XmusicSeek
+@074daf XmusicStop
+@074dcd XmusicVolume
+@074ded XmusicVolumeGet
+@074e10 XsoundCleanup
+@074e31 XsoundFree
+@074e4f XsoundLoad
+@074e6d XsoundPan
+@074e8a XsoundPanGet
+@074eaa XsoundPitch
+@074ec9 XsoundPitchGet
+@074eeb XsoundPlay
+@074f09 XsoundStop
+@074f27 XsoundVolume
+@074f47 XsoundVolumeGet
+@074f6a XaudioFree
+@074f88 XaudioHeader
+@074fa8 XaudioInit
+@074fc6 XtagGet
+@074fe1 text
+@074ff9 scr_createtext
+@07501b scr_drawtext
+@07503b scr_linebreak
+@07505c scr_findlength
+@07507e scr_textoffwide
+@0750a1 save
+@0750b9 scr_save
+@0750d5 scr_load
+@0750f1 scr_valuecheck
+@075113 Data Files
+@075131 Time Lines
+@07514f Objects
+@07516a obj_hero
+@075186 obj_sabot
+@0751a3 obj_introsabot
+@0751c5 obj_titlesabot
+@0751e7 obj_intersabot
+@075209 obj_endingsabot
+@07522c obj_bonusmenu
+@07524d obj_optionmenu
+@07526f build
+@075288 obj_drone_s
+@0752a7 obj_reaver_s
+@0752c7 obj_crusher_s
+@0752e8 obj_hunter_s
+@075308 obj_spawner_s
+@075329 obj_annihilator_s
+@07534e obj_generator_s
+@075371 obj_holder
+@07538f obj_barrier_s
+@0753b0 obj_door_s
+@0753ce obj_supergun
+@0753ee obj_goal
+@07540a obj_blocktall3
+@07542c obj_blocktall2
+@07544e obj_blocktall
+@07546f obj_blockwide3
+@075491 obj_blockwide2
+@0754b3 obj_blockwide
+@0754d4 obj_blockhuge
+@0754f5 obj_blockbig
+@075515 obj_blockmed
+@075535 obj_block
+@075552 obj_checkpoint
+@075574 obj_reportplacer
+@075598 global
+@0755b2 obj_deleteme
+@0755d2 obj_explo
+@0755ef obj_flame
+@07560c obj_shot
+@075628 obj_eshot
+@075645 obj_barrier
+@075664 obj_door
+@075680 obj_falsewall
+@0756a1 enemies
+@0756bc obj_enemy
+@0756d9 obj_drone
+@0756f6 obj_reaver
+@075714 obj_crusher
+@075733 obj_hunter
+@075751 obj_spawner
+@075770 obj_annihilator
+@075793 obj_dying
+@0757b0 obj_generator
+@0757d1 obj_tetron
+@0757ef obj_laser
+@07580c specific
+@075828 obj_star
+@075844 obj_sparkle
+@075863 obj_black
+@075880 obj_secret
+@07589e moving
+@0758b8 obj_mov_21
+@0758d6 obj_mov_31
+@0758f4 obj_mov_32
+@075912 obj_mov_33
+@075930 obj_mov_34
+@07594e obj_mov_41
+@07596c obj_mov_42
+@07598a obj_mov_43
+@0759a8 obj_mov_43b
+@0759c7 obj_mov_44
+@0759e5 obj_mov_51
+@075a03 obj_mov_52
+@075a21 obj_mov_53
+@075a3f obj_mov_53b
+@075a5e Rooms
+@075a77 rom_intro
+@075a94 rom_title
+@075ab1 rom_briefing
+@075ad1 rom_complete
+@075af1 rom_entering
+@075b11 rom_level1
+@075b2f rom_level2
+@075b4d rom_level3
+@075b6b rom_level4
+@075b89 rom_level5
+@075ba7 rom_level6
+@075bc5 rom_ending
+@075be3 rom_levelx
+@075c01 Game Information
+@075c25 Game Options
