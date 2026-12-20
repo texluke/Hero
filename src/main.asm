@@ -29,11 +29,7 @@ border_width_x
 border_width_y
     !byte $32
 
-
-
-main
-    jsr $1000
-
+main    
     ; set font at $2800
     LDA $D018
     AND #$F1
@@ -86,6 +82,10 @@ main
     ; LDA #wall
     ; JSR .f_put_char
 
+    lda #$00
+    jsr $1000 ; init the music
+    cli
+
     JSR .f_set_irq
 
     JMP *
@@ -122,7 +122,7 @@ main
     ldx #>.f_game_irq
     sta $0314
     stx $0315
-
+    
     cli
     rts
 
@@ -175,6 +175,7 @@ no_refres_needed
 ++   
     
     JSR .f_check_hero_bullets_collision    
+    JSR .f_check_hero_enemy_collision
     JSR .f_move_enemies    
             
     ; JSR .f_check_bullets_collision

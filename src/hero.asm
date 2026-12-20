@@ -1,7 +1,4 @@
-
-
 .f_move_hero
-
     ; disable bubble
     LDA $D015
     AND #%11111101
@@ -330,3 +327,12 @@ turn_right
 f_update_facing_end
     RTS
 
+.f_check_hero_enemy_collision
+    LDA $D01E
+    ; check if sprite 1 collide with other sprites
+    AND #%00000001
+    BEQ +     
+    LDA #$00
+    STA $D01E
++
+    RTS

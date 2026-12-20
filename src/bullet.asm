@@ -375,7 +375,7 @@ enemy_initial_y
     CPY bullet_y
     BNE + ; jump to right side
 ++  
-    ; collision detect
+    ; collision detected
     LDA #$01
     RTS
 
