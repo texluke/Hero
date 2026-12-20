@@ -201,6 +201,8 @@
     LDA enemy_sprite
     CMP #generator
     BNE +
+    ; the generator pulses (sprite moved when small): use its base position
+    JSR .f_enemy_base_row_column
     JSR .f_check_generator_bullet_collision
     CMP #$01
     BEQ ++
@@ -281,8 +283,9 @@
     BNE +
     LDA #$01
     STA generator_destroyed
-    BEQ ++
-    RTS 
+    ; remove the sparks left around it
+    LDA #empty
+    JMP .f_gen_spark_put
 +
     RTS
 

@@ -4,8 +4,10 @@
 ; ** Every enemy slot (0..5 -> hardware sprites 2..7) has:
 ; **   - a 5 byte row in "enemies"  : SPRITE, X, Y, MSB, HITS  (shared with bullet.asm)
 ; **   - enemy_kind,  slot          : index in the ENEMY KINDS tables below
-; **   - enemy_dir,   slot          : current direction (DIR_xxx), used by patrols
-; **   - enemy_timer, slot          : frames left before the next step
+; **   - enemy_timer, slot          : frames since the enemy appeared (timeline)
+; **   - enemy_angle, slot          : current direction, 0..63 (0 = right, 16 = down)
+; **   - en_xf/en_yf, slot          : sub-pixel part of the position
+; **   - en_vxl/vxh, en_vyl/vyh     : velocity, 8.8 fixed point (signed)
 ; **
 ; ** Behaviour of every kind is defined only by the tables at the end of this
 ; ** file: to change how an enemy moves, change its line in the tables.
@@ -123,9 +125,15 @@ enemies_positioning_completed
     LDA enemy_sprite
     JSR .f_find_enemy_kind
     STA enemy_kind, x
-    LDA #DIR_NONE
-    STA enemy_dir, x
+    LDA #$00
     STA enemy_timer, x
+    STA enemy_angle, x
+    STA en_xf, x
+    STA en_yf, x
+    STA en_vxl, x
+    STA en_vxh, x
+    STA en_vyl, x
+    STA en_vyh, x
 
     LDA enemy_sprite
     JSR .f_store_enemy_data
@@ -209,23 +217,27 @@ no_stretched
     LDY tmp_Y
     RTS
 
+;
+; Movement model taken from the original game (see docs/claude/original-gml-analysis.md):
+;   - appear: inactive sprite (drone eye closed, reaver front), at T_TURN the
+;     active sprite turned to the hero, start moving at T_MOVE
+;   - aim at the hero with a free angle (64 directions), move in a straight line
+;     at the speed of the kind (8.8 fixed point, sub-pixel)
+;   - bounce on solid chars and screen edges (invert the blocked component)
+;   - re-aim every kind_reaim frames; if overlapping an enemy of the same kind,
+;     randomize speed and direction a little (anti clumping)
+;
+; Frame budget: aiming (multiply / divide) runs only every kind_reaim frames;
+; every frame only adds the velocity, and walls are checked only when the
+; leading edge of the hitbox enters a new char cell.
+
 ; *****************************************************************************
 ; ** MAIN LOOP: called once per frame
 ; *****************************************************************************
 .f_move_enemies
-    ; wait "enemy_activation_wait" frames to activate enemies
-    LDX enemy_activation_wait
-    CPX #$FF
-    BEQ +
-    DEC enemy_activation_wait
-+
-    ; hero position is the same for every enemy: compute it once
-    JSR .f_get_hero_sprite_row_column
-    STX hero_row
-    STY hero_column
-
     LDX #$00
     STX enemy_index
+    STX aim_token
 move_enemies_loop
     STX tmp_X               ; <-- start of the enemy row in "enemies"
     STX enemy_array_index
@@ -268,309 +280,759 @@ move_enemies_end
     STY enemy_type
     LDA kind_behaviour, y
     BEQ update_enemy_end    ; BEH_STATIC
-
-    ; speed: move only once every (kind_speed + 1) frames
-    LDA enemy_timer, x
-    BEQ +
-    DEC enemy_timer, x
-    RTS
-+
-    LDA kind_speed, y
-    STA enemy_timer, x
-
-    ; enemy position in rows / columns
-    LDA enemy_index
-    JSR .f_get_enemy_sprite_row_column
-    STX enemy_row
-    STY enemy_column
-
-    ; not yet activated?
-    LDY enemy_type
-    LDA enemy_sprite
-    CMP kind_sprite_inactive, y
+    CMP #BEH_PULSE
     BNE +
-    JMP .f_activate_enemy
+    JMP .f_enemy_pulse
 +
-    ; jump to the behaviour routine (RTS trick: push address-1)
-    LDA kind_behaviour, y
-    TAY
-    LDA behaviour_hi, y
-    PHA
-    LDA behaviour_lo, y
-    PHA
+    LDA enemy_timer, x
+    CMP #T_MOVE
+    BCS update_moving
+
+    ; appear: "inactive" sprite (drone: eye closed, reaver: front) until T_TURN,
+    ; then the active sprite turned to the hero, then it moves at T_MOVE
+    INC enemy_timer, x
+    CMP #T_TURN
+    BEQ appear_turn
+    RTS
+appear_turn
+    ; face the hero (left / right)
+    LDA $D010
+    AND #$01
+    CMP enemy_msb
+    BNE +                   ; different 9th bit decides
+    LDA $D000
+    CMP enemy_x
++
+    BCC +
+    LDA #DIR_RIGHT
+    JMP .f_enemy_face
++
+    LDA #DIR_LEFT
+    JMP .f_enemy_face
+
+update_moving
+    ; aiming is the expensive part: only one enemy may aim per frame (aim_token),
+    ; the others wait for the next frame
+    BNE +                   ; tim == T_MOVE: first aim
+    LDA aim_token
+    BNE update_move_only    ; postponed: keep tim == T_MOVE
+    INC aim_token
+    JSR .f_enemy_aim
+    JMP update_tick
++
+    SEC
+    SBC #T_MOVE
+    CMP kind_reaim, y
+    BCC update_tick
+    LDA aim_token
+    BNE update_tick         ; postponed to the next frame
+    INC aim_token
+    ; time to re-aim
+    LDA #T_MOVE
+    STA enemy_timer, x
+    JSR .f_enemy_aim
+    JSR .f_enemy_unclump
+update_tick
+    LDX enemy_index
+    INC enemy_timer, x
+update_move_only
+    JMP .f_enemy_move
 update_enemy_end
     RTS
 
-.f_activate_enemy
-    LDA enemy_activation_wait
-    CMP #$FF
-    BNE +
-    ; face the hero
-    JSR .f_dir_toward_hero_x
-    BNE ++
-    LDA #DIR_RIGHT          ; same column: pick right
-++
-    LDX enemy_index
-    STA enemy_dir, x
-    JMP .f_enemy_face
-+
-    RTS
-
 ; *****************************************************************************
-; ** BEHAVIOURS
-; ** In: enemy_row/column, hero_row/column, enemy_index, enemy_type
+; ** AIM: angle (0..63, 0 = right, 16 = down) from the enemy to the hero
 ; *****************************************************************************
-
-; Head straight for the hero, one step on each axis (drone, reaver)
-.b_chase
-    JSR .f_dir_toward_hero_x
-    JSR .f_enemy_try_move
-    JSR .f_dir_toward_hero_y
-    JSR .f_enemy_try_move
-    RTS
-
-; Move on the axis where the hero is farther; if blocked try the other one,
-; if still blocked slide along the wall (hunter)
-.b_hunt
-    ; distance x
-    LDA hero_column
+.f_enemy_aim
+    LDA #$00
+    STA aim_oct
+    ; dx = hero x - enemy x (9 bit, signed result)
+    LDA $D010
+    AND #$01
+    STA aim_hi
+    LDA $D000
     SEC
-    SBC enemy_column
-    BCS +
-    EOR #$FF
-    ADC #$01
-+
-    STA dist_x
-    ; distance y
-    LDA hero_row
+    SBC enemy_x
+    STA aim_dx
+    LDA aim_hi
+    SBC enemy_msb
+    STA aim_hi
+    BPL +
+    LDA #$00                ; |dx|
     SEC
-    SBC enemy_row
+    SBC aim_dx
+    STA aim_dx
+    LDA #$00
+    SBC aim_hi
+    STA aim_hi
+    LDA #AIM_XNEG
+    STA aim_oct
++
+    LSR aim_hi              ; |dx| / 2 -> 0..160
+    ROR aim_dx
+    ; dy = hero y - enemy y
+    LDA $D001
+    SEC
+    SBC enemy_y
     BCS +
-    EOR #$FF
+    EOR #$FF                ; |dy| (carry is clear: +1)
     ADC #$01
+    TAX
+    LDA aim_oct
+    ORA #AIM_YNEG
+    STA aim_oct
+    TXA
 +
-    CMP dist_x
-    BCC hunt_x_first        ; dist_y < dist_x
-    ; vertical first
-    JSR .f_dir_toward_hero_y
-    JSR .f_enemy_try_move
-    BCC hunt_end
-    JSR .f_dir_toward_hero_x
-    JSR .f_enemy_try_move
-    BCC hunt_end
-    ; slide left / right
-    LDA #DIR_LEFT
-    JSR .f_enemy_try_move
-    BCC hunt_end
-    LDA #DIR_RIGHT
-    JMP .f_enemy_try_move
-hunt_x_first
-    JSR .f_dir_toward_hero_x
-    JSR .f_enemy_try_move
-    BCC hunt_end
-    JSR .f_dir_toward_hero_y
-    JSR .f_enemy_try_move
-    BCC hunt_end
-    ; slide up / down
-    LDA #DIR_UP
-    JSR .f_enemy_try_move
-    BCC hunt_end
-    LDA #DIR_DOWN
-    JMP .f_enemy_try_move
-hunt_end
-    RTS
-
-; Walk left / right, turn around on walls (crusher)
-.b_patrol_h
-    LDX enemy_index
-    LDA enemy_dir, x
-    CMP #DIR_UP
-    BCC +                   ; already horizontal
-    LDA #DIR_RIGHT
-    STA enemy_dir, x
+    LSR                     ; |dy| / 2 -> 0..100
+    STA aim_dy
+    ; steep (|dy| > |dx|): swap so that aim_dx = max, aim_dy = min
+    CMP aim_dx
+    BCC +
+    BEQ +
+    LDX aim_dx
+    STA aim_dx
+    STX aim_dy
+    LDA aim_oct
+    ORA #AIM_STEEP
+    STA aim_oct
 +
-    JMP .f_patrol_step
-
-; Walk up / down, turn around on walls
-.b_patrol_v
-    LDX enemy_index
-    LDA enemy_dir, x
-    CMP #DIR_UP
-    BCS +                   ; already vertical
-    JSR .f_dir_toward_hero_y
-    BNE ++
-    LDA #DIR_DOWN
-++
-    LDX enemy_index
-    STA enemy_dir, x
+    LDA aim_dx
+    BEQ aim_angle_ready     ; on the hero: angle 0
+    BPL +
+    LSR aim_dx              ; keep max < 128 for the division
+    LSR aim_dy
 +
+    ; aim_q = min * 32 / max (5 bit fraction)
+    LDA aim_dy
+    STA aim_num
+    LDA #$00
+    STA aim_q
+    LDX #$05
+-
+    ASL aim_num
+    ASL aim_q
+    LDA aim_num
+    CMP aim_dx
+    BCC +
+    SBC aim_dx
+    STA aim_num
+    INC aim_q
++
+    DEX
+    BNE -
+    LDY aim_q
+    LDA atan_tab, y         ; 0..8 = 0..45 degrees
+aim_angle_ready
+    STA aim_t
+    ; unfold the octant
+    LDA aim_oct
+    AND #AIM_STEEP
+    BEQ +
+    LDA #16
+    SEC
+    SBC aim_t
+    STA aim_t
++
+    LDA aim_oct
+    AND #AIM_XNEG
+    BEQ +
+    LDA #32
+    SEC
+    SBC aim_t
+    STA aim_t
++
+    LDA aim_oct
+    AND #AIM_YNEG
+    BEQ +
+    LDA #64
+    SEC
+    SBC aim_t
+    STA aim_t
++
+    LDA aim_t
+    AND #63
+    LDX enemy_index
+    STA enemy_angle, x
     ; fall through
 
-.f_patrol_step
+; Velocity from enemy_angle[slot] and the kind speed (vel_lo / vel_hi tables),
+; then face the sprite. vy(angle) = vx(angle - 16)
+.f_enemy_set_velocity
     LDX enemy_index
-    LDA enemy_dir, x
-    JSR .f_enemy_try_move
-    BCC +
-    ; blocked: turn around (move on the next step)
+    LDY enemy_type
+    LDA kind_vel_base, y
+    STA aim_t
+    ORA enemy_angle, x
+    TAY
+    LDA vel_lo, y
+    STA en_vxl, x
+    LDA vel_hi, y
+    STA en_vxh, x
+    LDA enemy_angle, x
+    SEC
+    SBC #16
+    AND #63
+    ORA aim_t
+    TAY
+    LDA vel_lo, y
+    STA en_vyl, x
+    LDA vel_hi, y
+    STA en_vyh, x
+    ; fall through
+
+; Face left / right according to the sign of vx
+.f_enemy_face_vx
     LDX enemy_index
-    LDY enemy_dir, x
-    LDA dir_opposite, y
-    STA enemy_dir, x
-    JSR .f_enemy_face
-+
-    RTS
-
-; *****************************************************************************
-; ** MOVEMENT PRIMITIVES
-; *****************************************************************************
-
-; A = DIR_LEFT / DIR_RIGHT / DIR_NONE (Z flag set when none)
-.f_dir_toward_hero_x
-    LDA hero_column
-    CMP enemy_column
-    BEQ ++
-    BCC +
+    LDA en_vxh, x
+    BMI +
     LDA #DIR_RIGHT
-    RTS
+    JMP .f_enemy_face
 +
     LDA #DIR_LEFT
-    RTS
-++
-    LDA #DIR_NONE
-    RTS
+    JMP .f_enemy_face
 
-; A = DIR_UP / DIR_DOWN / DIR_NONE (Z flag set when none)
-.f_dir_toward_hero_y
-    LDA hero_row
-    CMP enemy_row
-    BEQ ++
-    BCC +
-    LDA #DIR_DOWN
-    RTS
-+
-    LDA #DIR_UP
-    RTS
-++
-    LDA #DIR_NONE
-    RTS
-
-; Try to move the current enemy one pixel in direction A
-; Out: carry clear = moved, carry set = blocked (or DIR_NONE)
-.f_enemy_try_move
-    STA move_dir
-    CMP #DIR_NONE
-    BEQ enemy_blocked
-    JSR .f_enemy_check_wall
-    BCS enemy_blocked
-    LDA move_dir
-    JSR .f_enemy_face
-    LDX move_dir
-    LDA dir_dx, x
-    BEQ +
-    JSR .f_enemy_step_x
-+
-    LDX move_dir
-    LDA dir_dy, x
-    BEQ +
-    JSR .f_enemy_step_y
-+
-    CLC
-    RTS
-enemy_blocked
+; If an enemy of the same kind in a lower slot overlaps this one,
+; randomize speed and direction a little so they do not move as one
+.f_enemy_unclump
+    LDX #$00
+unclump_loop
+    CPX enemy_index
+    BCS unclump_end
+    LDA enemy_kind, x
+    CMP enemy_type
+    BNE unclump_next
+    LDY slot_row, x
+    LDA enemies, y
+    CMP #sprite_exposion_frame_1
+    BCS unclump_next        ; exploding / dead
+    LDA enemies+3, y
+    CMP enemy_msb
+    BNE unclump_next
+    LDA enemies+1, y
     SEC
+    SBC enemy_x
+    BCS +
+    EOR #$FF
+    ADC #$01
++
+    CMP #16
+    BCS unclump_next
+    LDA enemies+2, y
+    SEC
+    SBC enemy_y
+    BCS +
+    EOR #$FF
+    ADC #$01
++
+    CMP #16
+    BCC unclump_do
+unclump_next
+    INX
+    JMP unclump_loop
+unclump_end
+    RTS
+unclump_do
+    ; direction +- a few steps
+    JSR .f_random
+    LDY enemy_type
+    AND kind_jit_mask, y
+    SEC
+    SBC kind_jit_off, y
+    LDX enemy_index
+    CLC
+    ADC enemy_angle, x
+    AND #63
+    STA enemy_angle, x
+    JSR .f_enemy_set_velocity
+    ; speed x 1/2 or x 3/4 (shifts only)
+    LDX enemy_index
+    JSR .f_random
+    LSR
+    BCS unclump_3_4
+    ; x 1/2
+    LDA en_vxh, x
+    CMP #$80
+    ROR en_vxh, x
+    ROR en_vxl, x
+    LDA en_vyh, x
+    CMP #$80
+    ROR en_vyh, x
+    ROR en_vyl, x
+    RTS
+unclump_3_4
+    ; v = v - v/4
+    LDA en_vxh, x
+    STA tmp_vel_hi
+    LDA en_vxl, x
+    STA tmp_vel_lo
+    JSR .f_quarter
+    LDA en_vxl, x
+    SEC
+    SBC tmp_vel_lo
+    STA en_vxl, x
+    LDA en_vxh, x
+    SBC tmp_vel_hi
+    STA en_vxh, x
+    LDA en_vyh, x
+    STA tmp_vel_hi
+    LDA en_vyl, x
+    STA tmp_vel_lo
+    JSR .f_quarter
+    LDA en_vyl, x
+    SEC
+    SBC tmp_vel_lo
+    STA en_vyl, x
+    LDA en_vyh, x
+    SBC tmp_vel_hi
+    STA en_vyh, x
     RTS
 
-; Check the chars touched by the leading edge of the enemy hitbox
-; after one step in move_dir.
-; Out: carry set = blocked (solid char or out of screen)
-.f_enemy_check_wall
-    ; position after the step
-    LDX move_dir
+; tmp_vel_hi:tmp_vel_lo = tmp_vel_hi:tmp_vel_lo / 4 (signed). Preserves X
+.f_quarter
+    LDA tmp_vel_hi
+    CMP #$80
+    ROR
+    ROR tmp_vel_lo
+    CMP #$80
+    ROR
+    ROR tmp_vel_lo
+    STA tmp_vel_hi
+    RTS
+
+; *****************************************************************************
+; ** PULSE (generator): every GEN_PULSE_FRAMES toggle the 2x expansion.
+; ** The normal size sprite is moved by +PULSE_DX/+PULSE_DY so it stays centered
+; ** on the expanded one. The base position in "enemies" never changes, so the
+; ** bullet collision stays the same (see .f_enemy_base_row_column).
+; *****************************************************************************
+.f_enemy_pulse
+    LDX enemy_index
+    INC enemy_timer, x
+    LDA enemy_timer, x
+    CMP #GEN_PULSE_FRAMES
+    BCC pulse_spark
+    LDA #$00
+    STA enemy_timer, x
+    LDY enemy_index
+    LDA $D017
+    EOR enemies_sprite_mask, y
+    STA $D017
+    LDA $D01D
+    EOR enemies_sprite_mask, y
+    STA $D01D
+    AND enemies_sprite_mask, y
+    BEQ pulse_small
+    ; expanded: base position, sparks off
+    LDA enemy_x
+    STA new_x
+    LDA enemy_msb
+    STA new_msb
     LDA enemy_y
+    JSR pulse_write
+    LDA #empty
+    JMP .f_gen_spark_put
+pulse_small
+    ; normal size: centered on the expanded sprite
+    LDA enemy_x
     CLC
-    ADC dir_dy, x
-    STA new_y
-    LDA dir_dx, x
-    BMI +
-    CLC                     ; dx = 0 / +1
-    ADC enemy_x
+    ADC #PULSE_DX
     STA new_x
     LDA enemy_msb
     ADC #$00
     STA new_msb
-    JMP ++
+    LDA enemy_y
+    CLC
+    ADC #PULSE_DY
+    JSR pulse_write
+    LDX enemy_index
+pulse_spark
+    ; small: sparks around it, switching variant every 4 frames
+    LDY enemy_index
+    LDA $D01D
+    AND enemies_sprite_mask, y
+    BNE pulse_end
+    LDA enemy_timer, x
+    AND #$03
+    BNE pulse_end
+    LDA enemy_timer, x
+    LSR
+    LSR
+    AND #SPARK_FRAMES-1
+    CLC
+    ADC #SPARK_FIRST
+    JMP .f_gen_spark_put
+
+; A = new_y, new_x / new_msb set, Y = enemy slot: sprite registers only
+pulse_write
+    STA new_y
+    TYA
+    ASL
+    TAX
+    LDA new_x
+    STA $D004, x
+    LDA new_y
+    STA $D005, x
+    LDA $D010
+    AND enemies_sprite_clear_mask, y
+    LDX new_msb
+    BEQ +
+    ORA enemies_sprite_mask, y
 +
-    LDA enemy_x             ; dx = -1
-    SEC
-    SBC #$01
+    STA $D010
+pulse_end
+    RTS
+
+; A = char: write it on the spark points around the generator (enemy_x / msb / y),
+; only on empty cells or cells that already hold a spark
+.f_gen_spark_put
+    STA spark_char
+    JSR .f_enemy_base_row_column
+    STX spark_r0
+    STY spark_c0
+    LDX #SPARK_POINTS-1
+spark_loop
+    STX spark_i
+    LDA spark_r0
+    CLC
+    ADC spark_dr, x
+    CMP #25
+    BCS spark_next
+    TAY
+    LDA ScreenRAMRowTableLow, y
+    STA $FD
+    LDA ScreenRAMRowTableHigh, y
+    STA $FE
+    LDA spark_c0
+    CLC
+    ADC spark_dc, x
+    CMP #40
+    BCS spark_next
+    TAY
+    LDA ($FD), y
+    CMP #empty
+    BEQ +
+    CMP #SPARK_FIRST
+    BCC spark_next
+    CMP #SPARK_FIRST+SPARK_FRAMES
+    BCS spark_next
++
+    LDA spark_char
+    STA ($FD), y
+spark_next
+    LDX spark_i
+    DEX
+    BPL spark_loop
+    RTS
+
+; Row / column of the enemy base position (enemy_x / enemy_msb / enemy_y),
+; same result as .f_get_enemy_sprite_row_column but independent from the
+; sprite registers. Out: X = row, Y = column
+.f_enemy_base_row_column
+    LDA enemy_x
     STA new_x
     LDA enemy_msb
-    SBC #$00
     STA new_msb
-++
-    ; hitbox -> columns c0..c1, rows r0..r1
+    LDA enemy_y
+    STA new_y
+    LDA #$00
+    JSR .f_y_to_row
+    PHA
+    LDA #$00
+    JSR .f_x_to_column
+    TAY
+    PLA
+    TAX
+    RTS
+
+; 8 bit galois LFSR -> A
+.f_random
+    LDA rnd_seed
+    ASL
+    BCC +
+    EOR #$1D
++
+    STA rnd_seed
+    RTS
+
+; *****************************************************************************
+; ** MOVE: add the velocity, bounce on walls
+; *****************************************************************************
+.f_enemy_move
+    LDX enemy_index
+    ; ---------- X ----------
+    LDA en_vxl, x
+    ORA en_vxh, x
+    BNE +
+    JMP move_y
++
+    LDA en_xf, x
+    CLC
+    ADC en_vxl, x
+    STA new_frac
+    LDA enemy_x
+    ADC en_vxh, x
+    STA new_x
+    LDA en_vxh, x           ; sign extension into the 9th bit (keeps carry)
+    AND #$80
+    BEQ +
+    LDA #$FF
++
+    ADC enemy_msb
+    STA new_msb
+    LDA new_x
+    SEC
+    SBC enemy_x
+    BEQ x_frac_only         ; same pixel
+    STA move_d
+    LDA enemy_y
+    STA new_y
     LDY enemy_type
-    LDA kind_box_x0, y
-    JSR .f_x_to_column
-    BCS enemy_blocked
-    STA check_c0
-    LDA kind_box_x1, y
-    JSR .f_x_to_column
-    BCS enemy_blocked
-    STA check_c1
-    LDA kind_box_y0, y
-    JSR .f_y_to_row
-    BCS enemy_blocked
-    STA check_r0
-    LDA kind_box_y1, y
-    JSR .f_y_to_row
-    BCS enemy_blocked
-    STA check_r1
-    ; keep only the leading edge
+    LDA en_vxh, x
+    BMI x_left
+    ; right: does the right edge enter a new column?
+    LDA enemy_x
+    CLC
+    ADC kind_box_x1, y
+    AND #$07
+    CLC
+    ADC move_d
+    CMP #$08
+    BCC x_commit
+    LDA #DIR_RIGHT
+    JMP x_check
+x_left
+    LDA enemy_x
+    CLC
+    ADC kind_box_x0, y
+    AND #$07
+    CLC
+    ADC move_d              ; move_d < 0: carry clear = crossed
+    BCS x_commit
+    LDA #DIR_LEFT
+x_check
+    STA move_dir
+    JSR .f_enemy_box_blocked
+    BCC x_commit
+    ; bounce: vx = -vx
+    LDX enemy_index
+    LDA #$00
+    SEC
+    SBC en_vxl, x
+    STA en_vxl, x
+    LDA #$00
+    SBC en_vxh, x
+    STA en_vxh, x
+    JSR .f_enemy_face_vx
+    JMP move_y
+x_commit
+    LDX enemy_index
+    LDA new_frac
+    STA en_xf, x
+    LDA new_x
+    STA enemy_x
+    LDA new_msb
+    STA enemy_msb
+    JSR .f_enemy_write_x
+    JMP move_y
+x_frac_only
+    LDA new_frac
+    STA en_xf, x
+
+move_y
+    ; ---------- Y ----------
+    LDX enemy_index
+    LDA en_vyl, x
+    ORA en_vyh, x
+    BNE +
+    RTS
++
+    LDA en_yf, x
+    CLC
+    ADC en_vyl, x
+    STA new_frac
+    LDA enemy_y
+    ADC en_vyh, x
+    STA new_y
+    SEC
+    SBC enemy_y
+    BEQ y_frac_only
+    STA move_d
+    LDA enemy_x
+    STA new_x
+    LDA enemy_msb
+    STA new_msb
+    LDY enemy_type
+    LDA en_vyh, x
+    BMI y_up
+    ; down: does the bottom edge enter a new row? (rows start at y = 50: +6 mod 8)
+    LDA enemy_y
+    CLC
+    ADC kind_box_y1, y
+    CLC
+    ADC #$06
+    AND #$07
+    CLC
+    ADC move_d
+    CMP #$08
+    BCC y_commit
+    LDA #DIR_DOWN
+    JMP y_check
+y_up
+    LDA enemy_y
+    CLC
+    ADC kind_box_y0, y
+    CLC
+    ADC #$06
+    AND #$07
+    CLC
+    ADC move_d
+    BCS y_commit
+    LDA #DIR_UP
+y_check
+    STA move_dir
+    JSR .f_enemy_box_blocked
+    BCC y_commit
+    ; bounce: vy = -vy
+    LDX enemy_index
+    LDA #$00
+    SEC
+    SBC en_vyl, x
+    STA en_vyl, x
+    LDA #$00
+    SBC en_vyh, x
+    STA en_vyh, x
+    RTS
+y_commit
+    LDX enemy_index
+    LDA new_frac
+    STA en_yf, x
+    LDA new_y
+    STA enemy_y
+    JMP .f_enemy_write_y
+y_frac_only
+    LDA new_frac
+    STA en_yf, x
+move_end
+    RTS
+
+; Write enemy_x / enemy_msb to the sprite registers and the enemies array
+.f_enemy_write_x
+    LDA enemy_index
+    ASL
+    TAY
+    LDA enemy_x
+    STA $D004, y
+    LDY enemy_index
+    LDA $D010
+    AND enemies_sprite_clear_mask, y
+    LDX enemy_msb
+    BEQ +
+    ORA enemies_sprite_mask, y
++
+    STA $D010
+    LDX tmp_X
+    LDA enemy_x
+    STA enemies+1, x
+    LDA enemy_msb
+    STA enemies+3, x
+    RTS
+
+; Write enemy_y to the sprite register and the enemies array
+.f_enemy_write_y
+    LDA enemy_index
+    ASL
+    TAY
+    LDA enemy_y
+    STA $D005, y
+    LDX tmp_X
+    STA enemies+2, x
+    RTS
+
+; *****************************************************************************
+; ** WALLS: is the leading edge (move_dir) of the hitbox at new_x/new_msb/new_y
+; ** on a solid char or out of the screen? Out: carry set = blocked
+; *****************************************************************************
+box_out
+    SEC
+    RTS
+.f_enemy_box_blocked
+    LDY enemy_type
     LDA move_dir
+    CMP #DIR_UP
+    BCS box_vertical
+    ; horizontal move: column of the leading edge, rows r0..r1
     CMP #DIR_LEFT
     BNE +
-    LDA check_c0
-    STA check_c1
-    JMP check_edge
+    LDA kind_box_x0, y
+    JMP ++
 +
-    CMP #DIR_RIGHT
-    BNE +
-    LDA check_c1
-    STA check_c0
-    JMP check_edge
-+
-    CMP #DIR_UP
-    BNE +
-    LDA check_r0
-    STA check_r1
-    JMP check_edge
-+
-    LDA check_r1            ; DIR_DOWN
-    STA check_r0
-check_edge
-    LDA check_r0
-    STA check_row
-check_edge_row
-    LDA check_c0
+    LDA kind_box_x1, y
+++
+    JSR .f_x_to_column
+    BCS box_out
     STA check_col
-check_edge_cell
+    LDA kind_box_y0, y
+    JSR .f_y_to_row
+    BCS box_out
+    STA check_row
+    LDA kind_box_y1, y
+    JSR .f_y_to_row
+    BCS box_out
+    STA check_r1
+box_h_loop
     LDX check_row
+    LDA ScreenRAMRowTableLow, x
+    STA $FD
+    LDA ScreenRAMRowTableHigh, x
+    STA $FE
     LDY check_col
-    JSR .f_get_char
-    JSR .f_is_solid_for_enemy
-    BCS wall_found
-    LDA check_col
-    CMP check_c1
-    INC check_col
-    BCC check_edge_cell     ; check_col was < c1
+    LDA ($FD), y
+    TAX
+    LDA char_attr, x
+    AND #ATTR_SOLID_ENEMY
+    BNE box_out
     LDA check_row
-    CMP check_r1
     INC check_row
-    BCC check_edge_row      ; check_row was < r1
+    CMP check_r1
+    BCC box_h_loop          ; check_row was < r1
     CLC
     RTS
-wall_found
+
+box_vertical
+    ; vertical move: row of the leading edge, columns c0..c1
+    BNE +
+    LDA kind_box_y0, y      ; DIR_UP
+    JMP ++
++
+    LDA kind_box_y1, y      ; DIR_DOWN
+++
+    JSR .f_y_to_row
+    BCS box_out2
+    TAX
+    LDA ScreenRAMRowTableLow, x
+    STA $FD
+    LDA ScreenRAMRowTableHigh, x
+    STA $FE
+    LDA kind_box_x1, y
+    JSR .f_x_to_column
+    BCS box_out2
+    STA check_c1
+    LDA kind_box_x0, y
+    JSR .f_x_to_column
+    BCS box_out2
+    TAY
+box_v_loop
+    LDA ($FD), y
+    TAX
+    LDA char_attr, x
+    AND #ATTR_SOLID_ENEMY
+    BNE box_out2
+    CPY check_c1
+    INY
+    BCC box_v_loop          ; Y was < c1
+    CLC
+    RTS
+box_out2
     SEC
     RTS
 
@@ -647,63 +1109,6 @@ wall_found
 +++
     RTS
 
-; A = $01 (right) / $FF (left): move 1 pixel, handles the 9th bit (MSB)
-.f_enemy_step_x
-    CMP #$01
-    BEQ +
-    ; left
-    LDA enemy_x
-    SEC
-    SBC #$01
-    STA enemy_x
-    BCS ++
-    LDA #$00                ; 256 -> 255
-    STA enemy_msb
-    JMP ++
-+
-    ; right
-    INC enemy_x
-    BNE ++
-    LDA #$01                ; 255 -> 256
-    STA enemy_msb
-++
-    ; sprite register
-    LDA enemy_index
-    ASL
-    TAY
-    LDA enemy_x
-    STA $D004, y
-    ; MSB register
-    LDY enemy_index
-    LDA $D010
-    AND enemies_sprite_clear_mask, y
-    LDX enemy_msb
-    BEQ +
-    ORA enemies_sprite_mask, y
-+
-    STA $D010
-    ; enemies array
-    LDX tmp_X
-    LDA enemy_x
-    STA enemies+1, x
-    LDA enemy_msb
-    STA enemies+3, x
-    RTS
-
-; A = $01 (down) / $FF (up): move 1 pixel
-.f_enemy_step_y
-    CLC
-    ADC enemy_y
-    STA enemy_y
-    LDA enemy_index
-    ASL
-    TAY
-    LDA enemy_y
-    STA $D005, y
-    LDX tmp_X
-    STA enemies+2, x
-    RTS
-
 ; A new sprite (use enemy_index to determinate di sprite index)
 ; enemy_array_index start of enemy array row
 .f_update_enemy_sprite
@@ -768,13 +1173,28 @@ kind_sprite_left
     !byte             drone_left,      reaver_left,     crusher_left,     hunter_left,     generator,  summoner
 kind_sprite_right
     !byte             drone_right,     reaver_right,    crusher_right,    hunter_right,    generator,  summoner
+; hits to destroy (original v6, Normal difficulty)
 kind_hits
-    !byte             $04,             $08,             $10,              $20,             $40,        $20
-; frames to wait between two steps (0 = move every frame)
-kind_speed
-    !byte             $02,             $00,             $01,              $01,             $00,        $00
+    !byte             $02,             $04,             $08,              $10,             $20,        $10
+; speed in pixels per frame = original speed * 0.8 (40 -> 50 fps).
+; The velocity tables at the end are generated from these values.
+SPEED_DRONE   = 0.80
+SPEED_REAVER  = 1.60
+SPEED_CRUSHER = 1.76
+SPEED_HUNTER  = 1.44
+; start of each kind in vel_lo / vel_hi (only moving kinds, max 4)
+kind_vel_base
+    !byte             0,               64,              128,              192,             0,          0
+; frames between two aims (original steps * 1.25)
+kind_reaim
+    !byte             100,             25,              70,               85,              0,          0
 kind_behaviour
-    !byte             BEH_CHASE,       BEH_CHASE,       BEH_PATROL_H,     BEH_HUNT,        BEH_STATIC, BEH_STATIC
+    !byte             BEH_HOMING,      BEH_HOMING,      BEH_HOMING,       BEH_HOMING,      BEH_PULSE,  BEH_STATIC
+; anti clumping: angle += (random & mask) - off, then speed x 1/2 or x 3/4
+kind_jit_mask
+    !byte             4,               2,               2,                2,               0,          0
+kind_jit_off
+    !byte             2,               1,               1,                1,               0,          0
 ; hitbox used against walls, in pixels inside the 24x21 sprite (first / last pixel)
 kind_box_x0
     !byte             $04,             $03,             $04,              $02,             $00,        $00
@@ -786,19 +1206,64 @@ kind_box_y1
     !byte             $12,             $12,             $12,              $14,             $14,        $14
 
 ; behaviours
-BEH_STATIC   = 0
-BEH_CHASE    = 1
-BEH_HUNT     = 2
-BEH_PATROL_H = 3
-BEH_PATROL_V = 4
+BEH_STATIC = 0
+BEH_HOMING = 1              ; aim / straight line / bounce / re-aim
+BEH_PULSE  = 2              ; still, alternates normal / 2x expanded sprite
 
-; address - 1 of each behaviour routine (indexed by BEH_xxx, STATIC unused)
-behaviour_lo
-    !byte <(update_enemy_end-1), <(.b_chase-1), <(.b_hunt-1), <(.b_patrol_h-1), <(.b_patrol_v-1)
-behaviour_hi
-    !byte >(update_enemy_end-1), >(.b_chase-1), >(.b_hunt-1), >(.b_patrol_h-1), >(.b_patrol_v-1)
+; pulse: frames between two size changes, offset of the normal size sprite
+GEN_PULSE_FRAMES = 16
+PULSE_DX = 12               ; (48 - 24) / 2
+PULSE_DY = 10               ; (42 - 21) / 2
 
-; directions:   NONE  LEFT  RIGHT UP    DOWN
-dir_dx      !byte $00,  $FF,  $01,  $00,  $00
-dir_dy      !byte $00,  $00,  $00,  $FF,  $01
-dir_opposite !byte DIR_NONE, DIR_RIGHT, DIR_LEFT, DIR_DOWN, DIR_UP
+; sparks around the small generator: chars SPARK_FIRST.. (lightning bolts, main.asm)
+SPARK_FIRST  = char_spark_1
+SPARK_FRAMES = 2            ; variants, power of 2 (1 = still bolts)
+SPARK_POINTS = 5
+; spark points, in chars from the generator base position, close to the small
+; sprite; none in front (right side): that is where it will shoot from
+spark_dr
+    !byte 0, 0, 2, 4, 4
+spark_dc
+    !byte 2, 4, 1, 2, 4
+
+; appear animation and start of the movement (frames)
+T_TURN      = 39             ; turn to the hero (original: step 31 of 40)
+T_MOVE      = 50             ; aim and start moving (original: step 40)
+
+; aim octant flags
+AIM_STEEP = %00000001
+AIM_XNEG  = %00000010
+AIM_YNEG  = %00000100
+
+; start of each slot row in "enemies"
+slot_row
+    !byte 0, 5, 10, 15, 20, 25
+
+; atan in the first octant: q = min*32/max -> 0..8 (steps of 360/64 degrees)
+atan_tab
+    !byte $00, $00, $01, $01, $01, $02, $02, $02, $03, $03, $03, $04, $04, $04, $04, $05
+    !byte $05, $05, $05, $06, $06, $06, $06, $06, $07, $07, $07, $07, $07, $08, $08, $08
+
+; vx in 8.8 fixed point for every moving kind and angle (64 directions):
+; vel[kind_vel_base + angle] = speed * cos(angle * 360 / 64)
+PI = 4.0 * arctan(1.0)
+!macro vel_part .speed, .high {
+    !for .a, 0, 63 {
+        !set .v = int(.speed * 256.0 * cos(float(.a) * 2.0 * PI / 64.0))
+        !if .high {
+            !byte >.v
+        } else {
+            !byte <.v
+        }
+    }
+}
+vel_lo
+    +vel_part SPEED_DRONE, 0
+    +vel_part SPEED_REAVER, 0
+    +vel_part SPEED_CRUSHER, 0
+    +vel_part SPEED_HUNTER, 0
+vel_hi
+    +vel_part SPEED_DRONE, 1
+    +vel_part SPEED_REAVER, 1
+    +vel_part SPEED_CRUSHER, 1
+    +vel_part SPEED_HUNTER, 1

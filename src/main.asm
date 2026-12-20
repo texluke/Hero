@@ -162,8 +162,6 @@ main
     JSR .f_draw_room
     JSR .f_customize_room
     JSR .f_position_enemies
-    LDA enemy_activation_wait_inial_value
-    STA enemy_activation_wait
 
 no_refres_needed
     ; check the better order to do that

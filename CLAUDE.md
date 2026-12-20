@@ -27,6 +27,7 @@ L'utente scrive in italiano: rispondere in italiano.
 | `src/sprite.asm`, `src/maze.asm` | vecchi file **non inclusi** nella build |
 | `resources/original/` | grafica originale di Hero (Remar) |
 | `docs/claude/` | note di lavoro di Claude |
+| `tools/perf/` | misura del tempo per frame in linee raster (VICE) |
 
 Memoria: musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
 livello `$5000` (9 stanze da 1000 byte, griglia 3×3), codice `$8000`.
@@ -36,19 +37,37 @@ con il carattere vuoto `$10` → `$3F`. `level_1.bin` è la versione con il char
 `hero_levels_compressed.bin` (1 bit per cella, da `resources/compress.py`) non è ancora usato.
 Sorgenti CharPad in `resources/src/Charset & Map`.
 
+**Charset unico** (153 caratteri): il gioco usa solo `resources/hero_charset.bin`, sia per il
+titolo sia per le stanze. Lo contengono, identico, i due progetti CharPad attuali
+`level_1_remapped.ctm` (livello) e `title.ctm` (titolo): se si ritocca un carattere va fatto
+in entrambi, poi si riesporta `hero_charset.bin`. Flusso: il `.ctm` è il sorgente, da lì si
+esportano a parte charset e mappe. Gli altri `.ctm` e `char.bin`/`chars.bin` sono vecchi.
+Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintille del generator.
+
 ## Nemici (`src/enemy.asm`)
 
 - Slot 0..5 → sprite hardware 2..7. Ogni slot ha una riga di 5 byte in `enemies`
-  (SPRITE, X, Y, MSB, HITS — formato condiviso con `bullet.asm`) più `enemy_kind`,
-  `enemy_dir`, `enemy_timer` indicizzati per slot.
-- Ogni tipo (drone, reaver, crusher, hunter, generator, summoner) è una colonna nelle tabelle
-  in fondo a `enemy.asm`: sprite inattivo/sinistra/destra, punti vita, velocità
-  (frame di attesa tra due passi), comportamento, riquadro di collisione (`kind_box_*`).
-- Comportamenti (`BEH_xxx`): `STATIC`, `CHASE` (insegue diretto), `HUNT` (asse più lontano,
-  se bloccato prova l'altro e scivola), `PATROL_H`, `PATROL_V` (rimbalzano sui muri).
-  Dispatch con il trucco RTS (tabelle `behaviour_lo/hi` con indirizzo - 1).
-- Muri: `.f_enemy_check_wall` calcola il riquadro **dopo** il passo (X a 9 bit) e controlla
-  il lato di avanzamento. Solidità letta da `char_attr` (`ATTR_SOLID_ENEMY`), mai da `#wall`.
+  (SPRITE, X, Y, MSB, HITS — formato condiviso con `bullet.asm`) più, indicizzati per slot,
+  `enemy_kind`, `enemy_timer` (frame dalla comparsa), `enemy_angle` (0..63), posizione
+  sub-pixel `en_xf/en_yf` e velocità 8.8 `en_vxl/vxh`, `en_vyl/vyh`.
+- **Modello dell'originale** (`docs/claude/original-gml-analysis.md`): 50 frame di comparsa
+  (sprite "inattivo": drone occhio chiuso, reaver frontale; al frame 39 sprite attivo
+  girato verso l'eroe), poi mira all'eroe con angolo libero (64 direzioni: ottante + `atan_tab`),
+  moto rettilineo, rimbalzo su muri e bordi, ri-mira ogni `kind_reaim` frame; se si
+  sovrappone a uno dello stesso tipo varia direzione e velocità (anti-ammucchiamento).
+- Tabelle per tipo in fondo a `enemy.asm`: sprite, HP (`kind_hits`), `SPEED_xxx` in px/frame
+  (le tabelle `vel_lo/vel_hi` sono generate da ACME), `kind_reaim`, comportamento
+  (`BEH_STATIC` / `BEH_HOMING` / `BEH_PULSE`), riquadro di collisione (`kind_box_*`).
+- **Generator** (`BEH_PULSE`): alterna sprite normale e ingrandito 2× (`$D017`/`$D01D`) ogni
+  `GEN_PULSE_FRAMES`; da piccolo è spostato per restare centrato e ha intorno fulmini
+  (`spark_dr`/`spark_dc`, nessuno a destra: da lì sparerà). La posizione base in `enemies`
+  non cambia, la collisione dei proiettili usa `.f_enemy_base_row_column`.
+- **Budget per frame**: al massimo un nemico mira per frame (`aim_token`); i muri si
+  controllano solo quando il bordo del riquadro entra in una nuova cella; solidità da
+  `char_attr`. Misurato: `.f_move_enemies` ≤ ~47 linee raster con 3 nemici (prima 103–110).
+  Strumenti in `tools/perf/`.
+- Da fare: colpo mirato dell'hunter, spawner (spara e genera nemici), generator che spara,
+  difficoltà Easy.
 
 ## Attributi dei caratteri
 
@@ -76,7 +95,8 @@ x64sc -default -silent -sounddev dummy -warp -autostartprgmode 1 \
 ```
 
 Exit code 1 è normale. Per provare una stanza: compilare una copia con `current_room`
-(in `variables.asm`, default `$08`, stanza senza nemici) impostato alla stanza voluta.
+(in `variables.asm`) impostato alla stanza voluta (`tools/perf/bench.py` lo fa da solo).
+**Ora `current_room` vale `$01` (generator) per le prove: rimettere `$08` prima di un rilascio.**
 Stanze con nemici nel livello 1: 1 (generator), 2 (reaver, hunter), 3 (drone, summoner),
 4 (2 drone, reaver), 5 (drone, crusher), 7 (3 drone), 9 (2 drone, reaver).
 
@@ -106,9 +126,8 @@ Note, analisi e appunti di Claude che non stanno in questo file vanno in `docs/c
 1. Formato di livello generico + loader (intestazione, mappe anche compresse, nemici e oggetti
    per stanza come dati; sostituisce `LEVEL_1_*`, `enemies_level_1`,
    `.f_customize_room_level_1` e la griglia 3×3 fissa).
-2. Movimento nemici come nell'originale (vedi `docs/claude/original-gml-analysis.md`):
-   mira all'eroe con angolo libero, moto rettilineo a velocità sub-pixel (8.8), rimbalzo su
-   muri e bordi, ri-mira periodica per tipo; l'hunter spara a ogni ri-mira.
+2. ~~Movimento nemici come nell'originale~~ (fatto). Mancano i proiettili nemici: colpo
+   mirato dell'hunter, generator.
 3. Spawner/summoner: ogni 50 frame spara in direzione casuale, ogni 150 frame genera un drone
    o un reaver negli slot liberi (max 3 per tipo). Valori da v6, difficoltà Normal.
 4. Eroe e proiettili su `char_attr`; collisione eroe/nemico (`.f_check_hero_enemy_collision`).

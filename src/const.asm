@@ -72,6 +72,10 @@ wall = $40
 powerup = $53
 barrier = $54
 
+; generator sparks (lightning bolt, normal and mirrored)
+char_spark_1 = $97
+char_spark_2 = $98
+
 border_color = $00
 
 

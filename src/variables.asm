@@ -15,7 +15,7 @@ tmp_Y
 
 ; Room
 current_room 
-    !byte $08
+    !byte $01 ; start room (was $08)
 
 refresh_room  ; set to $01 if screen need to be refreshed
     !byte $01
@@ -192,9 +192,21 @@ enemy_column
 ; per enemy slot (0..MAX_ENEMIES-1)
 enemy_kind
     !fill MAX_ENEMIES, $00
-enemy_dir
-    !fill MAX_ENEMIES, $00
 enemy_timer
+    !fill MAX_ENEMIES, $00
+enemy_angle
+    !fill MAX_ENEMIES, $00
+en_xf
+    !fill MAX_ENEMIES, $00
+en_yf
+    !fill MAX_ENEMIES, $00
+en_vxl
+    !fill MAX_ENEMIES, $00
+en_vxh
+    !fill MAX_ENEMIES, $00
+en_vyl
+    !fill MAX_ENEMIES, $00
+en_vyh
     !fill MAX_ENEMIES, $00
 
 ; enemy movement work variables
@@ -224,7 +236,40 @@ calc_lo
     !byte $00
 calc_hi
     !byte $00
-dist_x
+new_frac
+    !byte $00
+move_d
+    !byte $00
+; aim / velocity work variables
+aim_oct
+    !byte $00
+aim_hi
+    !byte $00
+aim_dx
+    !byte $00
+aim_dy
+    !byte $00
+aim_num
+    !byte $00
+aim_q
+    !byte $00
+aim_t
+    !byte $00
+tmp_vel_lo
+    !byte $00
+tmp_vel_hi
+    !byte $00
+rnd_seed
+    !byte $5A
+aim_token                   ; set when an enemy already aimed in this frame
+    !byte $00
+spark_char
+    !byte $00
+spark_r0
+    !byte $00
+spark_c0
+    !byte $00
+spark_i
     !byte $00
 find_kind_save_y
     !byte $00
@@ -264,10 +309,6 @@ hero_powerup
 hero_shoot_wait 
     !byte $00
 
-enemy_activation_wait_inial_value
-    !byte $20
-enemy_activation_wait
-    !byte $00
 
 
 SCRN  = $0400
