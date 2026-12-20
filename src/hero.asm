@@ -166,17 +166,19 @@ room_right
 room_up
     LDA #$E4
     STA hero_new_y
-    DEC current_room
-    DEC current_room
-    DEC current_room
+    LDA current_room        ; one row of rooms up
+    SEC
+    SBC LEVEL_W
+    STA current_room
     INC refresh_room
     JMP +
 room_down
     LDA #$34
     STA hero_new_y
-    INC current_room
-    INC current_room
-    INC current_room
+    LDA current_room        ; one row of rooms down
+    CLC
+    ADC LEVEL_W
+    STA current_room
     INC refresh_room
 
 +

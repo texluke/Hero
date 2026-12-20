@@ -30,7 +30,17 @@ L'utente scrive in italiano: rispondere in italiano.
 | `tools/perf/` | misura del tempo per frame in linee raster (VICE) |
 
 Memoria: musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
-livello `$5000` (9 stanze da 1000 byte, griglia 3×3), codice `$8000`.
+blocco livello `$3000`–`$7FFF` (`LEVEL`, max 20 stanze non compresse), codice `$8000`.
+
+**Blocco livello** (`src/levels/level_N.asm`, scelto in compilazione con `-DLEVEL_NUM=n`,
+default 1): `+0` larghezza in stanze, `+1` altezza, `+2/+3` indirizzo tabella nemici, `+4` stanze
+da 1000 byte (40×25) **riga per riga, da sinistra a destra**, poi la tabella nemici (stanza,
+numero, voci SPRITE X Y MSB STRETCHED; stanze in ordine crescente, `$FF` in fondo).
+Stanza n (da 1) = `LEVEL_ROOMS + (n-1)*1000`; destra/sinistra ±1, su/giù ±larghezza.
+`level_2_test.asm` = livello di **prova** 4×4 con stanze originali generate da
+`tools/levels/make_test_level.py` (`resources/level_2_test.bin`), non il vero livello 2.
+Le stanze dell'originale sono quadrate (20×20 blocchi da 16 px): vanno ridisegnate a mano per
+il 40×25 del C64, come fatto per il livello 1.
 
 Dati del livello in uso: `resources/hero_levels_uncompressed.bin` = `level_1_remapped.bin`
 con il carattere vuoto `$10` → `$3F`. `level_1.bin` è la versione con il charset vecchio.
@@ -123,9 +133,12 @@ Note, analisi e appunti di Claude che non stanno in questo file vanno in `docs/c
 
 ## Roadmap
 
-1. Formato di livello generico + loader (intestazione, mappe anche compresse, nemici e oggetti
-   per stanza come dati; sostituisce `LEVEL_1_*`, `enemies_level_1`,
-   `.f_customize_room_level_1` e la griglia 3×3 fissa).
+1. Formato di livello generico: fatto il blocco con intestazione, griglia X×Y e nemici come
+   dati. Mancano gli oggetti per stanza come dati (sostituire `.f_customize_room_level_1`) e la
+   compressione. Idea dell'utente: tutti i livelli 1–8 compressi in memoria, si decomprime il
+   corrente dove serve (va trovato un buco in memoria). Nota: un 8×8 non compresso sono 64 KB,
+   quindi conviene decomprimere solo la stanza corrente (1 bit per cella = 125 byte a stanza
+   finché le mappe usano solo vuoto/muro).
 2. ~~Movimento nemici come nell'originale~~ (fatto). Mancano i proiettili nemici: colpo
    mirato dell'hunter, generator.
 3. Spawner/summoner: ogni 50 frame spara in direzione casuale, ogni 150 frame genera un drone

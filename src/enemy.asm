@@ -42,10 +42,10 @@ reset_enemy_array
     JMP reset_enemy_array
 reset_enemy_array_completed
     ; use zero page accordingly to the currenet level
-    LDA #<enemies_level_1
-    STA $FB; Zero page
-    LDA #>enemies_level_1
-    STA $FC; Zero page
+    LDA LEVEL_ENEMIES       ; enemies table of the loaded level
+    STA $FB
+    LDA LEVEL_ENEMIES+1
+    STA $FC
     LDY #$FF
     ; initialize array index to 0
     LDA #$00

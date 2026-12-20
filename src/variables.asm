@@ -89,7 +89,7 @@ bullet_direction
 
 ; Symbols
 current_level 
-    !byte $01
+    !byte LEVEL_NUM
 
 sprite_mask
     !byte %00000001    
@@ -112,42 +112,6 @@ enemies_sprite_clear_mask
     !byte %11011111
     !byte %10111111
     !byte %01111111
-
-; 3F
-enemies_level_1    
-    !byte $01,      $01
-        ;       SPRITE             X       Y       MSB      STRETCHED
-        !byte   generator,         $3F,    $6A,    $00,     $01
-    !byte $02,      $02               
-        ;       SPRITE             X       Y       MSB      STRETCHED
-        !byte   reaver_inactive,   $3A,    $8A,    $00,     $00
-        !byte   hunter_inactive,   $A4,    $80,    $00,     $00
-    !byte $03,      $02        
-        ;       SPRITE             X       Y       MSB      STRETCHED
-        !byte   drone_inactive,    $00,    $62,    $01,     $00   
-        !byte   summoner,          $E0,    $80,    $00,     $01
-    !byte $04,      $03
-        ;       SPRITE             X       Y       MSB      STRETCHED
-        !byte   drone_inactive,    $9A,    $7A,    $00,     $00   
-        !byte   drone_inactive,    $3A,    $62,    $01,     $00   
-        !byte   reaver_inactive,   $20,    $BC,    $00,     $00            
-    !byte $05,      $02    
-        ;       SPRITE             X       Y       MSB      STRETCHED
-        !byte   drone_inactive,    $EA,    $88,    $00,     $00   
-        !byte   crusher_inactive,  $3A,    $5A,    $01,     $00   
-    !byte $06,      $00    
-    !byte $07,      $03
-        ;       SPRITE             X       Y       MSB      STRETCHED
-        !byte   drone_inactive,    $20,    $C6,    $00,     $00   
-        !byte   drone_inactive,    $9C,    $BC,    $00,     $00
-        !byte   drone_inactive,    $20,    $3A,    $00,     $00
-    !byte $08,      $00
-        ; STARTING ROOM NO ENEMIS                   
-    !byte $09,      $03
-        ;       SPRITE             X       Y       MSB      STRETCHED
-        !byte   drone_inactive,    $9C,    $C8,    $00,     $00   
-        !byte   drone_inactive,    $30,    $60,    $01,     $00   
-        !byte   reaver_inactive,   $30,    $C0,    $01,     $00   
 
 enemy_array_index
     !byte $00
@@ -303,8 +267,6 @@ hero_column
 hero_powerup
     !byte $00
 
-!set level_width = $03
-!set level_heigh = $03    
 
 hero_shoot_wait 
     !byte $00
@@ -324,13 +286,6 @@ ScreenRAMRowTableHigh
         !byte >SCRN+(40*16),>SCRN+(40*17),>SCRN+(40*18),>SCRN+(40*19),>SCRN+(40*20),>SCRN+(40*21),>SCRN+(40*22),>SCRN+(40*23)
         !byte >SCRN+(40*24)
 
-LEVEL = $5000
-LEVEL_1_Low
-    !byte <LEVEL+(0*$3e8),<LEVEL+(1*$3e8),<LEVEL+(2*$3e8),<LEVEL+(3*$3e8),<LEVEL+(4*$3e8)
-    !byte <LEVEL+(5*$3e8),<LEVEL+(6*$3e8),<LEVEL+(7*$3e8),<LEVEL+(8*$3e8)
-LEVEL_1_High
-    !byte >LEVEL+(0*$3e8),>LEVEL+(1*$3e8),>LEVEL+(2*$3e8),>LEVEL+(3*$3e8),>LEVEL+(4*$3e8)
-    !byte >LEVEL+(5*$3e8),>LEVEL+(6*$3e8),>LEVEL+(7*$3e8),>LEVEL+(8*$3e8)
 
 ; *****************************************************************************
 ; ** CHAR ATTRIBUTES

@@ -11,8 +11,23 @@
 *= $2800
 !bin "../resources/hero_charset.bin"
 
-*= $5000
-!bin "../resources/hero_levels_uncompressed.bin"
+; Level block: header + rooms + enemies (src/levels/level_N.asm).
+; Choose the level at build time with -DLEVEL_NUM=n (default 1).
+!ifndef LEVEL_NUM { LEVEL_NUM = 1 }
+LEVEL         = $3000           ; up to $7FFF: 20 rooms uncompressed
+LEVEL_W       = LEVEL           ; width in rooms
+LEVEL_H       = LEVEL + 1       ; height in rooms
+LEVEL_ENEMIES = LEVEL + 2       ; enemies table address (word)
+LEVEL_ROOMS   = LEVEL + 4       ; first room
+ROOM_SIZE     = 1000
+*= LEVEL
+!if LEVEL_NUM = 1 {
+    !source "src/levels/level_1.asm"
+} else {
+    !source "src/levels/level_2_test.asm"
+}
+level_block_end
+!if level_block_end > $8000 { !error "level block overlaps the code at $8000" }
 
 
 *=$0801
@@ -287,13 +302,27 @@ game_irq_end
 .f_draw_room
     ; Print room
 
+    ; room pointer = LEVEL_ROOMS + (current_room - 1) * ROOM_SIZE
+    LDA #<LEVEL_ROOMS
+    STA $FB
+    LDA #>LEVEL_ROOMS
+    STA $FC
     LDX current_room
     DEX
-
-    LDA LEVEL_1_Low, x
-    STA $FB;
-    LDA LEVEL_1_High, x
-    STA $FC;
+    BEQ draw_room_ptr_ok
+-
+    LDA $FB
+    CLC
+    ADC #<ROOM_SIZE
+    STA $FB
+    LDA $FC
+    ADC #>ROOM_SIZE
+    STA $FC
+    DEX
+    BNE -
+draw_room_ptr_ok
+    LDX current_room
+    DEX
 
     LDY #$00
 draw_room_loop_1

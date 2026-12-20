@@ -2,6 +2,7 @@
 # showing it as 2 hex digits at top-right of the screen.
 import sys, shutil, os, re, subprocess
 src, room, out = sys.argv[1], sys.argv[2], sys.argv[3]
+level = sys.argv[4] if len(sys.argv) > 4 else '1'   # optional: level number
 w = os.path.dirname(out)
 shutil.rmtree(w + '/b', ignore_errors=True)
 shutil.copytree(src + '/src', w + '/b/src'); shutil.copytree(src + '/resources', w + '/b/resources')
@@ -40,4 +41,4 @@ bench_max !byte 0
 bench_hex !byte $30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$01,$02,$03,$04,$05,$06
 '''
 open(p, 'w').write(s)
-subprocess.check_call(['acme', '-f', 'cbm', '--cpu', '6510', '-I', w + '/b', '-o', out, 'main.asm'], cwd=w + '/b/src')
+subprocess.check_call(['acme', '-f', 'cbm', '--cpu', '6510', '-DLEVEL_NUM=' + level, '-I', w + '/b', '-o', out, 'main.asm'], cwd=w + '/b/src')
