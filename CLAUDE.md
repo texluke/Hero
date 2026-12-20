@@ -131,7 +131,9 @@ x64sc -default -silent -sounddev dummy -warp -autostartprgmode 1 \
 
 Exit code 1 è normale. Per provare una stanza: compilare una copia con `current_room`
 (in `variables.asm`) impostato alla stanza voluta (`tools/perf/bench.py` lo fa da solo).
-**Ora `current_room` vale `$01` (generator) per le prove: rimettere `$08` prima di un rilascio.**
+Partenza normale: livello 1, stanza 8 (`current_level` `$01`, `current_room` `$08`); se si
+cambiano per una prova, rimetterli prima del commit. All'avvio la stanza di partenza mostra
+"LEVEL n" per 3 secondi (`.f_level_text_*` in `title.asm`, posizione `LEVEL_TEXT_ROW/COL`).
 Stanze con nemici nel livello 1: 1 (generator), 2 (reaver, hunter), 3 (drone, summoner),
 4 (2 drone, reaver), 5 (drone, crusher), 7 (3 drone), 9 (2 drone, reaver).
 

@@ -15,7 +15,7 @@ tmp_Y
 
 ; Room
 current_room 
-    !byte $01 ; start room (was $08)
+    !byte $08 ; start room
 
 refresh_room  ; set to $01 if screen need to be refreshed
     !byte $01
@@ -89,7 +89,7 @@ bullet_direction
 
 ; Symbols
 current_level               ; start level (1..LEVEL_COUNT), with current_room
-    !byte $05 ; (was $01, set for testing)
+    !byte $01
 
 ; current level, from its header (.f_load_level)
 level_w

@@ -51,10 +51,83 @@
     STA game_state
     LDA #$01
     STA refresh_room        ; draw room and place enemies on the next frame
+    STA level_text_pending  ; and show "LEVEL n" in it
     LDA $D015
     ORA #%00000001          ; enable hero sprite
     STA $D015
     RTS
+
+; "LEVEL n" written in the start room when the game starts, removed after
+; LEVEL_TEXT_FRAMES or when the hero leaves the room. Letters go only on
+; empty cells (they are not solid), at LEVEL_TEXT_ROW / LEVEL_TEXT_COL.
+LEVEL_TEXT_ROW = 7
+LEVEL_TEXT_COL = 16
+LEVEL_TEXT_FRAMES = 150     ; 3 seconds
+LEVEL_TEXT_POS = SCRN + LEVEL_TEXT_ROW * 40 + LEVEL_TEXT_COL
+
+; Called after every room draw
+.f_level_text_show
+    LDA level_text_pending
+    BNE +
+    STA level_text_t        ; another room: the text is gone
+    RTS
++
+    LDA #$00
+    STA level_text_pending
+    LDA #LEVEL_TEXT_FRAMES
+    STA level_text_t
+    JSR .f_level_text_chars
+    LDX #$06
+-
+    LDA LEVEL_TEXT_POS, x
+    CMP #empty
+    BNE +
+    LDA level_text, x
+    STA LEVEL_TEXT_POS, x
++
+    DEX
+    BPL -
+    RTS
+
+; Called every frame: remove the text when its time is over
+.f_level_text_step
+    LDA level_text_t
+    BEQ +++
+    DEC level_text_t
+    BNE +++
+    LDX #$06
+-
+    LDA LEVEL_TEXT_POS, x
+    CMP level_text, x
+    BNE +
+    LDA #empty
+    STA LEVEL_TEXT_POS, x
++
+    DEX
+    BPL -
++++
+    RTS
+
+; level_text = "LEVEL n"
+.f_level_text_chars
+    LDX #$05
+-
+    LDA map_title, x
+    STA level_text, x
+    DEX
+    BPL -
+    LDA current_level
+    CLC
+    ADC #$30
+    STA level_text+6
+    RTS
+
+level_text
+    !fill 7, $00
+level_text_pending
+    !byte $00
+level_text_t
+    !byte $00
 
 game_state
     !byte STATE_TITLE

@@ -204,8 +204,10 @@ game_playing
     JSR .f_draw_room
     JSR .f_customize_room
     JSR .f_position_enemies
+    JSR .f_level_text_show  ; "LEVEL n" in the first room only
 
 no_refres_needed
+    JSR .f_level_text_step
     ; check the better order to do that
     
     JSR .f_move_hero
