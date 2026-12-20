@@ -65,10 +65,10 @@ main
     AND #%00000000   ; All sprites highres
     STA $D01C        ; Store modified value back to Control Register 4
 
-    ; Enable sprites
-    LDA $D015        ; Load current value from Control Register 4
-    ORA #%00000001   ; Set bit 0 to enable sprites (jero)
-    STA $D015        ; Store modified value back to Control Register 4
+    ; Sprites stay disabled on the title screen,
+    ; the hero sprite is enabled by .f_start_game
+    LDA #$00
+    STA $D015
 
     ; Sprite position
     LDA hero_x
@@ -81,6 +81,9 @@ main
     ; JSR .f_get_sprite_row_column
     ; LDA #wall
     ; JSR .f_put_char
+
+    ; Title screen
+    JSR .f_show_title
 
     lda #$00
     jsr $1000 ; init the music
@@ -145,6 +148,13 @@ main
         STA $d020
     }
 
+    ; Title screen: only wait for fire, music keeps playing
+    LDA game_state
+    CMP #STATE_PLAYING
+    BEQ +
+    JSR .f_title_step
+    JMP game_irq_end
++
     LDX refresh_room
     CPX #$00
     BEQ no_refres_needed
@@ -180,6 +190,7 @@ no_refres_needed
             
     ; JSR .f_check_bullets_collision
 
+game_irq_end
     !ifdef debug {
         LDY $d012
         CPY $d012

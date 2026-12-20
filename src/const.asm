@@ -18,6 +18,10 @@ sprite_exposion_frame_2 = $19
 sprite_exposion_frame_3 = $1A
 sprite_enemy_killed = $1B
 
+; game states
+STATE_TITLE   = 0
+STATE_PLAYING = 1
+
 ; enemies array: SPRITE, X, Y, MSB, HITS
 ENEMY_ROW_SIZE = 5
 MAX_ENEMIES = 6
