@@ -30,36 +30,44 @@ L'utente scrive in italiano: rispondere in italiano.
 | `tools/perf/` | misura del tempo per frame in linee raster (VICE) |
 
 Memoria: musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
-livelli compressi `$3000`–`$7FFF` (`LEVELS`), codice `$8000`.
+livelli compressi `$3000`–`$7FFF` (`LEVELS`), codice `$8000`–`$BFFF` (la ROM del BASIC è spenta
+all'avvio, `$01=$36`: il gioco usa solo il KERNAL), mappa F1 a `$C000` (copia dello schermo),
+`$C400` (tabelle conteggio muri, generate all'avvio), `$C600` (variabili, `visited`).
 
 **Livelli**: tutti compressi in memoria insieme, elencati in `level_table` (`main.asm`); il
 corrente è `current_level` e `.f_load_level` copia la sua intestazione in `level_w`, `level_h`,
-`level_enemies`, `level_rooms`. `-DLEVEL_NUM=n` sceglie solo il livello di partenza.
+`level_enemies`, `level_rooms`. Livello e stanza di partenza: `current_level` e `current_room` in `variables.asm`.
 Blocco livello (`src/levels/level_N.asm`): `+0` larghezza in stanze, `+1` altezza, `+2/+3`
 tabella nemici, `+4` stanze compresse a **1 bit per cella** (1 = muro, 0 = vuoto, bit 7 per
 primo), 125 byte a stanza, **riga per riga, da sinistra a destra**; poi i nemici (stanza, numero,
 voci SPRITE X Y MSB STRETCHED; stanze in ordine crescente, `$FF` in fondo).
 Stanza n (da 1) = `level_rooms + (n-1)*125`, decompressa direttamente sullo schermo al cambio
 stanza (`.f_draw_room`); destra/sinistra ±1, su/giù ±larghezza.
-Flusso: **sorgente** = export CharPad non compresso `resources/levels/NAME.bin` (stanze 40×25
-una dopo l'altra; vuoto `$10` o `$3F`, muro `$40`) → `python3 tools/levels/pack_all.py` genera
-`NAME.compressed.bin` per tutti i livelli (anche questi in git, così la build VS64 non ha passi
-in più). Lo script si ferma se trova caratteri diversi da vuoto/muro: barriere, power-up ecc.
-sono oggetti messi dal motore. In memoria i livelli stanno uno dopo l'altro come un unico file;
-la posizione dei nemici nell'intestazione è relativa all'inizio del livello.
-`level_2_test.asm` = livello di **prova** 4×4 con stanze originali generate da
-`tools/levels/make_test_level.py`, non il vero livello 2. Le stanze dell'originale sono
+Flusso: **sorgente** = un progetto CharPad per livello, tutti con lo stesso charset, con la
+**mappa disegnata a griglia** di stanze (livello 1: `level_1.ctm`, 120×75 = 3×3).
+`python3 tools/levels/pack_all.py` legge i `.ctm` (elenco `LEVELS` nello script), taglia la
+griglia in stanze, le mette in fila riga per riga e scrive `resources/levels/NAME.compressed.bin`
+= larghezza, altezza, stanze compresse (anche questi in git, così la build VS64 non ha passi in
+più). Niente export a mano. Vuoto `$3F` (quello del charset con le lettere), muro `$40`; lo
+script si ferma se trova altri caratteri: barriere, power-up ecc. sono oggetti messi dal motore.
+In memoria i livelli stanno uno dopo l'altro come un unico file; la posizione dei nemici
+nell'intestazione è relativa all'inizio del livello.
+Livelli 2–5 (`level_2..5.ctm`, 4×4, 5×5, 6×6, 8×8 stanze come le dimensioni dell'originale):
+**segnaposto** con stanze originali generate da `tools/levels/make_placeholder_ctm.py NAME W H`
+(bordo, porte che combaciano, corridoio a croce), senza nemici: vanno ridisegnati in CharPad.
+Memoria: i 5 livelli compressi occupano circa 18,8 KB dei 20 KB a `$3000`–`$7FFF`; per altri
+livelli servirà un altro buco o un'altra compressione. Un solo `Hero.prg` con tutti i livelli: per
+provarne uno si cambia `current_level` (e `current_room`) in `variables.asm`. Le stanze dell'originale sono
 quadrate (20×20 blocchi da 16 px): vanno ridisegnate a mano per il 40×25 del C64.
 
-Livello 1: sorgente `resources/levels/level_1.bin` (export di `level_1_remapped.ctm`, era
-`resources/level_1_remapped.bin`). Non più usati: `resources/hero_levels_uncompressed.bin`,
-`resources/hero_levels_compressed.bin`, `resources/compress.py`, e `resources/level_1.bin`
-(versione con il charset vecchio, da non confondere con `levels/level_1.bin`).
+Livello 1: sorgente `level_1.ctm` (mappa convertita da colonna 40×225 a griglia
+120×75). Non più usati: `resources/hero_levels_uncompressed.bin`,
+`resources/hero_levels_compressed.bin`, `resources/compress.py`.
 Sorgenti CharPad in `resources/src/Charset & Map`.
 
 **Charset unico** (153 caratteri): il gioco usa solo `resources/hero_charset.bin`, sia per il
 titolo sia per le stanze. Lo contengono, identico, i due progetti CharPad attuali
-`level_1_remapped.ctm` (livello) e `title.ctm` (titolo): se si ritocca un carattere va fatto
+`level_1.ctm` (livello) e `title.ctm` (titolo): se si ritocca un carattere va fatto
 in entrambi, poi si riesporta `hero_charset.bin`. Flusso: il `.ctm` è il sorgente, da lì si
 esportano a parte charset e mappe. Gli altri `.ctm` e `char.bin`/`chars.bin` sono vecchi.
 Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintille del generator.
@@ -88,6 +96,13 @@ Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintill
   Strumenti in `tools/perf/`.
 - Da fare: colpo mirato dell'hunter, spawner (spara e genera nemici), generator che spara,
   difficoltà Easy.
+
+## Mappa (F1, `src/map.asm`)
+
+Ogni stanza visitata diventa 5×3 caratteri a quarti di blocco (10×6 "pixel"; pixel acceso con
+almeno 4 muri, cioè una linea intera). Gioco in pausa; apertura e chiusura salvano/ripristinano
+lo schermo in 3 + 2 frame, poi una stanza per frame (~150 linee raster), così la musica non salta.
+F1 si legge solo a joystick fermo.
 
 ## Attributi dei caratteri
 

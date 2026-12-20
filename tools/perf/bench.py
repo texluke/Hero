@@ -8,6 +8,7 @@ shutil.rmtree(w + '/b', ignore_errors=True)
 shutil.copytree(src + '/src', w + '/b/src'); shutil.copytree(src + '/resources', w + '/b/resources')
 p = w + '/b/src/variables.asm'; s = open(p).read()
 s, n = re.subn(r'(current_room\s*\n\s*!byte )\$[0-9A-Fa-f]+', lambda m: m.group(1) + '$' + room, s); assert n; open(p, 'w').write(s)
+s, n = re.subn(r'(current_level[^\n]*\n\s*!byte )\$[0-9A-Fa-f]+', lambda m: m.group(1) + '$%02X' % int(level), s); assert n; open(p, 'w').write(s)
 p = w + '/b/src/title.asm'; s = open(p).read()   # skip title: start immediately
 s = s.replace('game_state\n    !byte STATE_TITLE', 'game_state\n    !byte STATE_PLAYING'); open(p, 'w').write(s)
 p = w + '/b/src/main.asm'; s = open(p).read()
@@ -41,4 +42,4 @@ bench_max !byte 0
 bench_hex !byte $30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$01,$02,$03,$04,$05,$06
 '''
 open(p, 'w').write(s)
-subprocess.check_call(['acme', '-f', 'cbm', '--cpu', '6510', '-DLEVEL_NUM=' + level, '-I', w + '/b', '-o', out, 'main.asm'], cwd=w + '/b/src')
+subprocess.check_call(['acme', '-f', 'cbm', '--cpu', '6510', '-I', w + '/b', '-o', out, 'main.asm'], cwd=w + '/b/src')

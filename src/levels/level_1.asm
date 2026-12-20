@@ -1,6 +1,6 @@
 ; *****************************************************************************
 ; ** LEVEL BLOCK (listed in level_table, main.asm)
-; **   +0 width in rooms, +1 height in rooms, +2/+3 enemies table offset
+; **   +0 width in rooms, +1 height in rooms (first 2 bytes of NAME.compressed.bin), +2/+3 enemies table offset
 ; **      (relative to the level start: the block can be loaded anywhere),
 ; **   +4 rooms packed 1 bit per cell (1 = wall, 0 = empty, bit 7 first),
 ; **      125 bytes each, row by row, left to right (tools/levels/pack_all.py).
@@ -8,11 +8,11 @@
 ; ** Enemies table: room, count, then count * (SPRITE X Y MSB STRETCHED);
 ; ** rooms in increasing order, $FF at the end.
 ; *****************************************************************************
-; Level 1: 3x3 rooms. CharPad: level_1_remapped.ctm, export the map to
-; resources/levels/level_1.bin, then tools/levels/pack_all.py
-    !byte 3, 3
+; Level 1: CharPad project level_1.ctm (map = grid of 3x3 rooms),
+; packed by tools/levels/pack_all.py
+    !bin "../resources/levels/level_1.compressed.bin", 2         ; width, height (from CharPad)
     !word level_1_enemies - level_1   ; relative to the level start
-    !bin "../resources/levels/level_1.compressed.bin"
+    !bin "../resources/levels/level_1.compressed.bin", , 2       ; rooms
 
 level_1_enemies    
     !byte $01,      $01

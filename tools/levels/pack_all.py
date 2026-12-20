@@ -1,43 +1,87 @@
 #!/usr/bin/env python3
-"""Pack every level of resources/levels/: NAME.bin -> NAME.compressed.bin
+"""Pack every level into resources/levels/NAME.compressed.bin
 
-NAME.bin is the CharPad export of the level (rooms of 40x25 chars one after the
-other, row by row). Packed: 1 bit per cell, 1 = wall, 0 = empty, 8 cells per
-byte with the first cell in bit 7, 125 bytes per room.
+Source of a level = its CharPad project (.ctm, all with the same charset): the
+map is the level drawn as a grid of rooms (e.g. 120x75 chars = 3x3 rooms of
+40x25), so it is easy to look at. The script cuts the grid into rooms and
+writes them one after the other, row by row (room n = 1 + gy*W + gx), which is
+what the engine wants (left/right = -/+1, up/down = -/+W).
+
+Output: W, H (rooms), then 125 bytes per room: 1 bit per cell, 1 = wall,
+0 = empty, 8 cells per byte with the first cell in bit 7.
 Run it after editing a level in CharPad; the .compressed.bin files are kept in
 git so the normal build (VS64 / acme) needs nothing else.
-
 Stops if a room uses chars other than empty / wall (they would be lost):
 barriers, power-ups and the like are objects placed by the engine.
 """
-import glob, os, sys
+import os, sys
 
-WALL = 0x40
-EMPTY = {0x3F, 0x10}   # $10 = empty in the CharPad project, $3F in the charset
-ROOM = 1000
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+CTM_DIR = os.path.join(ROOT, 'resources', 'src', 'Charset & Map')
+OUT_DIR = os.path.join(ROOT, 'resources', 'levels')
 
-def pack(src):
-    d = open(src, 'rb').read()
-    if len(d) % ROOM:
-        sys.exit(f'{src}: {len(d)} bytes, not a multiple of {ROOM}')
-    bad = sorted({b for b in d if b != WALL and b not in EMPTY})
-    if bad:
-        where = [(i // ROOM + 1, i % ROOM // 40, i % 40)
-                 for i, b in enumerate(d) if b in bad][:5]
-        sys.exit(f'{src}: chars other than empty/wall: {[hex(b) for b in bad]} '
-                 f'(room, row, col: {where})')
-    out = bytes(sum(1 << (7 - j) for j in range(8) if d[i + j] == WALL)
-                for i in range(0, len(d), 8))
-    dst = src[:-4] + '.compressed.bin'
+# name -> source. ('ctm', file) = CharPad project with the grid map;
+# ('bin', file, W, H) = rooms already one after the other (generated test level)
+LEVELS = {
+    'level_1': ('ctm', os.path.join(CTM_DIR, 'level_1.ctm')),
+    'level_2': ('ctm', os.path.join(CTM_DIR, 'level_2.ctm')),
+    'level_3': ('ctm', os.path.join(CTM_DIR, 'level_3.ctm')),
+    'level_4': ('ctm', os.path.join(CTM_DIR, 'level_4.ctm')),
+    'level_5': ('ctm', os.path.join(CTM_DIR, 'level_5.ctm')),
+}
+
+EMPTY, WALL = 0x3F, 0x40
+RW, RH = 40, 25
+
+def read_ctm_map(path):
+    """CharPad CTM v7: chars (DA B0), attributes (DA B1), map (DA B2: w, h, 2 bytes per cell)."""
+    d = open(path, 'rb').read()
+    if d[:3] != b'CTM' or d[3] != 7 or d[12:14] != b'\xda\xb0':
+        sys.exit(f'{path}: not a CharPad CTM v7 project')
+    n = (d[14] | d[15] << 8) + 1
+    m = 16 + n * 8 + 2 + n
+    if d[m:m + 2] != b'\xda\xb2':
+        sys.exit(f'{path}: map block not found')
+    w = d[m + 2] | d[m + 3] << 8
+    h = d[m + 4] | d[m + 5] << 8
+    cells = d[m + 6:m + 6 + w * h * 2]
+    return w, h, [cells[i] | cells[i + 1] << 8 for i in range(0, len(cells), 2)]
+
+def rooms_from_grid(w, h, cells, path):
+    if w % RW or h % RH:
+        sys.exit(f'{path}: map {w}x{h} is not a grid of {RW}x{RH} rooms')
+    gw, gh = w // RW, h // RH
+    rooms = []
+    for gy in range(gh):
+        for gx in range(gw):
+            rooms.append([cells[(gy * RH + y) * w + gx * RW + x]
+                          for y in range(RH) for x in range(RW)])
+    return gw, gh, rooms
+
+def pack(name, rooms, gw, gh, src):
+    out = bytearray([gw, gh])
+    for r, room in enumerate(rooms, 1):
+        bad = [(i // RW, i % RW, hex(v)) for i, v in enumerate(room) if v not in (EMPTY, WALL)]
+        if bad:
+            sys.exit(f'{src}: room {r} uses chars other than empty/wall (row, col, char): {bad[:5]}')
+        out += bytes(sum(1 << (7 - j) for j in range(8) if room[i + j] == WALL)
+                     for i in range(0, RW * RH, 8))
+    dst = os.path.join(OUT_DIR, name + '.compressed.bin')
     open(dst, 'wb').write(out)
-    print(f'{dst}: {len(d) // ROOM} rooms, {len(out)} bytes')
+    print(f'{os.path.relpath(dst, ROOT)}: {gw}x{gh} rooms, {len(out)} bytes')
 
 def main():
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-    files = sorted(f for f in glob.glob(os.path.join(root, 'resources', 'levels', '*.bin'))
-                   if not f.endswith('.compressed.bin'))
-    for f in files:
-        pack(os.path.normpath(f))
+    for name, src in LEVELS.items():
+        if src[0] == 'ctm':
+            w, h, cells = read_ctm_map(src[1])
+            gw, gh, rooms = rooms_from_grid(w, h, cells, src[1])
+        else:
+            d = open(src[1], 'rb').read()
+            gw, gh = src[2], src[3]
+            if len(d) != gw * gh * RW * RH:
+                sys.exit(f'{src[1]}: expected {gw}x{gh} rooms')
+            rooms = [list(d[i:i + RW * RH]) for i in range(0, len(d), RW * RH)]
+        pack(name, rooms, gw, gh, src[1])
 
 if __name__ == '__main__':
     main()

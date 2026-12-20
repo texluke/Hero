@@ -1,0 +1,466 @@
+; *****************************************************************************
+; ** MAP (F1): stylized map of the current level
+; **
+; ** Every room becomes 5x3 chars = 10x6 "pixels" made of quarter-block chars
+; ** (MAP_Q.., generated in main.asm right after the charset). One pixel covers
+; ** 4 columns (half a packed byte) and 4-5 rows of the room: it is set when at
+; ** least 4 walls (a full line). Only visited rooms are shown, one per
+; ** frame (the music never stops), the current room blinks.
+; ** The game is paused while the map is open; F1 again closes it.
+; *****************************************************************************
+
+MAP_RW = 5                  ; chars per room on the map
+MAP_SAVE = $C000            ; copy of the game screen while the map is open (1000 bytes)
+map_walls_hi = $C400        ; walls (set bits) in the high nibble of a byte (256 bytes)
+map_walls_lo = $C500        ; walls in the low nibble (256 bytes), built by .f_map_init
+
+; Build the wall count tables (once at startup)
+.f_map_init
+    LDX #$00
+-
+    TXA
+    AND #$0F
+    TAY
+    LDA map_nibble_walls, y
+    STA map_walls_lo, x
+    TXA
+    LSR
+    LSR
+    LSR
+    LSR
+    TAY
+    LDA map_nibble_walls, y
+    STA map_walls_hi, x
+    INX
+    BNE -
+    STX map_key_down        ; X = 0
+    RTS
+map_nibble_walls
+    !byte 0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4
+MAP_RH = 3
+MAP_PH_SAVE2 = 1            ; map_phase: frames of opening / closing (0 = map shown)
+MAP_PH_CLEAR = 2
+MAP_PH_CLOSE = 3
+MAP_THRESHOLD = 4           ; walls in a pixel (4 x 4 or 4 x 5 cells) to draw it
+
+; F1 = keyboard row 0 (port A bit 0 low), column 4 ($DC01 bit 4, 0 = pressed).
+; The joystick in port 2 shares port A: the key is read only while it is idle.
+; Out: A = 1 (Z clear) on a new press, A = 0 otherwise
+.f_map_key_check
+    LDA $DC00
+    TAX                     ; idle value of port A, restored below
+    AND #%00011111
+    CMP #%00011111
+    BNE map_key_none        ; joystick in use
+    LDA #%11111110
+    STA $DC00
+    LDA $DC01
+    STX $DC00
+    AND #%00010000
+    BNE map_key_up
+    LDA map_key_down
+    BNE map_key_none        ; still held down
+    LDA #$01
+    STA map_key_down
+    RTS
+map_key_up
+    LDA #$00
+    STA map_key_down
+map_key_none
+    LDA #$00
+    RTS
+
+; Open the map: pause the game, clear the screen, start drawing the rooms
+.f_map_open
+    LDA #STATE_MAP
+    STA game_state
+    LDA $D015
+    STA map_saved_d015
+    LDA #$00
+    STA $D015
+    ; save the game screen (restored on close: no redraw, objects keep their state).
+    ; Spread over 3 frames to stay inside the frame budget: first half now,
+    ; second half and then the empty screen in the next frames (map_phase)
+    LDX #249
+-
+    LDA SCRN, x
+    STA MAP_SAVE, x
+    LDA SCRN+250, x
+    STA MAP_SAVE+250, x
+    DEX
+    CPX #$FF
+    BNE -
+    LDA #MAP_PH_SAVE2
+    STA map_phase
+    ; map origin: x0 = (40 - 5W) / 2, y0 = 1 + (24 - 3H) / 2
+    LDA level_w
+    ASL
+    ASL
+    CLC
+    ADC level_w
+    STA map_tmp
+    LDA #40
+    SEC
+    SBC map_tmp
+    LSR
+    STA map_x0
+    LDA level_h
+    ASL
+    CLC
+    ADC level_h
+    STA map_tmp
+    LDA #24
+    SEC
+    SBC map_tmp
+    LSR
+    CLC
+    ADC #$01
+    STA map_y0
+    ; rooms to scan: W*H, map_end = W*H + 1
+    LDA #$01
+    LDX level_h
+-
+    CLC
+    ADC level_w
+    DEX
+    BNE -
+    STA map_end
+    ; position of the current room: gx = (room-1) mod W, gy = (room-1) div W
+    LDA map_x0
+    STA map_cur_col
+    LDA map_y0
+    STA map_cur_row
+    LDA current_room
+    SEC
+    SBC #$01
+-
+    CMP level_w
+    BCC +
+    SBC level_w             ; carry is set
+    TAX
+    LDA map_cur_row
+    CLC
+    ADC #MAP_RH
+    STA map_cur_row
+    TXA
+    JMP -
++
+    TAX                     ; gx
+    BEQ +
+-
+    LDA map_cur_col
+    CLC
+    ADC #MAP_RW
+    STA map_cur_col
+    DEX
+    BNE -
++
+    ; start from room 1
+    LDA #$01
+    STA map_room
+    LDA #$00
+    STA map_gx
+    STA map_blink_t
+    LDA map_x0
+    STA map_col
+    LDA map_y0
+    STA map_row
+    RTS
+
+; Called by the game IRQ every frame while the map is open
+.f_map_step
+    LDA map_phase
+    BEQ map_step_keys
+    CMP #MAP_PH_SAVE2
+    BNE +
+    ; second frame after opening: second half of the game screen
+    LDX #249
+-
+    LDA SCRN+500, x
+    STA MAP_SAVE+500, x
+    LDA SCRN+750, x
+    STA MAP_SAVE+750, x
+    DEX
+    CPX #$FF
+    BNE -
+    LDA #MAP_PH_CLEAR
+    STA map_phase
+    RTS
++
+    CMP #MAP_PH_CLEAR
+    BEQ +
+    JMP .f_map_close_end
++
+    ; third frame after opening: empty screen and title "LEVEL n"
+    LDA #$00
+    STA map_phase
+    LDX #$00
+    LDA #empty
+-
+    STA SCRN, x
+    STA SCRN+$100, x
+    STA SCRN+$200, x
+    STA SCRN+$2E8, x
+    INX
+    BNE -
+    LDX #$05
+-
+    LDA map_title, x
+    STA SCRN+17, x
+    DEX
+    BPL -
+    LDA current_level
+    CLC
+    ADC #$30
+    STA SCRN+23
+    RTS
+map_step_keys
+    JSR .f_map_key_check
+    BEQ map_draw_next
+    JMP .f_map_close
+map_draw_next
+    ; skip the rooms not visited yet, draw at most one room per frame
+    LDA map_room
+    CMP map_end
+    BEQ map_blink
+    TAX
+    LDA visited-1, x
+    BEQ map_skip_room
+    JSR .f_map_room
+    JSR .f_map_advance
+    JMP map_blink
+map_skip_room
+    JSR .f_map_advance
+    JMP map_draw_next
+map_blink
+    ; the current room blinks (white / yellow)
+    INC map_blink_t
+    LDA map_blink_t
+    AND #$0F
+    BNE map_step_end
+    LDA map_blink_t
+    AND #$10
+    BEQ +
+    LDA #$07
+    JMP .f_map_color_current
++
+    LDA #$01
+    JMP .f_map_color_current
+map_step_end
+    RTS
+
+; Close the map: put back the game screen (2 frames) and go on playing
+; (enemies and objects keep their state)
+.f_map_close
+    LDA #$01                ; the whole colour RAM is white in the game
+    JSR .f_map_color_current
+    LDX #249
+-
+    LDA MAP_SAVE, x
+    STA SCRN, x
+    LDA MAP_SAVE+250, x
+    STA SCRN+250, x
+    DEX
+    CPX #$FF
+    BNE -
+    LDA #MAP_PH_CLOSE
+    STA map_phase
+    RTS
+.f_map_close_end
+    LDX #249
+-
+    LDA MAP_SAVE+500, x
+    STA SCRN+500, x
+    LDA MAP_SAVE+750, x
+    STA SCRN+750, x
+    DEX
+    CPX #$FF
+    BNE -
+    LDA #$00
+    STA map_phase
+    LDA #STATE_PLAYING
+    STA game_state
+    LDA map_saved_d015
+    STA $D015
+    RTS
+
+; Next room on the map grid
+.f_map_advance
+    INC map_room
+    LDA map_col
+    CLC
+    ADC #MAP_RW
+    STA map_col
+    INC map_gx
+    LDA map_gx
+    CMP level_w
+    BNE +
+    LDA #$00
+    STA map_gx
+    LDA map_x0
+    STA map_col
+    LDA map_row
+    CLC
+    ADC #MAP_RH
+    STA map_row
++
+    RTS
+
+; Draw room map_room at map_col / map_row (about 6000 cycles: one room per frame)
+.f_map_room
+    LDA map_room
+    JSR .f_room_ptr
+    LDY #$00                ; offset in the packed room (0..124)
+    LDX #$00                ; pixel row (0..5)
+map_px_row
+    STX map_py
+    LDA #$00
+    !for k, 0, 9 { STA map_c+k }
+    LDA map_row_cells, x    ; room rows in this pixel row (4 or 5)
+    STA map_b
+    CLC                     ; counts stay small: ADC never sets the carry
+map_room_row
+    !for j, 0, 4 {          ; 5 bytes = 40 cells, 2 pixels per byte
+        LDA ($FB), y
+        INY
+        TAX
+        LDA map_walls_hi, x
+        ADC map_c+j*2
+        STA map_c+j*2
+        LDA map_walls_lo, x
+        ADC map_c+j*2+1
+        STA map_c+j*2+1
+    }
+    DEC map_b
+    BNE map_room_row
+    ; pixel = 1 when it holds at least 4 walls (one full line: a border row or column)
+    LDX map_py
+    LDA #MAP_THRESHOLD
+    STA map_tmp
+    LDA map_row_base4, x    ; first pixel of this pixel row (py * 10)
+    TAX
+    STY map_r               ; Y = offset in the packed room
+    LDY #$00
+-
+    LDA map_c, y
+    CMP map_tmp
+    LDA #$00
+    ROL
+    STA map_acc, x
+    INX
+    INY
+    CPY #10
+    BNE -
+    LDY map_r
+    LDX map_py
+    INX
+    CPX #$06
+    BEQ +
+    JMP map_px_row
++
+    ; 5 x 3 quarter-block chars
+    LDA #$00
+    STA map_r
+map_chr_row
+    LDA map_row
+    CLC
+    ADC map_r
+    TAX
+    LDA ScreenRAMRowTableLow, x
+    CLC
+    ADC map_col
+    STA $FD
+    LDA ScreenRAMRowTableHigh, x
+    ADC #$00
+    STA $FE
+    LDX map_r
+    LDA map_chr_first, x    ; first pixel of the 2 pixel rows of this char row
+    TAX
+    LDY #$00
+map_chr
+    LDA map_acc, x          ; top left
+    ASL
+    ORA map_acc+1, x        ; top right
+    ASL
+    ORA map_acc+10, x       ; bottom left
+    ASL
+    ORA map_acc+11, x       ; bottom right
+    CLC
+    ADC #MAP_Q
+    STA ($FD), y
+    INX
+    INX
+    INY
+    CPY #MAP_RW
+    BNE map_chr
+    INC map_r
+    LDA map_r
+    CMP #MAP_RH
+    BNE map_chr_row
+    RTS
+
+; A = colour of the current room on the map (colour RAM = screen + $D400)
+.f_map_color_current
+    STA map_tmp
+    LDA #$00
+    STA map_r
+-
+    LDA map_cur_row
+    CLC
+    ADC map_r
+    TAX
+    LDA ScreenRAMRowTableLow, x
+    CLC
+    ADC map_cur_col
+    STA $FD
+    LDA ScreenRAMRowTableHigh, x
+    ADC #$D4
+    STA $FE
+    LDA map_tmp
+    LDY #MAP_RW-1
+--
+    STA ($FD), y
+    DEY
+    BPL --
+    INC map_r
+    LDA map_r
+    CMP #MAP_RH
+    BNE -
+    RTS
+
+; --- tables ------------------------------------------------------------------
+map_title                   ; "LEVEL "
+    !byte $0C, $05, $16, $05, $0C, empty
+; first pixel of every pixel row (pixel row * 10)
+; pixel rows: room rows 0-3, 4-7, 8-11, 12-15, 16-19, 20-24
+map_row_base4
+    !byte 0, 10, 20, 30, 40, 50
+; room rows in every pixel row
+map_row_cells
+    !byte 4, 4, 4, 4, 4, 5
+; first pixel of every char row (2 pixel rows of 10)
+map_chr_first
+    !byte 0, 20, 40
+    !for i, 0, 255 { !byte ((i>>3)&1)+((i>>2)&1)+((i>>1)&1)+(i&1) }
+
+; --- variables (RAM at $C600, outside the program) ---
+visited      = $C600        ; 64 bytes: 1 = room visited (index room-1), cleared by .f_load_level
+map_acc      = $C640        ; 60 bytes: pixels of the room (10 x 6)
+map_c        = $C67C        ; 10 bytes: wall count of the pixels of the current pixel row
+map_key_down = $C690        ; cleared by .f_map_init
+map_saved_d015 = $C691
+map_x0       = $C692
+map_y0       = $C693
+map_end      = $C694
+map_room     = $C695
+map_gx       = $C696
+map_col      = $C697
+map_row      = $C698
+map_cur_col  = $C699
+map_cur_row  = $C69A
+map_blink_t  = $C69B
+map_tmp      = $C69C
+map_r        = $C69D
+map_b        = $C69E
+map_py       = $C69F
+map_phase    = $C6A0

@@ -88,8 +88,8 @@ bullet_direction
     !byte $00
 
 ; Symbols
-current_level 
-    !byte LEVEL_NUM
+current_level               ; start level (1..LEVEL_COUNT), with current_room
+    !byte $05 ; (was $01, set for testing)
 
 ; current level, from its header (.f_load_level)
 level_w

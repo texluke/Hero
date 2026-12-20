@@ -10,22 +10,36 @@
 
 *= $2800
 !bin "../resources/hero_charset.bin"
+; map chars (src/map.asm): 16 quarter-block chars right after the CharPad
+; charset. A char is 2x2 squares of 4x4 pixels: bit 3 = top left,
+; 2 = top right, 1 = bottom left, 0 = bottom right.
+MAP_Q = $99
+!if * > $2800 + MAP_Q * 8 { !error "the charset overlaps the map chars" }
+*= $2800 + MAP_Q * 8
+!for q, 0, 15 {
+    !for r, 0, 3 { !byte ((q >> 3) & 1) * $F0 | ((q >> 2) & 1) * $0F }
+    !for r, 0, 3 { !byte ((q >> 1) & 1) * $F0 | (q & 1) * $0F }
+}
 
 ; Levels: all packed in memory, one after the other (src/levels/level_N.asm,
 ; format described there).
-; The current one is chosen at run time (current_level, .f_load_level);
-; -DLEVEL_NUM=n only sets the starting level (default 1).
-!ifndef LEVEL_NUM { LEVEL_NUM = 1 }
+; The current one is current_level (variables.asm), read by .f_load_level.
 LEVELS      = $3000             ; packed levels, up to $7FFF
 ROOM_PACKED = 125               ; 1000 cells, 1 bit each
 *= LEVELS
 level_1
     !source "src/levels/level_1.asm"
 level_2
-    !source "src/levels/level_2_test.asm"
+    !source "src/levels/level_2.asm"
+level_3
+    !source "src/levels/level_3.asm"
+level_4
+    !source "src/levels/level_4.asm"
+level_5
+    !source "src/levels/level_5.asm"
 levels_end
 !if levels_end > $8000 { !error "levels overlap the code at $8000" }
-LEVEL_COUNT = 2
+LEVEL_COUNT = 5
 
 
 *=$0801
@@ -43,6 +57,9 @@ border_width_y
     !byte $32
 
 main    
+    ; BASIC ROM off (the game uses only the KERNAL): RAM at $A000-$BFFF for the code
+    LDA #$36
+    STA $01
     ; set font at $2800
     LDA $D018
     AND #$F1
@@ -97,6 +114,7 @@ main
 
     ; Title screen
     JSR .f_load_level
+    JSR .f_map_init
     JSR .f_show_title
 
     lda #$00
@@ -162,11 +180,21 @@ main
         STA $d020
     }
 
-    ; Title screen: only wait for fire, music keeps playing
+    ; Title screen / map: the game is paused, music keeps playing
     LDA game_state
     CMP #STATE_PLAYING
-    BEQ +
+    BEQ game_playing
+    CMP #STATE_MAP
+    BNE +
+    JSR .f_map_step
+    JMP game_irq_end
++
     JSR .f_title_step
+    JMP game_irq_end
+game_playing
+    JSR .f_map_key_check    ; F1 opens the map
+    BEQ +
+    JSR .f_map_open
     JMP game_irq_end
 +
     LDX refresh_room
@@ -301,25 +329,11 @@ game_irq_end
 .f_draw_room
     ; Print room
 
-    ; packed room = level_rooms + (current_room - 1) * ROOM_PACKED
-    LDA level_rooms
-    STA $FB
-    LDA level_rooms+1
-    STA $FC
     LDX current_room
-    DEX
-    BEQ draw_room_ptr_ok
--
-    LDA $FB
-    CLC
-    ADC #ROOM_PACKED
-    STA $FB
-    BCC +
-    INC $FC
-+
-    DEX
-    BNE -
-draw_room_ptr_ok
+    LDA #$01
+    STA visited-1, x        ; for the map
+    LDA current_room
+    JSR .f_room_ptr
     ; unpack straight to the screen: 8 cells per byte, bit 7 first
     LDA #<SCRN
     STA $FD
@@ -353,15 +367,53 @@ draw_room_bit
 +
     DEX
     BNE draw_room_byte
-    ; debug: room number in the top left corner
+    ; debug: room number (2 decimal digits) in the top left corner
     LDA current_room
+    LDX #$30                ; tens digit
+-
+    CMP #10
+    BCC +
+    SBC #10                 ; carry is set
+    INX
+    BNE -
++
+    STX SCRN
     CLC
-    ADC #$30
-    STA SCRN
+    ADC #$30                ; units digit
+    STA SCRN+1
+    RTS
+
+; A = room (1-based) -> $FB/$FC = its packed data in the current level
+.f_room_ptr
+    TAX
+    LDA level_rooms
+    STA $FB
+    LDA level_rooms+1
+    STA $FC
+    DEX
+    BEQ ++
+-
+    LDA $FB
+    CLC
+    ADC #ROOM_PACKED
+    STA $FB
+    BCC +
+    INC $FC
++
+    DEX
+    BNE -
+++
     RTS
 
 ; Read the header of level current_level (1-based) from level_table
 .f_load_level
+    ; no room visited yet
+    LDX #63
+    LDA #$00
+-
+    STA visited, x
+    DEX
+    BPL -
     LDX current_level
     DEX
     LDA level_table_lo, x
@@ -393,9 +445,9 @@ draw_room_bit
     RTS
 
 level_table_lo
-    !byte <level_1, <level_2
+    !byte <level_1, <level_2, <level_3, <level_4, <level_5
 level_table_hi
-    !byte >level_1, >level_2
+    !byte >level_1, >level_2, >level_3, >level_4, >level_5
 
 .f_customize_room
     LDA current_level
@@ -780,4 +832,6 @@ f_check_backgroud_collision_end
 !source "src/hero.asm"
 !source "src/variables.asm"
 !source "src/title.asm"
+!source "src/map.asm"
 
+!if * > $C000 { !error "the code overlaps the map buffer at $C000 (src/map.asm)" }

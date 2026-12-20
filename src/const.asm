@@ -21,6 +21,7 @@ sprite_enemy_killed = $1B
 ; game states
 STATE_TITLE   = 0
 STATE_PLAYING = 1
+STATE_MAP     = 2
 
 ; enemies array: SPRITE, X, Y, MSB, HITS
 ENEMY_ROW_SIZE = 5
