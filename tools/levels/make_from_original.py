@@ -30,6 +30,8 @@ LEVELS = {1: (3, 3, 0), 2: (4, 4, 0), 3: (5, 5, 0), 4: (6, 6, 0), 5: (8, 8, 320)
 START = {6: (110, 216)}     # others: center of the room (as in the original)
 HERO = {1: (160, 150)}      # C64 start position (sprite X, Y) chosen by hand
 GENERATOR = {1: (0x3F, 0x62)}   # C64 position in its case, by hand (the sparks need room on the left)
+# not in the original: rooms with a heart (full energy), on the floor
+HEARTS = {1: (4, 2), 2: (13, 12), 3: (14, 22, 4), 4: (15, 19, 36, 11), 5: (59, 51, 29, 4, 32), 6: (3,)}
 BLOCKS = {'block': (1, 1), 'blockbig': (4, 4), 'blockhuge': (6, 6), 'blockmed': (2, 2),
           'blocktall': (1, 4), 'blocktall2': (3, 6), 'blocktall3': (1, 10),
           'blockwide': (4, 1), 'blockwide2': (6, 3), 'blockwide3': (10, 1)}   # (obj_black is only drawn, not solid)
@@ -223,6 +225,16 @@ def build(level, names):
         _, r, c = min((abs(r * 8 - want[0]) + abs(c * 8 - want[1]), r, c) for r in range(1, RH - 9) for c in range(1, RW - 7)
                       if not any(out[ey * RH + r + i][ex * RW + c + j] for i in range(8) for j in range(6)))
         objects.append((ey * w + ex + 1, 'obj_tetron', r, c, 1))
+    for k in HEARTS.get(level, ()):
+        ey, ex = (k - 1) // w * RH, (k - 1) % w * RW
+        taken = {(r + i, c) for kk, _, r, c, size in objects if kk == k for i in range(size)}
+        for spr, px, py, exp in rooms.get(k, []):   # not beside an enemy that does not move
+            if spr in ('summoner', 'generator'):
+                taken |= {(r, c) for r in range((py - 50) // 8 - 3, (py - 50) // 8 + 9) for c in range((px - 24) // 8 - 4, (px - 24) // 8 + 10)}
+        _, r, c = min((abs(c - 19.5) + (RH - r) * .5, r, c) for r in range(3, RH - 1) for c in range(4, RW - 4)
+                      if (ey + r, ex + c) in touched and out[ey + r + 1][ex + c] and out[ey + r + 1][ex + c - 1] and out[ey + r + 1][ex + c + 1]
+                      and not out[ey + r][ex + c - 1] and not out[ey + r][ex + c + 1] and (r, c) not in taken)
+        objects.append((k, 'heart', r, c, 1))
     # check: every wide place of the original must be reachable
     lost = {}
     for r in range(h * B - 1):

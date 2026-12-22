@@ -77,6 +77,7 @@ wall = $40
 ; level customization
 powerup = $53
 barrier = $54
+heart = $A9                  ; after the map chars (main.asm)
 obj_tetron = $FF             ; objects table: not a char, the boss (tetron.asm)
 
 ; generator sparks (lightning bolt, normal and mirrored)

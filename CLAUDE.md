@@ -109,7 +109,6 @@ Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintill
   slot `$14`–`$17`; le barre dell'HUD sono a `$0E40`), 64 colpi; metà delle volte va in direzione casuale
   (`kind_wander`). Mancano i suoi colpi e l'apertura delle porte quando muore.
 - La posizione dei nemici in `hero.gmd` è il **centro** dello sprite.
-- Il summoner non può ancora essere colpito (`.f_check_summoner_bullet_collision` è vuota).
 - Da fare: colpo mirato dell'hunter, spawner (spara e genera nemici), generator che spara,
   difficoltà Easy.
 
@@ -150,8 +149,13 @@ colpi subiti (128 HP), contatto, morte.
 
 5 barre (`MAX_ENERGY`), 3 vite (`MAX_LIVES`). Ogni urto contro un muro toglie una barra; tenere
 premuto contro il muro conta una volta sola (`hero_bumped`). A zero barre si perde una vita: energia
-piena e si riparte dalla stanza iniziale del livello. Finite le vite si torna al titolo. Da fare: contatto con i
-nemici, animazione della morte.
+piena e si riparte dalla stanza iniziale del livello. Finite le vite si torna al titolo.
+**Contatto con un nemico** (`.f_check_hero_enemy_collision` in `hero.asm`, scelta di Tex: non uccide subito come
+nell'originale): una barra, poi `HERO_SAFE` frame (1 secondo) di invulnerabilità con lampeggio. Riquadri in software
+(`kind_touch_xx`), non `$D01E`; i nemici che stanno comparendo non fanno male.
+**Cuori** (idea di Tex, non nell'originale): carattere `heart` (`$A9`) nella tabella oggetti, uno per stanza al massimo;
+ridà tutte le barre, a energia piena resta lì, preso non torna fino al ricaricamento del livello
+(`ROOM_HEART_TAKEN` in `visited`). Stanze scelte in `HEARTS` di `make_from_original.py`. Da fare: animazione della morte.
 
 ## Attributi dei caratteri
 
@@ -221,11 +225,10 @@ Note, analisi e appunti di Claude che non stanno in questo file vanno in `docs/c
    mirato dell'hunter, generator.
 3. Spawner/summoner: ogni 50 frame spara in direzione casuale, ogni 150 frame genera un drone
    o un reaver negli slot liberi (max 3 per tipo). Valori da v6, difficoltà Normal.
-4. Eroe e proiettili su `char_attr`; collisione eroe/nemico (`.f_check_hero_enemy_collision`).
+4. Eroe e proiettili su `char_attr`.
 
 ## Problemi noti
 
 - Se uno slot generator viene saltato (generator già distrutto) e non è l'ultimo della stanza,
   i nemici negli slot successivi non si muovono (il ciclo si ferma al primo slot vuoto).
-- `.f_check_hero_enemy_collision`: controlla il bit 0 (sprite 0) ma il commento dice sprite 1;
-  scrivere su `$D01E` è inutile (si azzera in lettura); alla collisione non fa ancora nulla.
+

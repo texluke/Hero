@@ -15,5 +15,6 @@ level_6_enemies
 
 level_6_objects
     ;       ROOM   CHAR        ROW  COLUMN  HEIGHT
+    !byte   3,     heart,      14,  19,     1
     !byte   4,     obj_tetron, 8,   27,     1
     !byte $FF               ; end of table

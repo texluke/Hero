@@ -269,6 +269,12 @@ shoot
     JSR .f_get_char
     CMP #wall
     BEQ no_shoot
+    CMP #barrier            ; nor over the objects: the shot would erase them
+    BEQ no_shoot
+    CMP #powerup
+    BEQ no_shoot
+    CMP #heart
+    BEQ no_shoot
     ; choose the right char according to sprite coordinates (how?) and gun type
     ; LDA #$2F
     LDA tmp_A
@@ -340,12 +346,154 @@ turn_right
 f_update_facing_end
     RTS
 
+; *****************************************************************************
+; ** The hero touches an enemy: one bar less, then he is safe for a while and
+; ** blinks. Boxes in software: the VIC collisions do not know who hit whom
+; ** (multiplexer, HUD). HERO_BOX_xx = his solid part inside the sprite.
+; *****************************************************************************
+HERO_BOX_X0 = 8
+HERO_BOX_X1 = 16
+HERO_BOX_Y0 = 2
+HERO_BOX_Y1 = 17
+HERO_SAFE   = 50                ; frames (1 second)
+
 .f_check_hero_enemy_collision
-    LDA $D01E
-    ; check if sprite 1 collide with other sprites
-    AND #%00000001
-    BEQ +     
+    LDA hero_safe
+    BEQ check_enemies
+    DEC hero_safe
+    LSR                         ; blink: 2 frames on, 2 off, on at the end
+    LSR
+    SEI
+    LDA $D015
+    ORA #%00000001
+    BCC +
+    AND #%11111110
++
+    STA $D015
+    CLI
+    RTS
+check_enemies
+    LDA tet_on
+    BEQ +
+    LDA tet_x
+    STA enemy_x
+    LDA tet_x_hi
+    STA enemy_msb
+    LDA tet_y
+    STA enemy_y
+    LDY #KIND_TETRON_BOX
+    JSR .f_hero_touches
+    BCC ++
+    JMP .f_hero_hurt
+++
+    RTS
++
+    LDX #MAX_ENEMIES - 1
+check_enemy
+    LDA vs_on, x
+    BEQ check_enemy_next
+    LDY enemy_kind, x
+    LDA kind_behaviour, y
+    CMP #BEH_HOMING
+    BNE +
+    LDA enemy_timer, x
+    CMP #T_MOVE
+    BCC check_enemy_next        ; still appearing: harmless
++
+    LDY slot_row, x
+    LDA enemies, y
+    BEQ check_enemy_next
+    CMP #sprite_exposion_frame_1
+    BCS check_enemy_next        ; exploding / dead
+    LDA enemies+1, y
+    STA enemy_x
+    LDA enemies+2, y
+    STA enemy_y
+    LDA enemies+3, y
+    STA enemy_msb
+    LDY enemy_kind, x
+    JSR .f_hero_touches
+    BCS .f_hero_hurt
+check_enemy_next
+    DEX
+    BPL check_enemy
+    RTS
+
+; Y = kind, at enemy_x / enemy_msb / enemy_y -> carry set = it touches the hero.
+; Keeps X and Y
+.f_hero_touches
+    LDA hero_x
+    SEC
+    SBC enemy_x
+    STA touch_lo
+    LDA hero_x_msb
+    AND #$01
+    SBC enemy_msb
+    STA touch_hi
+    LDA touch_lo
+    CLC
+    ADC kind_touch_dx, y
+    STA touch_lo
+    LDA touch_hi
+    ADC #$00
+    BNE touch_no
+    LDA touch_lo
+    CMP kind_touch_w, y
+    BCS touch_no
     LDA #$00
-    STA $D01E
+    STA touch_hi
+    LDA hero_y
+    SEC
+    SBC enemy_y
+    BCS +
+    DEC touch_hi
++
+    CLC
+    ADC kind_touch_dy, y
+    STA touch_lo
+    LDA touch_hi
+    ADC #$00
+    BNE touch_no
+    LDA touch_lo
+    CMP kind_touch_h, y
+    BCS touch_no
+    SEC
+    RTS
+touch_no
+    CLC
+    RTS
+
+; One bar less, unless he is safe
+.f_hero_hurt
+    LDA hero_safe
+    BNE +
+    LDA #HERO_SAFE
+    STA hero_safe
+    DEC hero_energy
+    BNE ++
+    JMP .f_hero_dies
+++
+    JMP .f_hud_update
 +
     RTS
+
+; solid part of every kind (x0, x1, y0, y1 inside the sprite), a little smaller
+; than the drawing; the tables give the distances at which the hero touches it
+KIND_TETRON_BOX = NUM_ENEMY_KINDS
+; drone (5, 18, 4, 17), reaver (4, 19, 4, 17), crusher (5, 18, 4, 17), hunter (4, 19, 2, 18)
+; generator (10, 37, 8, 33), summoner (12, 38, 17, 40), annihilator (10, 37, 6, 33), Tetron (8, 39, 6, 60)
+; dx = HERO_BOX_X1 - x0, w = x1 - x0 + HERO_BOX_X1 - HERO_BOX_X0 + 1; the same for y
+kind_touch_dx
+    !byte 11, 12, 11, 12,  6,  4,  6,  8
+kind_touch_w
+    !byte 22, 24, 22, 24, 36, 35, 36, 40
+kind_touch_dy
+    !byte 13, 13, 13, 15,  9,  0, 11, 11
+kind_touch_h
+    !byte 29, 29, 29, 32, 41, 39, 43, 70
+hero_safe                       ; frames left without damage
+    !byte $00
+touch_lo
+    !byte $00
+touch_hi
+    !byte $00

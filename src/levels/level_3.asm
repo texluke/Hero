@@ -90,8 +90,11 @@ level_3_enemies
 
 level_3_objects
     ;       ROOM   CHAR        ROW  COLUMN  HEIGHT
+    !byte   4,     heart,      20,  18,     1
     !byte   6,     powerup,    7,   23,     1
     !byte   8,     barrier,    10,  33,     4
     !byte   11,    barrier,    4,   11,     5
     !byte   12,    barrier,    13,  25,     5
+    !byte   14,    heart,      23,  25,     1
+    !byte   22,    heart,      20,  23,     1
     !byte $FF               ; end of table

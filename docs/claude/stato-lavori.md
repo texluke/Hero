@@ -13,7 +13,7 @@ Branch: `hud-multiplexer-original-levels`.
 - Tetron disegnato e in movimento nella stanza 4 del livello 6 (`src/tetron.asm`); mancano laser, colpi e morte.
 - Annihilator nei livelli 3–5 (si muove, si distrugge); mancano i suoi colpi e le porte che apre.
 
-## Prossimo passo proposto: porte e uscite, poi checkpoint
+## Prossimo passo: colpi nemici (annihilator, Tetron, hunter, generator), poi porte, uscite, checkpoint
 Le uscite sono murate dal convertitore (bordo esterno chiuso in `convert`). Stanze nei dati originali:
 
 | Livello | Uscita (`goal`) | Porte (`door_s`) | Checkpoint | Annihilator |
@@ -29,8 +29,7 @@ Il numero di stanza di `goal` può essere quello accanto al bordo: verificare le
 Come si aprono le porte va letto in `resources/original/source/hero_gmd_extracted.txt`.
 
 ## Da decidere con Tex
-- Contatto con un nemico: oggi non succede nulla. Proposta: una barra in meno e un secondo di
-  invulnerabilità (nell'originale si muore subito).
+- (deciso) Un nemico o un suo colpo toglie una barra, poi un secondo di invulnerabilità. Cuori per ricaricare.
 
 ## Non ancora provato
 - Giro completo: distruggere il generator sparando e trovare poi la barriera aperta.

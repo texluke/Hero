@@ -30,6 +30,8 @@ MAP_Q = $99
     !for r, 0, 3 { !byte ((q >> 3) & 1) * $F0 | ((q >> 2) & 1) * $0F }
     !for r, 0, 3 { !byte ((q >> 1) & 1) * $F0 | (q & 1) * $0F }
 }
+; char $A9: heart (full energy)
+!byte %01100110, %11111111, %11111111, %11111111, %01111110, %00111100, %00011000, 0
 
 ; Levels: all packed in memory, one after the other (src/levels/level_N.asm,
 ; format described there).
@@ -260,9 +262,9 @@ no_refres_needed
 ++   
     
     JSR .f_check_hero_bullets_collision    
-    JSR .f_check_hero_enemy_collision
     JSR .f_move_enemies    
     JSR .f_tetron_move
+    JSR .f_check_hero_enemy_collision ; last: it may end the game or change room
             
     ; JSR .f_check_bullets_collision
 
@@ -364,8 +366,9 @@ logic_busy                  ; $01 = game logic running
     ; Print room
 
     LDX current_room
-    LDA #$01
-    STA visited-1, x        ; for the map
+    LDA visited-1, x        ; for the map (the other bits: see map.asm)
+    ORA #ROOM_VISITED
+    STA visited-1, x
     LDA current_room
     JSR .f_room_ptr
     ; unpack straight to the screen: 8 cells per byte, bit 7 first
@@ -507,7 +510,8 @@ level_table_hi
 ; Put the objects of the current room on the screen, over the walls just drawn:
 ; entries of 5 bytes (ROOM CHAR ROW COLUMN HEIGHT), $FF at the end.
 ; CHAR is also the kind of object: powerup is skipped when the hero has it,
-; barrier when the generator of the level is destroyed.
+; barrier when the generator of the level is destroyed, heart when it was taken in
+; that room (one heart per room).
 .f_place_objects
     LDA #$00
     STA tet_on
@@ -531,6 +535,14 @@ place_object
     LDX generator_destroyed
     CMP #barrier
     BEQ +
+    CMP #heart
+    BNE ++
+    LDX current_room
+    LDA visited-1, x
+    AND #ROOM_HEART_TAKEN
+    TAX
+    JMP +
+++
     LDX #$00                ; the others: always
 +
     CPX #$00
@@ -830,82 +842,66 @@ x_0x00
     LDA #$00
 set_row
     TAX ; row
-    ; and now check for collision
+    ; and now check for collision: 3 rows, 2 columns (1 at the last column)
+    LDA #$02
     CPY #$27
-    BEQ check_only_current ; check last column (39)
-    
-    JSR .f_get_char    
+    BNE +
+    LDA #$01
++
+    STA touch_columns
+touch_column
+    LDA #$03
+    STA touch_rows
+touch_cell
+    JSR .f_get_char
     CMP #wall
     BEQ hit
-    CMP #powerup
-    BEQ set_powerup
     CMP #barrier
-    BEQ barrier_hit            
-
+    BEQ hit
+    CMP #powerup
+    BNE +
+    INC hero_powerup
+    BNE touch_take          ; always
++
+    CMP #heart
+    BNE touch_next
+    LDA hero_energy
+    CMP #MAX_ENERGY
+    BEQ touch_next          ; not needed now: it stays there
+    LDA #MAX_ENERGY
+    STA hero_energy
+    STX tmp_X
+    STY tmp_Y
+    LDX current_room
+    LDA visited-1, x
+    ORA #ROOM_HEART_TAKEN
+    STA visited-1, x
+    JSR .f_hud_update
+    LDX tmp_X
+    LDY tmp_Y
+touch_take
+    LDA #empty
+    JSR .f_put_char
+touch_next
     INX
-    JSR .f_get_char    
-    CMP #wall
-    BEQ hit
-    CMP #powerup
-    BEQ set_powerup
-    CMP #barrier
-    BEQ barrier_hit
-
-    INX
-    JSR .f_get_char    
-    CMP #wall
-    BEQ hit
-    CMP #powerup
-    BEQ set_powerup
-    CMP #barrier
-    BEQ barrier_hit
-
+    DEC touch_rows
+    BNE touch_cell
+    DEX
     DEX
     DEX
     INY
-check_only_current
-    JSR .f_get_char    
-    CMP #wall
-    BEQ hit
-    CMP #powerup
-    BEQ set_powerup
-    CMP #barrier
-    BEQ barrier_hit
-
-    INX
-    JSR .f_get_char    
-    CMP #wall
-    BEQ hit
-    CMP #powerup
-    BEQ set_powerup
-    CMP #barrier
-    BEQ barrier_hit
-
-    INX
-    JSR .f_get_char    
-    CMP #wall
-    BEQ hit
-    CMP #powerup
-    BEQ set_powerup
-    CMP #barrier
-    BEQ barrier_hit
+    DEC touch_columns
+    BNE touch_column
     ; no collision
     LDA #$00
-    JMP f_check_backgroud_collision_end
-hit
-    LDA #01
-    JMP f_check_backgroud_collision_end
-set_powerup
-    LDA #empty
-    JSR .f_put_char
-    INC hero_powerup
-    LDA #00 ; no collision
-    JMP f_check_backgroud_collision_end
-barrier_hit
-    LDA #01
-    JMP f_check_backgroud_collision_end
-f_check_backgroud_collision_end
     RTS
+hit
+    LDA #$01
+    RTS
+touch_rows
+    !byte $00
+touch_columns
+    !byte $00
 
 ; Include sources
 !source "src/bullet.asm"

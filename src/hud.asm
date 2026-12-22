@@ -8,7 +8,8 @@
 ; ** positions live in the virtual sprites (src/mux.asm), not in the VIC.
 ; ** Hero and bubble (0, 1) are not used.
 ; **
-; ** Energy: every bump on a wall takes one bar, no bars = one life lost.
+; ** Energy: every bump on a wall and every enemy touched (hero.asm) take one bar,
+; ** no bars = one life lost. A heart (objects table) gives all the bars back.
 ; *****************************************************************************
 
 MAX_ENERGY = 5              ; max 6 (2 sprites of 3 bars)
@@ -115,6 +116,8 @@ hud_show_end
     STA refresh_room        ; draw the room and place the enemies
     LDA #$00
     STA hero_bumped
+    LDA #$01
+    STA hero_safe           ; no more blinking (and the sprite is on again)
     LDA level_start + 1
     STA hero_x
     STA $D000
@@ -141,6 +144,8 @@ hud_show_end
     LDA hero_bumped
     BNE hero_bump_end
     INC hero_bumped
+    LDA hero_safe
+    BNE hero_bump_end       ; just hurt by an enemy
     DEC hero_energy
     BEQ .f_hero_dies
     JMP .f_hud_update
@@ -149,7 +154,12 @@ hero_bump_end
 
 .f_hero_dies
     DEC hero_lives
-    BNE .f_hero_restart
+    BEQ +
+    JSR .f_hero_restart
+    LDA #HERO_SAFE
+    STA hero_safe
+    RTS
++
     JMP .f_show_title       ; game over
 
 ; first / second energy sprite for 0..6 bars (off when they have none)

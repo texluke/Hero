@@ -87,6 +87,8 @@
     BEQ +
     CMP #powerup
     BEQ +
+    CMP #heart
+    BEQ +
     LDA bullet_char
     JSR .f_put_char
     ; store new Y
@@ -500,5 +502,7 @@ big_column
     RTS
 
 .f_check_summoner_bullet_collision
-    RTS
+    INX                     ; 32 x 24 pixels in the lower part of the sprite
+    INX
+    JMP .f_check_big_enemy_bullet_collision
 

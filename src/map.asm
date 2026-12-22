@@ -526,7 +526,9 @@ map_chr_first
     !for i, 0, 255 { !byte ((i>>3)&1)+((i>>2)&1)+((i>>1)&1)+(i&1) }
 
 ; --- variables (RAM at $C600, outside the program) ---
-visited      = $C600        ; 64 bytes: 1 = room visited (index room-1), cleared by .f_load_level
+ROOM_VISITED     = $01
+ROOM_HEART_TAKEN = $02
+visited      = $C600        ; 64 bytes, ROOM_xxx bits (index room-1), cleared by .f_load_level
 map_acc      = $C640        ; 60 bytes: pixels of the room (10 x 6)
 map_c        = $C67C        ; 10 bytes: wall count of the pixels of the current pixel row
 map_key_down = $C690        ; cleared by .f_map_init
