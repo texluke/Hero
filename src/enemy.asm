@@ -28,8 +28,8 @@ reset_enemy_array
     LDA enemies, x
     CMP #$FF
     BEQ reset_enemy_array_completed
-    LDA #$00
-    STA enemies, x
+    LDA #sprite_enemy_killed ; every slot is full from the start: the ones without an
+    STA enemies, x          ; enemy are "dead", invisible, ready for .f_summon
     TXA
     CLC
     ADC #ENEMY_ROW_SIZE
@@ -135,18 +135,7 @@ enemies_positioning_completed
     LDA enemy_sprite
     JSR .f_find_enemy_kind
     STA enemy_kind, x
-    LDA #$00
-    STA enemy_timer, x
-    STA enemy_fire_t, x
-    STA enemy_fire_n, x
-    STA enemy_pattern, x
-    STA enemy_angle, x
-    STA en_xf, x
-    STA en_yf, x
-    STA en_vxl, x
-    STA en_vxh, x
-    STA en_vyl, x
-    STA en_vyh, x
+    JSR .f_reset_slot
 
     LDA enemy_sprite
     JSR .f_store_enemy_data
@@ -185,6 +174,120 @@ enemies_positioning_completed
     RTS
 
 init_enemy_y
+    !byte $00
+
+; X = slot: movement and shots from the beginning
+.f_reset_slot
+    LDA #$00
+    STA enemy_timer, x
+    STA enemy_fire_t, x
+    STA enemy_fire_n, x
+    STA enemy_pattern, x
+    STA enemy_angle, x
+    STA en_xf, x
+    STA en_yf, x
+    STA en_vxl, x
+    STA en_vxh, x
+    STA en_vyl, x
+    STA en_vyh, x
+    RTS
+
+; *****************************************************************************
+; ** SUMMON: wake up one of the invisible slots of the room as a drone or a reaver,
+; ** on the horns of the current enemy (enemy_x / msb / y). Nothing is added to memory:
+; ** no slot left, or already SUMMON_MAX of a kind in the room = nobody comes.
+; *****************************************************************************
+SUMMON_MAX = 3
+SUMMON_DX  = 12
+SUMMON_DY  = 8              ; on its horns, as in the original; under a low ceiling
+SUMMON_DY_LOW = 15          ; here (checked: free of walls for all the summoners)
+.f_summon
+    LDA #$00
+    STA summon_n + KIND_DRONE
+    STA summon_n + KIND_REAVER
+    LDA #$FF
+    STA summon_slot
+    LDX #MAX_ENEMIES - 1
+summon_count
+    LDY slot_row, x
+    LDA enemies, y
+    CMP #sprite_enemy_killed
+    BNE +
+    STX summon_slot
+    BEQ summon_count_next   ; always
++
+    CMP #sprite_exposion_frame_1
+    BCS summon_count_next   ; exploding
+    LDY enemy_kind, x
+    CPY #KIND_REAVER + 1
+    BCS summon_count_next
+    LDA summon_n, y
+    CMP #SUMMON_MAX - 1
+    BCS summon_none          ; this one is the last allowed
+    ADC #$01
+    STA summon_n, y
+summon_count_next
+    DEX
+    BPL summon_count
+    LDX summon_slot
+    BPL +
+summon_none
+    RTS
++
+    JSR .f_reset_slot
+    LDA #$00
+    STA vs_exp, x
+    JSR .f_random
+    ASL
+    LDA #KIND_DRONE
+    ADC #$00                ; or KIND_REAVER
+    STA enemy_kind, x
+    TAY
+    LDA kind_sprite_inactive, y
+    STA summon_sprite
+    ORA #$80
+    STA vs_ptr, x
+    LDA kind_hits, y
+    LDY slot_row, x
+    STA enemies+4, y
+    LDA enemy_x
+    CLC
+    ADC #SUMMON_DX
+    STA new_x
+    STA enemies+1, y
+    STA vs_x, x
+    LDA enemy_msb
+    ADC #$00
+    STA new_msb
+    STA enemies+3, y
+    STA vs_msb, x
+    LDA enemy_y
+    CLC
+    ADC #SUMMON_DY
+    STA new_y
+    LDA enemy_kind, x       ; room for it over there?
+    STA enemy_type
+    LDA #DIR_UP
+    STA move_dir
+    JSR .f_enemy_box_blocked
+    LDA new_y
+    BCC +
+    ADC #SUMMON_DY_LOW - SUMMON_DY - 1 ; (carry set)
++
+    LDX summon_slot
+    LDY slot_row, x
+    STA enemies+2, y
+    STA vs_y, x
+    LDA summon_sprite
+    STA enemies, y
+    LDA #$01
+    STA vs_on, x
+    RTS
+summon_n
+    !byte $00, $00
+summon_slot
+    !byte $00
+summon_sprite
     !byte $00
 
 ; A = sprite as written in the level table -> A = enemy kind
@@ -284,7 +387,7 @@ move_enemies_end
     STY enemy_type
     LDA kind_behaviour, y
     BNE +
-    RTS                     ; BEH_STATIC
+    JMP .f_enemy_fire       ; BEH_STATIC
 +
     CMP #BEH_PULSE
     BNE +
@@ -1145,7 +1248,7 @@ box_out2
 ; *****************************************************************************
 
 KIND_DRONE     = 0
-KIND_REAVER    = 1
+KIND_REAVER    = 1           ; drone and reaver must be 0 and 1 (.f_summon)
 KIND_CRUSHER   = 2
 KIND_HUNTER    = 3
 KIND_GENERATOR = 4
@@ -1194,9 +1297,9 @@ kind_box_y1
 
 ; from the corner of the sprite to the point that aims: its center for the big ones
 kind_aim_x
-    !byte             0,               0,               0,                0,               12,          0,  12
+    !byte             0,               0,               0,                0,               12,          12,  12
 kind_aim_y
-    !byte             0,               0,               0,                0,               10,          0,  10
+    !byte             0,               0,               0,                0,               10,          18,  10
 
 BOSS_FLASH = 7              ; frames of flashing after a hit (odd: it ends visible)
 

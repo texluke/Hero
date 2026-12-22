@@ -426,6 +426,26 @@ fire_fan
     BNE -
     RTS
 
+; SUMMONER: a shot anywhere above it; every SUMMON_EVERY shots it calls an enemy
+SUMMON_EVERY = 3
+.f_fire_summoner
+    LDA #ESPEED_AIMED
+    STA eshot_speed
+    JSR .f_random
+    AND #31
+    ORA #32
+    JSR .f_eshot_new
+    LDX enemy_index
+    INC enemy_fire_n, x
+    LDA enemy_fire_n, x
+    CMP #SUMMON_EVERY
+    BNE +
+    LDA #$00
+    STA enemy_fire_n, x
+    JMP .f_summon
++
+    RTS
+
 ; HUNTER: an aimed shot every time it aims
 .f_fire_hunter
     LDA #ESPEED_HUNTER
@@ -528,11 +548,11 @@ GEN_FAN_HALF  = 8               ; 45 degrees (64 = 360), 2 steps between the sho
 ;                     DRONE  REAVER  CRUSHER  HUNTER  GENERATOR  SUMMONER  ANNIHILATOR
 ; frames between two shots (original steps * 1.25), 0 = it does not shoot
 kind_fire_every
-    !byte             0,     0,      0,       85,     100,       0,        1
+    !byte             0,     0,      0,       85,     100,       50,       1
 kind_fire_lo
-    !byte             0,     0,      0,       <.f_fire_hunter, <.f_fire_generator, 0, <.f_fire_annihilator
+    !byte             0,     0,      0,       <.f_fire_hunter, <.f_fire_generator, <.f_fire_summoner, <.f_fire_annihilator
 kind_fire_hi
-    !byte             0,     0,      0,       >.f_fire_hunter, >.f_fire_generator, 0, >.f_fire_annihilator
+    !byte             0,     0,      0,       >.f_fire_hunter, >.f_fire_generator, >.f_fire_summoner, >.f_fire_annihilator
 
 ; speeds: pixels per frame = original pixels per step. Not * 0.8 as the enemies: our
 ; hero is 25% faster than the original one, and so are the shots

@@ -127,8 +127,11 @@ Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintill
   (slot `$14`–`$17`; le barre dell'HUD sono a `$0E40`), 64 colpi; si muove e spara con `.f_fire_annihilator`
   (`eshot.asm`).
 - La posizione dei nemici in `hero.gmd` è il **centro** dello sprite.
-- Da fare: spawner (spara e genera nemici),
-  difficoltà Easy.
+- **Summoner** (`.f_fire_summoner`, `.f_summon`): un colpo verso l'alto ogni 50 frame e ogni 150 un drone o un reaver
+  sulle sue corna, se in stanza ce ne sono meno di 3 per tipo. Niente memoria dinamica (scelta di Tex): i 7 posti della
+  stanza sono sempre pieni, quelli senza nemico valgono `sprite_enemy_killed` (invisibili, ignorati da tutti i cicli) e
+  l'evocazione ne risveglia uno; anche i posti dei morti si riusano.
+- Da fare: difficoltà Easy.
 
 ## Mappa (F1, `src/map.asm`)
 
@@ -241,12 +244,5 @@ Note, analisi e appunti di Claude che non stanno in questo file vanno in `docs/c
    i muri, scelta di Tex); anche porte e uscite; mancano i checkpoint.
 2. ~~Movimento nemici come nell'originale~~ (fatto). Proiettili nemici: fatti generator, hunter e
    annihilator.
-3. Spawner/summoner: ogni 50 frame spara in direzione casuale, ogni 150 frame genera un drone
-   o un reaver negli slot liberi (max 3 per tipo). Valori da v6, difficoltà Normal.
+3. ~~Spawner/summoner~~ (fatto).
 4. ~~Eroe e proiettili su `char_attr`~~ (fatto).
-
-## Problemi noti
-
-- Se uno slot generator viene saltato (generator già distrutto) e non è l'ultimo della stanza,
-  i nemici negli slot successivi non si muovono (il ciclo si ferma al primo slot vuoto).
-

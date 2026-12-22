@@ -13,11 +13,11 @@ Branch: `hud-multiplexer-original-levels`.
 - Tetron disegnato e in movimento nella stanza 4 del livello 6 (`src/tetron.asm`); mancano laser, colpi e morte.
 - Annihilator nei livelli 3–5 (si muove, si distrugge).
 - Generator ridisegnato e animato come nell'originale; tutti gli sprite in `hero.spd` (`tools/sprites/pack_sprites.py`).
-- Colpi dei nemici (`src/eshot.asm`): fatti generator, hunter, annihilator.
+- Colpi dei nemici (`src/eshot.asm`): fatti generator, hunter, annihilator, summoner (che evoca anche droni e reaver).
 - Istruzioni nel titolo (tasto I, `src/info.asm`).
 - Porte aperte dal boss e uscite verso il livello successivo.
 
-## Prossimo passo: summoner (spara e genera nemici), Tetron (laser, colpi subiti, morte, finale), poi checkpoint
+## Prossimo passo: Tetron (laser, colpi subiti, morte, finale), poi checkpoint
 Stanze nei dati originali:
 
 | Livello | Uscita (`goal`) | Porte (`door_s`) | Checkpoint | Annihilator |
