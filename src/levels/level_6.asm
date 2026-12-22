@@ -10,9 +10,10 @@
     !bin "../resources/levels/level_6.compressed.bin", , 2       ; rooms
 
 level_6_enemies
-    ;       SPRITE             X       Y       MSB      STRETCHED
+    ;       SPRITE                X       Y       MSB      STRETCHED
     !byte $FF               ; end of table
 
 level_6_objects
-    ;       ROOM   CHAR       ROW  COLUMN  HEIGHT
+    ;       ROOM   CHAR        ROW  COLUMN  HEIGHT
+    !byte   4,     obj_tetron, 8,   27,     1
     !byte $FF               ; end of table

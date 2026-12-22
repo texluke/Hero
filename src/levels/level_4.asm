@@ -10,150 +10,157 @@
     !bin "../resources/levels/level_4.compressed.bin", , 2       ; rooms
 
 level_4_enemies
-    ;       SPRITE             X       Y       MSB      STRETCHED
+    ;       SPRITE                X       Y       MSB      STRETCHED
     !byte $01,      $01                ; room 1
-        !byte   generator,         $4E,    $7C,    $00,     $01
+        !byte   generator,            $40,    $76,    $00,     $01
     !byte $02,      $02                ; room 2
-        !byte   summoner,          $1F,    $7F,    $01,     $01
-        !byte   reaver_inactive,   $36,    $8C,    $00,     $00
+        !byte   summoner,             $1F,    $80,    $01,     $01
+        !byte   reaver_inactive,      $2C,    $86,    $00,     $00
     !byte $03,      $03                ; room 3
-        !byte   summoner,          $6F,    $AF,    $00,     $01
-        !byte   reaver_inactive,   $44,    $9C,    $00,     $00
-        !byte   reaver_inactive,   $74,    $B4,    $00,     $00
+        !byte   summoner,             $6F,    $B0,    $00,     $01
+        !byte   reaver_inactive,      $3C,    $98,    $00,     $00
+        !byte   reaver_inactive,      $6C,    $B0,    $00,     $00
     !byte $04,      $04                ; room 4
-        !byte   drone_inactive,    $74,    $54,    $00,     $00
-        !byte   drone_inactive,    $44,    $C4,    $00,     $00
-        !byte   drone_inactive,    $04,    $C6,    $01,     $00
-        !byte   drone_inactive,    $C4,    $8C,    $00,     $00
+        !byte   drone_inactive,       $6C,    $50,    $00,     $00
+        !byte   drone_inactive,       $3C,    $C0,    $00,     $00
+        !byte   drone_inactive,       $FC,    $C6,    $00,     $00
+        !byte   drone_inactive,       $BC,    $88,    $00,     $00
     !byte $05,      $02                ; room 5
-        !byte   hunter_inactive,   $22,    $6D,    $01,     $00
-        !byte   drone_inactive,    $34,    $AE,    $00,     $00
+        !byte   hunter_inactive,      $1C,    $6A,    $01,     $00
+        !byte   drone_inactive,       $2C,    $AE,    $00,     $00
     !byte $06,      $05                ; room 6
-        !byte   crusher_inactive,  $34,    $B4,    $01,     $00
-        !byte   reaver_inactive,   $04,    $94,    $01,     $00
-        !byte   drone_inactive,    $04,    $84,    $01,     $00
-        !byte   drone_inactive,    $24,    $9C,    $01,     $00
-        !byte   drone_inactive,    $34,    $C4,    $01,     $00
+        !byte   crusher_inactive,     $2C,    $B0,    $01,     $00
+        !byte   reaver_inactive,      $FC,    $90,    $00,     $00
+        !byte   drone_inactive,       $FC,    $80,    $00,     $00
+        !byte   drone_inactive,       $1C,    $98,    $01,     $00
+        !byte   drone_inactive,       $2C,    $C0,    $01,     $00
     !byte $07,      $03                ; room 7
-        !byte   drone_inactive,    $14,    $C6,    $01,     $00
-        !byte   drone_inactive,    $54,    $BC,    $00,     $00
-        !byte   drone_inactive,    $A4,    $8C,    $00,     $00
-    !byte $08,      $03                ; room 8
-        !byte   summoner,          $7F,    $4F,    $00,     $01
-        !byte   hunter_inactive,   $34,    $AD,    $00,     $00
-        !byte   drone_inactive,    $F4,    $64,    $00,     $00
+        !byte   drone_inactive,       $0C,    $C6,    $01,     $00
+        !byte   drone_inactive,       $4C,    $B8,    $00,     $00
+        !byte   drone_inactive,       $9C,    $88,    $00,     $00
+    !byte $08,      $04                ; room 8
+        !byte   summoner,             $6F,    $50,    $00,     $01
+        !byte   annihilator_inactive, $48,    $B2,    $00,     $01
+        !byte   hunter_inactive,      $2C,    $AC,    $00,     $00
+        !byte   drone_inactive,       $EC,    $60,    $00,     $00
     !byte $09,      $03                ; room 9
-        !byte   drone_inactive,    $34,    $6C,    $01,     $00
-        !byte   drone_inactive,    $34,    $C6,    $01,     $00
-        !byte   drone_inactive,    $54,    $C6,    $00,     $00
+        !byte   drone_inactive,       $2C,    $68,    $01,     $00
+        !byte   drone_inactive,       $2C,    $C6,    $01,     $00
+        !byte   drone_inactive,       $4C,    $C6,    $00,     $00
     !byte $0A,      $07                ; room 10
-        !byte   drone_inactive,    $64,    $48,    $00,     $00
-        !byte   drone_inactive,    $54,    $9C,    $00,     $00
-        !byte   drone_inactive,    $74,    $DC,    $00,     $00
-        !byte   drone_inactive,    $94,    $DC,    $00,     $00
-        !byte   drone_inactive,    $74,    $CC,    $00,     $00
-        !byte   drone_inactive,    $74,    $94,    $00,     $00
-        !byte   drone_inactive,    $D4,    $4C,    $00,     $00
+        !byte   drone_inactive,       $64,    $48,    $00,     $00
+        !byte   drone_inactive,       $4C,    $98,    $00,     $00
+        !byte   drone_inactive,       $6C,    $D8,    $00,     $00
+        !byte   drone_inactive,       $8C,    $D8,    $00,     $00
+        !byte   drone_inactive,       $6C,    $C8,    $00,     $00
+        !byte   drone_inactive,       $6C,    $90,    $00,     $00
+        !byte   drone_inactive,       $D4,    $48,    $00,     $00
     !byte $0C,      $04                ; room 12
-        !byte   reaver_inactive,   $86,    $4C,    $00,     $00
-        !byte   drone_inactive,    $D4,    $C6,    $00,     $00
-        !byte   drone_inactive,    $04,    $BC,    $01,     $00
-        !byte   drone_inactive,    $94,    $94,    $00,     $00
-    !byte $0D,      $03                ; room 13
-        !byte   crusher_inactive,  $04,    $BC,    $01,     $00
-        !byte   drone_inactive,    $34,    $B4,    $00,     $00
-        !byte   drone_inactive,    $54,    $C4,    $00,     $00
+        !byte   reaver_inactive,      $7C,    $46,    $00,     $00
+        !byte   drone_inactive,       $CC,    $C6,    $00,     $00
+        !byte   drone_inactive,       $FC,    $B8,    $00,     $00
+        !byte   drone_inactive,       $8C,    $90,    $00,     $00
+    !byte $0D,      $04                ; room 13
+        !byte   annihilator_inactive, $58,    $AE,    $00,     $01
+        !byte   crusher_inactive,     $FC,    $B8,    $00,     $00
+        !byte   drone_inactive,       $34,    $B0,    $00,     $00
+        !byte   drone_inactive,       $4C,    $C0,    $00,     $00
     !byte $0E,      $03                ; room 14
-        !byte   crusher_inactive,  $F4,    $9C,    $00,     $00
-        !byte   reaver_inactive,   $54,    $54,    $00,     $00
-        !byte   drone_inactive,    $54,    $DC,    $00,     $00
+        !byte   crusher_inactive,     $EC,    $98,    $00,     $00
+        !byte   reaver_inactive,      $4C,    $50,    $00,     $00
+        !byte   drone_inactive,       $4C,    $D8,    $00,     $00
     !byte $10,      $01                ; room 16
-        !byte   summoner,          $6F,    $97,    $00,     $01
+        !byte   summoner,             $6F,    $98,    $00,     $01
     !byte $11,      $04                ; room 17
-        !byte   hunter_inactive,   $44,    $4D,    $00,     $00
-        !byte   drone_inactive,    $B4,    $84,    $00,     $00
-        !byte   drone_inactive,    $A4,    $C4,    $00,     $00
-        !byte   drone_inactive,    $34,    $7E,    $00,     $00
+        !byte   hunter_inactive,      $3C,    $48,    $00,     $00
+        !byte   drone_inactive,       $AC,    $80,    $00,     $00
+        !byte   drone_inactive,       $9C,    $C0,    $00,     $00
+        !byte   drone_inactive,       $2C,    $7E,    $00,     $00
     !byte $12,      $03                ; room 18
-        !byte   hunter_inactive,   $04,    $5D,    $01,     $00
-        !byte   reaver_inactive,   $44,    $AC,    $00,     $00
-        !byte   drone_inactive,    $E4,    $C4,    $00,     $00
+        !byte   hunter_inactive,      $FC,    $58,    $00,     $00
+        !byte   reaver_inactive,      $3C,    $A8,    $00,     $00
+        !byte   drone_inactive,       $DC,    $C0,    $00,     $00
     !byte $13,      $05                ; room 19
-        !byte   hunter_inactive,   $CC,    $5D,    $00,     $00
-        !byte   drone_inactive,    $34,    $6E,    $00,     $00
-        !byte   drone_inactive,    $F4,    $BC,    $00,     $00
-        !byte   drone_inactive,    $04,    $DC,    $01,     $00
-        !byte   drone_inactive,    $D4,    $8C,    $00,     $00
+        !byte   hunter_inactive,      $C4,    $54,    $00,     $00
+        !byte   drone_inactive,       $2C,    $6E,    $00,     $00
+        !byte   drone_inactive,       $EC,    $B8,    $00,     $00
+        !byte   drone_inactive,       $FC,    $D8,    $00,     $00
+        !byte   drone_inactive,       $CC,    $88,    $00,     $00
     !byte $14,      $04                ; room 20
-        !byte   reaver_inactive,   $5C,    $D8,    $00,     $00
-        !byte   drone_inactive,    $A4,    $64,    $00,     $00
-        !byte   drone_inactive,    $B4,    $A4,    $00,     $00
-        !byte   drone_inactive,    $E4,    $DC,    $00,     $00
+        !byte   reaver_inactive,      $54,    $D4,    $00,     $00
+        !byte   drone_inactive,       $9C,    $60,    $00,     $00
+        !byte   drone_inactive,       $AC,    $A0,    $00,     $00
+        !byte   drone_inactive,       $DC,    $D8,    $00,     $00
     !byte $15,      $04                ; room 21
-        !byte   hunter_inactive,   $12,    $7D,    $01,     $00
-        !byte   drone_inactive,    $34,    $64,    $00,     $00
-        !byte   drone_inactive,    $14,    $44,    $01,     $00
-        !byte   drone_inactive,    $64,    $DC,    $00,     $00
-    !byte $16,      $02                ; room 22
-        !byte   drone_inactive,    $54,    $44,    $00,     $00
-        !byte   drone_inactive,    $54,    $DC,    $00,     $00
+        !byte   hunter_inactive,      $0C,    $7C,    $01,     $00
+        !byte   drone_inactive,       $2C,    $60,    $00,     $00
+        !byte   drone_inactive,       $0C,    $40,    $01,     $00
+        !byte   drone_inactive,       $5C,    $D8,    $00,     $00
+    !byte $16,      $03                ; room 22
+        !byte   annihilator_inactive, $40,    $7E,    $00,     $01
+        !byte   drone_inactive,       $4C,    $40,    $00,     $00
+        !byte   drone_inactive,       $4C,    $D8,    $00,     $00
     !byte $17,      $02                ; room 23
-        !byte   reaver_inactive,   $82,    $94,    $00,     $00
-        !byte   reaver_inactive,   $32,    $CC,    $01,     $00
-    !byte $18,      $01                ; room 24
-        !byte   crusher_inactive,  $34,    $A6,    $01,     $00
+        !byte   reaver_inactive,      $7C,    $90,    $00,     $00
+        !byte   reaver_inactive,      $2C,    $C8,    $01,     $00
+    !byte $18,      $02                ; room 24
+        !byte   annihilator_inactive, $E0,    $5E,    $00,     $01
+        !byte   crusher_inactive,     $2C,    $A6,    $01,     $00
     !byte $19,      $03                ; room 25
-        !byte   hunter_inactive,   $B4,    $8D,    $00,     $00
-        !byte   drone_inactive,    $D4,    $5C,    $00,     $00
-        !byte   drone_inactive,    $D4,    $BC,    $00,     $00
-    !byte $1A,      $03                ; room 26
-        !byte   hunter_inactive,   $32,    $5D,    $01,     $00
-        !byte   crusher_inactive,  $84,    $AC,    $00,     $00
-        !byte   drone_inactive,    $54,    $C4,    $00,     $00
+        !byte   hunter_inactive,      $AC,    $88,    $00,     $00
+        !byte   drone_inactive,       $CC,    $58,    $00,     $00
+        !byte   drone_inactive,       $CC,    $B8,    $00,     $00
+    !byte $1A,      $04                ; room 26
+        !byte   annihilator_inactive, $E0,    $3A,    $00,     $01
+        !byte   hunter_inactive,      $2C,    $5A,    $01,     $00
+        !byte   crusher_inactive,     $7C,    $A8,    $00,     $00
+        !byte   drone_inactive,       $4C,    $C0,    $00,     $00
     !byte $1B,      $03                ; room 27
-        !byte   reaver_inactive,   $34,    $5E,    $00,     $00
-        !byte   reaver_inactive,   $34,    $94,    $00,     $00
-        !byte   drone_inactive,    $F4,    $DC,    $00,     $00
+        !byte   reaver_inactive,      $2C,    $5E,    $00,     $00
+        !byte   reaver_inactive,      $2C,    $90,    $00,     $00
+        !byte   drone_inactive,       $EC,    $D8,    $00,     $00
+    !byte $1C,      $01                ; room 28
+        !byte   annihilator_inactive, $A0,    $4E,    $00,     $01
     !byte $1D,      $04                ; room 29
-        !byte   hunter_inactive,   $C2,    $C5,    $00,     $00
-        !byte   drone_inactive,    $F4,    $AE,    $00,     $00
-        !byte   drone_inactive,    $A4,    $44,    $00,     $00
-        !byte   drone_inactive,    $C4,    $84,    $00,     $00
+        !byte   hunter_inactive,      $BC,    $C0,    $00,     $00
+        !byte   drone_inactive,       $EC,    $AE,    $00,     $00
+        !byte   drone_inactive,       $9C,    $40,    $00,     $00
+        !byte   drone_inactive,       $BC,    $80,    $00,     $00
     !byte $1E,      $06                ; room 30
-        !byte   drone_inactive,    $54,    $C4,    $00,     $00
-        !byte   drone_inactive,    $34,    $84,    $01,     $00
-        !byte   drone_inactive,    $54,    $7E,    $00,     $00
-        !byte   drone_inactive,    $F4,    $4E,    $00,     $00
-        !byte   drone_inactive,    $34,    $44,    $00,     $00
-        !byte   drone_inactive,    $34,    $DC,    $01,     $00
+        !byte   drone_inactive,       $4C,    $C0,    $00,     $00
+        !byte   drone_inactive,       $2C,    $80,    $01,     $00
+        !byte   drone_inactive,       $4C,    $7E,    $00,     $00
+        !byte   drone_inactive,       $F4,    $4E,    $00,     $00
+        !byte   drone_inactive,       $2C,    $40,    $00,     $00
+        !byte   drone_inactive,       $2C,    $D8,    $01,     $00
     !byte $1F,      $03                ; room 31
-        !byte   summoner,          $6F,    $AF,    $00,     $01
-        !byte   hunter_inactive,   $BC,    $93,    $00,     $00
-        !byte   drone_inactive,    $34,    $9E,    $00,     $00
+        !byte   summoner,             $5F,    $AE,    $00,     $01
+        !byte   hunter_inactive,      $B4,    $92,    $00,     $00
+        !byte   drone_inactive,       $2C,    $9E,    $00,     $00
     !byte $20,      $03                ; room 32
-        !byte   crusher_inactive,  $54,    $54,    $00,     $00
-        !byte   crusher_inactive,  $A4,    $C4,    $00,     $00
-        !byte   drone_inactive,    $34,    $6E,    $00,     $00
+        !byte   crusher_inactive,     $4C,    $50,    $00,     $00
+        !byte   crusher_inactive,     $9C,    $C0,    $00,     $00
+        !byte   drone_inactive,       $2C,    $6E,    $00,     $00
     !byte $22,      $02                ; room 34
-        !byte   crusher_inactive,  $04,    $8C,    $01,     $00
-        !byte   crusher_inactive,  $1C,    $8C,    $01,     $00
+        !byte   crusher_inactive,     $FC,    $88,    $00,     $00
+        !byte   crusher_inactive,     $14,    $88,    $01,     $00
     !byte $23,      $05                ; room 35
-        !byte   crusher_inactive,  $C4,    $C4,    $00,     $00
-        !byte   reaver_inactive,   $E4,    $6C,    $00,     $00
-        !byte   drone_inactive,    $04,    $54,    $01,     $00
-        !byte   drone_inactive,    $34,    $6C,    $01,     $00
-        !byte   drone_inactive,    $14,    $6C,    $01,     $00
+        !byte   crusher_inactive,     $BC,    $C0,    $00,     $00
+        !byte   reaver_inactive,      $DC,    $68,    $00,     $00
+        !byte   drone_inactive,       $FC,    $50,    $00,     $00
+        !byte   drone_inactive,       $2C,    $68,    $01,     $00
+        !byte   drone_inactive,       $0C,    $68,    $01,     $00
     !byte $24,      $03                ; room 36
-        !byte   summoner,          $BF,    $C7,    $00,     $01
-        !byte   summoner,          $FF,    $8B,    $00,     $01
-        !byte   drone_inactive,    $94,    $7C,    $00,     $00
+        !byte   summoner,             $BF,    $C6,    $00,     $01
+        !byte   summoner,             $1F,    $80,    $01,     $01
+        !byte   drone_inactive,       $8C,    $78,    $00,     $00
     !byte $FF               ; end of table
 
 level_4_objects
-    ;       ROOM   CHAR       ROW  COLUMN  HEIGHT
-    !byte   14,    barrier,   11,  11,     5
-    !byte   15,    barrier,   7,   33,     8
-    !byte   16,    powerup,   4,   15,     1
-    !byte   21,    barrier,   16,  19,     5
-    !byte   27,    barrier,   11,  33,     5
+    ;       ROOM   CHAR        ROW  COLUMN  HEIGHT
+    !byte   14,    barrier,    11,  11,     5
+    !byte   15,    barrier,    7,   33,     8
+    !byte   16,    powerup,    4,   15,     1
+    !byte   21,    barrier,    16,  19,     5
+    !byte   27,    barrier,    11,  33,     5
     !byte $FF               ; end of table

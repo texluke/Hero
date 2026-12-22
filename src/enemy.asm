@@ -247,7 +247,9 @@ move_enemies_end
     LDY enemy_kind, x
     STY enemy_type
     LDA kind_behaviour, y
-    BEQ update_enemy_end    ; BEH_STATIC
+    BNE +
+    RTS                     ; BEH_STATIC
++
     CMP #BEH_PULSE
     BNE +
     JMP .f_enemy_pulse
@@ -298,6 +300,17 @@ update_moving
     ; time to re-aim
     LDA #T_MOVE
     STA enemy_timer, x
+    LDY enemy_type
+    LDA kind_wander, y
+    BEQ +
+    JSR .f_random           ; half of the times: any direction
+    BPL +
+    AND #63
+    LDX enemy_index
+    STA enemy_angle, x
+    JSR .f_enemy_set_velocity
+    JMP update_tick
++
     JSR .f_enemy_aim
     JSR .f_enemy_unclump
 update_tick
@@ -325,6 +338,14 @@ update_enemy_end
     LDA aim_hi
     SBC enemy_msb
     STA aim_hi
+    LDY enemy_type
+    LDA aim_dx
+    SEC
+    SBC kind_aim_x, y
+    STA aim_dx
+    LDA aim_hi
+    SBC #$00
+    STA aim_hi
     BPL +
     LDA #$00                ; |dx|
     SEC
@@ -339,9 +360,13 @@ update_enemy_end
     LSR aim_hi              ; |dx| / 2 -> 0..160
     ROR aim_dx
     ; dy = hero y - enemy y
+    LDA enemy_y
+    CLC
+    ADC kind_aim_y, y
+    STA aim_dy
     LDA $D001
     SEC
-    SBC enemy_y
+    SBC aim_dy
     BCS +
     EOR #$FF                ; |dy| (carry is clear: +1)
     ADC #$01
@@ -1122,46 +1147,56 @@ KIND_CRUSHER   = 2
 KIND_HUNTER    = 3
 KIND_GENERATOR = 4
 KIND_SUMMONER  = 5
-NUM_ENEMY_KINDS = 6
+KIND_ANNIHILATOR = 6
+NUM_ENEMY_KINDS = 7
 
-;                     DRONE            REAVER           CRUSHER           HUNTER           GENERATOR   SUMMONER
+;                     DRONE            REAVER           CRUSHER           HUNTER           GENERATOR   SUMMONER   ANNIHILATOR (expanded)
 kind_sprite_inactive
-    !byte             drone_inactive,  reaver_inactive, crusher_inactive, hunter_inactive, generator,  summoner
+    !byte             drone_inactive,  reaver_inactive, crusher_inactive, hunter_inactive, generator,  summoner,  annihilator_inactive
 kind_sprite_left
-    !byte             drone_left,      reaver_left,     crusher_left,     hunter_left,     generator,  summoner
+    !byte             drone_left,      reaver_left,     crusher_left,     hunter_left,     generator,  summoner,  annihilator_left
 kind_sprite_right
-    !byte             drone_right,     reaver_right,    crusher_right,    hunter_right,    generator,  summoner
+    !byte             drone_right,     reaver_right,    crusher_right,    hunter_right,    generator,  summoner,  annihilator_right
 ; hits to destroy (original v6, Normal difficulty)
 kind_hits
-    !byte             $02,             $04,             $08,              $10,             $20,        $10
+    !byte             $02,             $04,             $08,              $10,             $20,        $10,  $40
 ; speed in pixels per frame = original speed * 0.8 (40 -> 50 fps).
 ; The velocity tables at the end are generated from these values.
 SPEED_DRONE   = 0.80
-SPEED_REAVER  = 1.60
+SPEED_REAVER  = 1.60        ; the annihilator too
 SPEED_CRUSHER = 1.76
 SPEED_HUNTER  = 1.44
 ; start of each kind in vel_lo / vel_hi (only moving kinds, max 4)
 kind_vel_base
-    !byte             0,               64,              128,              192,             0,          0
+    !byte             0,               64,              128,              192,             0,          0,  64
 ; frames between two aims (original steps * 1.25)
 kind_reaim
-    !byte             100,             25,              70,               85,              0,          0
+    !byte             100,             25,              70,               85,              0,          0,  100
 kind_behaviour
-    !byte             BEH_HOMING,      BEH_HOMING,      BEH_HOMING,       BEH_HOMING,      BEH_PULSE,  BEH_STATIC
+    !byte             BEH_HOMING,      BEH_HOMING,      BEH_HOMING,       BEH_HOMING,      BEH_PULSE,  BEH_STATIC,  BEH_HOMING
 ; anti clumping: angle += (random & mask) - off, then speed x 1/2 or x 3/4
 kind_jit_mask
-    !byte             4,               2,               2,                2,               0,          0
+    !byte             4,               2,               2,                2,               0,          0,  0
 kind_jit_off
-    !byte             2,               1,               1,                1,               0,          0
+    !byte             2,               1,               1,                1,               0,          0,  0
 ; hitbox used against walls, in pixels inside the 24x21 sprite (first / last pixel)
 kind_box_x0
-    !byte             $04,             $03,             $04,              $02,             $00,        $00
+    !byte             $04,             $03,             $04,              $02,             $00,        $00,  $08
 kind_box_x1
-    !byte             $13,             $14,             $13,              $15,             $17,        $17
+    !byte             $13,             $14,             $13,              $15,             $17,        $17,  $27
 kind_box_y0
-    !byte             $03,             $03,             $03,              $00,             $00,        $00
+    !byte             $03,             $03,             $03,              $00,             $00,        $00,  $04
 kind_box_y1
-    !byte             $12,             $12,             $12,              $14,             $14,        $14
+    !byte             $12,             $12,             $12,              $14,             $14,        $14,  $23
+
+; $01 = half of the times it does not aim at the hero but goes anywhere
+kind_wander
+    !byte             0,               0,               0,                0,               0,          0,  1
+; from the corner of the sprite to the point that aims: its center for the big ones
+kind_aim_x
+    !byte             0,               0,               0,                0,               0,          0,  12
+kind_aim_y
+    !byte             0,               0,               0,                0,               0,          0,  10
 
 ; behaviours
 BEH_STATIC = 0

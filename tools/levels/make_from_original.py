@@ -33,13 +33,14 @@ GENERATOR = {1: (0x3F, 0x62)}   # C64 position in its case, by hand (the sparks 
 BLOCKS = {'block': (1, 1), 'blockbig': (4, 4), 'blockhuge': (6, 6), 'blockmed': (2, 2),
           'blocktall': (1, 4), 'blocktall2': (3, 6), 'blocktall3': (1, 10),
           'blockwide': (4, 1), 'blockwide2': (6, 3), 'blockwide3': (10, 1)}   # (obj_black is only drawn, not solid)
-# original object: size in pixels, C64 sprite, expanded, solid part of the C64 sprite (x0, y0, x1, y1)
-ENEMIES = {'generator_s': (28, 28, 'generator', 1, (4, 2, 43, 39)),
-           'spawner_s': (32, 25, 'summoner', 1, (10, 18, 40, 41)),
-           'hunter_s': (16, 20, 'hunter_inactive', 0, (2, 0, 21, 20)),
-           'crusher_s': (16, 16, 'crusher_inactive', 0, (4, 3, 19, 18)),
-           'reaver_s': (16, 16, 'reaver_inactive', 0, (3, 3, 20, 18)),
-           'drone_s': (16, 16, 'drone_inactive', 0, (4, 3, 19, 18))}
+# original object: center of the sprite from its position, C64 sprite, expanded, solid part of the C64 sprite (x0, y0, x1, y1)
+ENEMIES = {'generator_s': (0, 0, 'generator', 1, (4, 2, 43, 39)),
+           'spawner_s': (0, 4, 'summoner', 1, (10, 18, 40, 41)),
+           'hunter_s': (0, 0, 'hunter_inactive', 0, (2, 0, 21, 20)),
+           'crusher_s': (0, 0, 'crusher_inactive', 0, (4, 3, 19, 18)),
+           'reaver_s': (0, 0, 'reaver_inactive', 0, (3, 3, 20, 18)),
+           'drone_s': (0, 0, 'drone_inactive', 0, (4, 3, 19, 18)),
+           'annihilator_s': (0, 0, 'annihilator_inactive', 1, (8, 4, 39, 35))}
 
 # ---------- Game Maker 5.3 file ----------
 D = open(GMD, 'rb').read()
@@ -170,9 +171,9 @@ def build(level, names):
     rooms, moved = {}, []
     for x, y, n in inst:
         if n not in ENEMIES or not (0 <= x < w * 320 and 0 <= y < h * 320): continue
-        ew, eh, spr, exp, (x0, y0, x1, y1) = ENEMIES[n]
+        ox, o_y, spr, exp, (x0, y0, x1, y1) = ENEMIES[n]
         ex, ey = x // 320, y // 320
-        cx, cy = (x + ew / 2) - ex * 320, ypix(y + eh / 2) - ey * 200
+        cx, cy = x + ox - ex * 320, ypix(y + o_y) - ey * 200
         px, py = round(cx - (x0 + x1) / 2), round(cy - (y0 + y1) / 2)
         def ok(px, py):
             cells = [(ey * RH + r, ex * RW + c) for r in range((py + y0) // 8, (py + y1) // 8 + 1)
@@ -180,14 +181,15 @@ def build(level, names):
             return px + x0 >= 8 and py + y0 >= 8 and px + x1 < 312 and py + y1 < 192 and all(not out[a][b] for a, b in cells) \
                 and any(cell in touched for cell in cells)
         pos = (px, py)
+        reach_ = 160 if n == 'annihilator_s' else 48    # big: farther, if there is no space
         if n != 'generator_s':      # (the generator lives inside its case)
-            found = [(dx * dx + dy * dy, dx, dy) for dx in range(-48, 49, 2) for dy in range(-48, 49, 2) if ok(px + dx, py + dy)]
+            found = [(dx * dx + dy * dy, dx, dy) for dx in range(-reach_, reach_ + 1, 2) for dy in range(-reach_, reach_ + 1, 2) if ok(px + dx, py + dy)]
             if not found: print(f'  room {ey * w + ex + 1}: no space for {spr}, left out'); continue
             _, dx, dy = min(found); pos = (px + dx, py + dy)
         sx_, sy_ = pos[0] + 24, pos[1] + 50
         if n == 'generator_s': sx_, sy_ = GENERATOR.get(level, (sx_, sy_))
         rooms.setdefault(ey * w + ex + 1, []).append((spr, sx_, sy_, exp))
-    order = ['generator', 'summoner', 'hunter_inactive', 'crusher_inactive', 'reaver_inactive', 'drone_inactive']
+    order = ['generator', 'summoner', 'annihilator_inactive', 'hunter_inactive', 'crusher_inactive', 'reaver_inactive', 'drone_inactive']
     for k, e in rooms.items():
         e.sort(key=lambda t: order.index(t[0]))         # generator first: last slot (see "Problemi noti")
         if len(e) > MAX_ENEMIES:
@@ -214,6 +216,13 @@ def build(level, names):
             k = 2 if exp else 1
             if px - 24 < obj[2] * 8 + 8 and px - 24 + 24 * k > obj[2] * 8 and py - 50 < (obj[1] + obj[3]) * 8 and py - 50 + 21 * k > obj[1] * 8:
                 print(f'  room {ey * w + ex + 1}: {spr} over {obj[0]}')
+    for x, y, n in inst:            # the boss: nearest free place, 6 columns x 8 rows
+        if n != 'tetron': continue
+        ex, ey = x // 320, y // 320
+        want = (ypix(y) - ey * 200 - 31, x % 320 - 24)
+        _, r, c = min((abs(r * 8 - want[0]) + abs(c * 8 - want[1]), r, c) for r in range(1, RH - 9) for c in range(1, RW - 7)
+                      if not any(out[ey * RH + r + i][ex * RW + c + j] for i in range(8) for j in range(6)))
+        objects.append((ey * w + ex + 1, 'obj_tetron', r, c, 1))
     # check: every wide place of the original must be reachable
     lost = {}
     for r in range(h * B - 1):
@@ -254,16 +263,16 @@ def write_asm(level, w, h, room, hx, hy, rooms, objects):
     !bin "../resources/levels/{n}.compressed.bin", , 2       ; rooms
 
 {n}_enemies
-    ;       SPRITE             X       Y       MSB      STRETCHED
+    ;       SPRITE                X       Y       MSB      STRETCHED
 '''
     for k in sorted(rooms):
         s += f'    !byte ${k:02X},      ${len(rooms[k]):02X}                ; room {k}\n'
         for spr, x, y, e in rooms[k]:
-            s += f'        !byte   {spr + ",":<18} ${x & 255:02X},    ${y:02X},    ${x >> 8:02X},     ${e:02X}\n'
+            s += f'        !byte   {spr + ",":<21} ${x & 255:02X},    ${y:02X},    ${x >> 8:02X},     ${e:02X}\n'
     s += '    !byte $FF               ; end of table\n'
-    s += f'\n{n}_objects\n    ;       ROOM   CHAR       ROW  COLUMN  HEIGHT\n'
+    s += f'\n{n}_objects\n    ;       ROOM   CHAR        ROW  COLUMN  HEIGHT\n'
     for k, char, r, c, size in objects:
-        s += f'    !byte   {str(k) + ",":<6} {char + ",":<10} {str(r) + ",":<4} {str(c) + ",":<7} {size}\n'
+        s += f'    !byte   {str(k) + ",":<6} {char + ",":<11} {str(r) + ",":<4} {str(c) + ",":<7} {size}\n'
     s += '    !byte $FF               ; end of table\n'
     open(dst, 'w').write(s)
 

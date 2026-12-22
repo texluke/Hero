@@ -154,11 +154,11 @@ hero_bump_end
 
 ; first / second energy sprite for 0..6 bars (off when they have none)
 hud_energy_ptr_1
-    !byte $80 + sprite_energy_1, $80 + sprite_energy_1, $80 + sprite_energy_2
-    !byte $80 + sprite_energy_3, $80 + sprite_energy_3, $80 + sprite_energy_3, $80 + sprite_energy_3
+    !byte ptr_energy_1, ptr_energy_1, ptr_energy_2
+    !byte ptr_energy_3, ptr_energy_3, ptr_energy_3, ptr_energy_3
 hud_energy_ptr_2
-    !byte $80 + sprite_energy_1, $80 + sprite_energy_1, $80 + sprite_energy_1, $80 + sprite_energy_1
-    !byte $80 + sprite_energy_1, $80 + sprite_energy_2, $80 + sprite_energy_3
+    !byte ptr_energy_1, ptr_energy_1, ptr_energy_1, ptr_energy_1
+    !byte ptr_energy_1, ptr_energy_2, ptr_energy_3
 hud_energy_on
     !byte 0, 1 << HUD_FIRST, 1 << HUD_FIRST, 1 << HUD_FIRST
     !byte 3 << HUD_FIRST, 3 << HUD_FIRST, 3 << HUD_FIRST

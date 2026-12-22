@@ -24,34 +24,34 @@
     !bin "../resources/levels/level_1.compressed.bin", , 2       ; rooms
 
 level_1_enemies
-    ;       SPRITE             X       Y       MSB      STRETCHED
+    ;       SPRITE                X       Y       MSB      STRETCHED
     !byte $01,      $01                ; room 1
-        !byte   generator,         $3F,    $62,    $00,     $01
+        !byte   generator,            $3F,    $62,    $00,     $01
     !byte $02,      $02                ; room 2
-        !byte   hunter_inactive,   $AC,    $AB,    $00,     $00
-        !byte   reaver_inactive,   $64,    $90,    $00,     $00
+        !byte   hunter_inactive,      $92,    $64,    $00,     $00
+        !byte   reaver_inactive,      $5C,    $84,    $00,     $00
     !byte $03,      $03                ; room 3
-        !byte   summoner,          $EF,    $6F,    $00,     $01
-        !byte   reaver_inactive,   $E2,    $8E,    $00,     $00
-        !byte   drone_inactive,    $F4,    $5C,    $00,     $00
+        !byte   summoner,             $EF,    $6E,    $00,     $01
+        !byte   reaver_inactive,      $DC,    $8E,    $00,     $00
+        !byte   drone_inactive,       $EC,    $58,    $00,     $00
     !byte $04,      $02                ; room 4
-        !byte   reaver_inactive,   $34,    $B4,    $00,     $00
-        !byte   drone_inactive,    $14,    $44,    $01,     $00
+        !byte   reaver_inactive,      $2C,    $B0,    $00,     $00
+        !byte   drone_inactive,       $0C,    $40,    $01,     $00
     !byte $05,      $02                ; room 5
-        !byte   crusher_inactive,  $24,    $6C,    $01,     $00
-        !byte   drone_inactive,    $C4,    $9E,    $00,     $00
+        !byte   crusher_inactive,     $1C,    $68,    $01,     $00
+        !byte   drone_inactive,       $BC,    $9E,    $00,     $00
     !byte $07,      $03                ; room 7
-        !byte   drone_inactive,    $34,    $54,    $00,     $00
-        !byte   drone_inactive,    $74,    $DC,    $00,     $00
-        !byte   drone_inactive,    $94,    $BE,    $00,     $00
+        !byte   drone_inactive,       $2C,    $50,    $00,     $00
+        !byte   drone_inactive,       $6C,    $D8,    $00,     $00
+        !byte   drone_inactive,       $8C,    $BE,    $00,     $00
     !byte $09,      $03                ; room 9
-        !byte   reaver_inactive,   $32,    $BE,    $01,     $00
-        !byte   drone_inactive,    $34,    $54,    $01,     $00
-        !byte   drone_inactive,    $C4,    $C6,    $00,     $00
+        !byte   reaver_inactive,      $2C,    $BE,    $01,     $00
+        !byte   drone_inactive,       $2C,    $50,    $01,     $00
+        !byte   drone_inactive,       $BC,    $C6,    $00,     $00
     !byte $FF               ; end of table
 
 level_1_objects
-    ;       ROOM   CHAR       ROW  COLUMN  HEIGHT
-    !byte   5,     barrier,   12,  15,     4
-    !byte   6,     powerup,   11,  19,     1
+    ;       ROOM   CHAR        ROW  COLUMN  HEIGHT
+    !byte   5,     barrier,    12,  15,     4
+    !byte   6,     powerup,    11,  19,     1
     !byte $FF               ; end of table

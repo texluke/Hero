@@ -13,9 +13,10 @@ hunter_left = $10
 hunter_right = $11
 generator = $12
 summoner = $13
-sprite_energy_1 = $14        ; HUD (src/hud_sprites.asm)
-sprite_energy_2 = $15
-sprite_energy_3 = $16
+annihilator_inactive = $14
+annihilator_blink = $15
+annihilator_left = $16
+annihilator_right = $17
 sprite_life = $05            ; helmet
 sprite_exposion_frame_1 = $18
 sprite_exposion_frame_2 = $19
@@ -76,6 +77,7 @@ wall = $40
 ; level customization
 powerup = $53
 barrier = $54
+obj_tetron = $FF             ; objects table: not a char, the boss (tetron.asm)
 
 ; generator sparks (lightning bolt, normal and mirrored)
 char_spark_1 = $97

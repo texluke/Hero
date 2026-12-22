@@ -23,6 +23,7 @@ L'utente scrive in italiano: rispondere in italiano.
 | `src/hero.asm` | movimento eroe, collisione eroe/nemico (in lavorazione) |
 | `src/common.asm` | utility: riga/colonna di uno sprite, `get_char`/`put_char`, joystick |
 | `src/mux.asm` | multiplexer: 7 nemici (sprite virtuali `vs_xxx`) sugli sprite hardware 2–7 |
+| `src/tetron.asm` | Tetron, il boss finale: 2×3 sprite, pose, movimento |
 | `src/hud.asm` | energia e vite nel bordo basso (sprite 3–7 riusati), urti, morte, nuova partita |
 | `src/hud_sprites.asm` | sprite dell'energia, messi negli slot liberi `$14`–`$16` |
 | `src/const.asm` | costanti: sprite, caratteri, `DIR_xxx`, `ATTR_xxx` |
@@ -33,7 +34,7 @@ L'utente scrive in italiano: rispondere in italiano.
 | `docs/claude/` | note di lavoro di Claude; **per riprendere: `stato-lavori.md`** |
 | `tools/perf/` | misura del tempo per frame in linee raster (VICE) |
 
-Memoria: musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
+Memoria: Tetron `$0840`–`$0E3F` (24 sprite), musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
 livelli compressi `$3000`–`$85FF` (`LEVELS`), codice `$8600`–`$BFFF` (`CODE`) (la ROM del BASIC è spenta
 all'avvio, `$01=$36`: il gioco usa solo il KERNAL), mappa F1 a `$C000` (copia dello schermo),
 `$C400` (tabelle conteggio muri, generate all'avvio), `$C600` (variabili, `visited`).
@@ -65,9 +66,9 @@ letti da `hero.gmd` con `tools/levels/make_from_original.py` (scrive `level_N.ct
 `src/levels/level_N.asm`; `--preview DIR` fa il confronto in PNG). Un blocco originale = 2 caratteri
 in larghezza; 5 righe su 20 vengono ripetute e i passaggi più bassi di 3 righe scavati, perché
 l'eroe del C64 è più alto. **Con `--force` sovrascrive i ritocchi fatti in CharPad.** Mancano perché
-il motore non li ha: annihilator e tetron (boss), porte, uscite del livello (bordo
+il motore non li ha: laser e colpi del Tetron, porte, uscite del livello (bordo
 esterno chiuso), checkpoint, parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
-Memoria: livelli fino a `$83BD`; se non bastano si sposta `CODE`. Per provare un livello si cambia
+Memoria: livelli fino a circa `$8405`; se non bastano si sposta `CODE`. Per provare un livello si cambia
 `current_level` in `variables.asm`.
 
 Livello 1: partenza dell'eroe e posizione del generator sono scelte a mano (`HERO`, `GENERATOR` nello
@@ -104,6 +105,11 @@ Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintill
   controllano solo quando il bordo del riquadro entra in una nuova cella; solidità da
   `char_attr`. Misurato: `.f_move_enemies` ≤ ~47 linee raster con 3 nemici (prima 103–110).
   Strumenti in `tools/perf/`.
+- **Annihilator** (mini-boss, livelli 3–5): uno sprite ingrandito (`resources/annihilator.bin`,
+  slot `$14`–`$17`; le barre dell'HUD sono a `$0E40`), 64 colpi; metà delle volte va in direzione casuale
+  (`kind_wander`). Mancano i suoi colpi e l'apertura delle porte quando muore.
+- La posizione dei nemici in `hero.gmd` è il **centro** dello sprite.
+- Il summoner non può ancora essere colpito (`.f_check_summoner_bullet_collision` è vuota).
 - Da fare: colpo mirato dell'hunter, spawner (spara e genera nemici), generator che spara,
   difficoltà Easy.
 
@@ -130,6 +136,15 @@ Sprite 0 = eroe, 1 = bolla (resta lì, scelta di Tex), 2–7 = nemici. Massimo 7
   dal gioco deve farlo tra SEI e CLI.
 - Misurato con 7 nemici: logica finita entro la linea 198 circa; sfora solo al caricamento della
   stanza o con molti proiettili insieme (in quel caso il frame di logica dura il doppio).
+
+## Tetron (`src/tetron.asm`)
+
+48×63 pixel, 2×3 sprite in alta risoluzione, 4 pose. `tools/sprites/make_bosses.py` li ricava da
+`spr_tetron.bmp` (raddoppio lisciato, poi altezza da 80 a 63: "schiacciato", scelta di Tex) e scrive
+`resources/tetron.bin`. Sprite hardware 2–3 = fila 1 e poi fila 3 (`.f_tetron_irq`), 4–5 = fila 2; 6–7
+liberi per i laser. Nella sua stanza `.f_tetron_build` sostituisce la lista dei nemici. Si mette
+con la tabella oggetti (`obj_tetron`). Tempi e velocità dell'originale (`tet_event_do`). Mancano laser,
+colpi subiti (128 HP), contatto, morte.
 
 ## Energia e vite (`src/hud.asm`)
 

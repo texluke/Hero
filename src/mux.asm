@@ -22,6 +22,7 @@ MUX_MARGIN = 5              ; lines needed to reprogram a sprite
 .f_mux_show
     LDA #$00
     STA mux_on
+    STA mt_on
     LDA game_state
     CMP #STATE_PLAYING
     BEQ +
@@ -46,6 +47,13 @@ MUX_MARGIN = 5              ; lines needed to reprogram a sprite
     AND #%00000011
     ORA dl_on
     STA $D015
+    ; the same for the third row of Tetron
+    LDX #$03
+-
+    LDA dt_on, x
+    STA mt_on, x
+    DEX
+    BPL -
     ; private copy of the 7th enemy: .f_mux_build may run before it is used
     LDX #DL_LAST_SIZE - 1
 -
@@ -55,8 +63,16 @@ MUX_MARGIN = 5              ; lines needed to reprogram a sprite
     BPL -
     ; fall through
 
-; Next raster interrupt: the 7th enemy, or the lower border
+; Next raster interrupt: Tetron, the 7th enemy, or the lower border
 .f_mux_next_irq
+    LDA mt_on
+    BEQ +
+    LDA mt_line
+    STA $D012
+    LDA #<.f_tetron_irq
+    LDX #>.f_tetron_irq
+    JMP ++
++
     LDA mux_on
     BEQ .f_mux_border_irq
     LDA mux_line
@@ -70,6 +86,7 @@ MUX_MARGIN = 5              ; lines needed to reprogram a sprite
     LDA #<.f_boder_irq
     LDX #>.f_boder_irq
 +
+++
     STA $0314
     STX $0315
     RTS
@@ -104,6 +121,11 @@ MUX_MARGIN = 5              ; lines needed to reprogram a sprite
 .f_mux_build
     LDA #$00
     STA dl_last_on
+    STA dt_on
+    LDX tet_on
+    BEQ +
+    JMP .f_tetron_build
++
     STA dl_on
     STA dl_msb
     STA dl_exp

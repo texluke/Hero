@@ -10,6 +10,9 @@ Branch: `hud-multiplexer-original-levels`.
 - Tasti di debug: F3 livello indietro, F5 avanti, F7 ricarica (`LEVEL_KEYS` in `main.asm`).
 - Spari corretti ai bordi dello schermo e azzerati al cambio stanza.
 
+- Tetron disegnato e in movimento nella stanza 4 del livello 6 (`src/tetron.asm`); mancano laser, colpi e morte.
+- Annihilator nei livelli 3–5 (si muove, si distrugge); mancano i suoi colpi e le porte che apre.
+
 ## Prossimo passo proposto: porte e uscite, poi checkpoint
 Le uscite sono murate dal convertitore (bordo esterno chiuso in `convert`). Stanze nei dati originali:
 
@@ -21,7 +24,7 @@ Le uscite sono murate dal convertitore (bordo esterno chiuso in `convert`). Stan
 | 4 | 3 | 21, 34 | 15, 18, 33 | 8, 13, 22, 24, 26, 28 |
 | 5 | 8 | 4, 38, 59, 60 | 4, 27, 39, 51 | 13, 23, 25, 31 |
 
-Il livello 6 ha solo il Tetron (stanza 4). Le parti mobili sono gli oggetti `mov_NN`.
+Le parti mobili sono gli oggetti `mov_NN`.
 Il numero di stanza di `goal` può essere quello accanto al bordo: verificare le coordinate.
 Come si aprono le porte va letto in `resources/original/source/hero_gmd_extracted.txt`.
 

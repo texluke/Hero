@@ -1,4 +1,7 @@
-; HUD sprites, free slots $14..$16 of sprites.bin: energy (1, 2, 3 bars)
+; HUD sprites: energy (1, 2, 3 bars)
+ptr_energy_1 = HUD_SPRITES_AT / 64
+ptr_energy_2 = ptr_energy_1 + 1
+ptr_energy_3 = ptr_energy_1 + 2
 !for n, 1, 3 {
     !fill 6, 0
     !for r, 2, 18 {

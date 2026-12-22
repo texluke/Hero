@@ -5,10 +5,18 @@
 *= $1000
 !bin "../resources/Chubby_Chubby_SID_Chip.sid",,126
 
+TETRON_SPRITES = $0840          ; 4 poses x 6 sprites, up to $0E3F
+*= TETRON_SPRITES
+!bin "../resources/tetron.bin"
+HUD_SPRITES_AT = $0E40          ; 3 sprites, up to $0EFF
+!if * > HUD_SPRITES_AT { !error "tetron.bin is too long" }
+*= HUD_SPRITES_AT
+!source "src/hud_sprites.asm"
+
 *= $2000
 !bin "../resources/sprites.bin", $14 * 64
-!source "src/hud_sprites.asm"
-!bin "../resources/sprites.bin", , $17 * 64
+!bin "../resources/annihilator.bin", 4 * 64
+!bin "../resources/sprites.bin", , $18 * 64
 
 *= $2800
 !bin "../resources/hero_charset.bin"
@@ -254,6 +262,7 @@ no_refres_needed
     JSR .f_check_hero_bullets_collision    
     JSR .f_check_hero_enemy_collision
     JSR .f_move_enemies    
+    JSR .f_tetron_move
             
     ; JSR .f_check_bullets_collision
 
@@ -500,6 +509,8 @@ level_table_hi
 ; CHAR is also the kind of object: powerup is skipped when the hero has it,
 ; barrier when the generator of the level is destroyed.
 .f_place_objects
+    LDA #$00
+    STA tet_on
     LDA level_objects
     STA $FB
     LDA level_objects+1
@@ -534,6 +545,11 @@ place_object
     DEY
     LDA ($FB), y
     TAY                     ; column
+    LDA object_char
+    CMP #obj_tetron
+    BNE +
+    JMP .f_tetron_init      ; alone in his room: no other objects
++
 -
     LDA object_char
     JSR .f_put_char         ; keeps X and Y
@@ -901,6 +917,7 @@ f_check_backgroud_collision_end
 !source "src/title.asm"
 !source "src/map.asm"
 !source "src/mux.asm"
+!source "src/tetron.asm"
 !source "src/hud.asm"
 !source "src/level_keys.asm"
 

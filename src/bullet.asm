@@ -225,9 +225,6 @@ hero_bullets_end
 
 .f_check_enemy_bullet_collision
 
-    LDA enemy_index
-    JSR .f_get_enemy_sprite_row_column
-
     ; handle special enemy collision (bounding box)
     LDA enemy_sprite
     CMP #generator
@@ -239,6 +236,18 @@ hero_bullets_end
     BEQ ++
     RTS
 +
+    LDX enemy_index
+    LDA enemy_kind, x
+    CMP #KIND_ANNIHILATOR
+    BNE +
+    JSR .f_get_enemy_sprite_row_column
+    JSR .f_check_big_enemy_bullet_collision
+    CMP #$01
+    BEQ ++
+    RTS
++
+    JSR .f_get_enemy_sprite_row_column
+    LDA enemy_sprite
     CMP #summoner
     BNE +
     JSR .f_check_summoner_bullet_collision
@@ -367,6 +376,31 @@ enemy_initial_x
     !byte $00
 enemy_initial_y
     !byte $01
+
+; Annihilator: 32 x 32 pixels in the middle of an expanded sprite = 5 rows from X,
+; 5 columns from Y + 1
+.f_check_big_enemy_bullet_collision
+    STX big_row
+    STY big_column
+    LDA bullet_x
+    SEC
+    SBC big_row
+    CMP #$05
+    BCS +
+    LDA bullet_y
+    CLC                     ; - 1
+    SBC big_column
+    CMP #$05
+    BCS +
+    LDA #$01 ; hit
+    RTS
++
+    LDA #$00
+    RTS
+big_row
+    !byte $00
+big_column
+    !byte $00
 
 .f_check_generator_bullet_collision
 
