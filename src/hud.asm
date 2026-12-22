@@ -102,6 +102,7 @@ hud_show_end
     LDA #$00
     STA hero_powerup
     STA generator_destroyed
+    STA doors_open
     JSR .f_load_level       ; also forgets the visited rooms
     ; fall through
 

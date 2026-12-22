@@ -27,6 +27,14 @@ refresh_room  ; set to $01 if screen need to be refreshed
 generator_destroyed
     !byte $00
 
+doors_open                  ; $01 = the boss of the level is dead
+    !byte $00
+
+boss_slot                   ; enemy slot of the boss in this room, $FF = none
+    !byte $FF
+boss_flash                  ; frames of flashing left after a hit
+    !byte $00
+
 ; joystick variables
 dx 
     !byte $0046
@@ -99,6 +107,8 @@ current_level               ; start level (1..LEVEL_COUNT)
 level_w
     !byte $00
 level_h
+    !byte $00
+level_last                  ; number of rooms
     !byte $00
 level_enemies
     !word $0000
@@ -248,7 +258,7 @@ rnd_seed
     !byte $5A
 aim_token                   ; set when an enemy already aimed in this frame
     !byte $00
-spark_char
+spark_on
     !byte $00
 spark_r0
     !byte $00
@@ -321,6 +331,12 @@ char_attr
         !byte ATTR_SOLID_ENEMY | ATTR_SOLID_HERO | ATTR_SOLID_SHOT
     } else if c = barrier {
         !byte ATTR_SOLID_ENEMY | ATTR_SOLID_HERO | ATTR_SOLID_SHOT
+    } else if c = door {
+        !byte ATTR_SOLID_ENEMY | ATTR_SOLID_HERO | ATTR_SOLID_SHOT
+    } else if c = powerup {
+        !byte ATTR_SOLID_SHOT       ; or the shots would erase it
+    } else if c = heart {
+        !byte ATTR_SOLID_SHOT
     } else {
         !byte $00
     }

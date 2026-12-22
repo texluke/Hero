@@ -47,7 +47,7 @@ level_2_enemies
         !byte   drone_inactive,       $9C,    $B8,    $00,     $00
         !byte   drone_inactive,       $6C,    $50,    $00,     $00
     !byte $0D,      $01                ; room 13
-        !byte   hunter_inactive,      $2C,    $72,    $00,     $00
+        !byte   hunter_inactive,      $2C,    $72,    $00,     $80   ; boss
     !byte $0E,      $01                ; room 14
         !byte   hunter_inactive,      $F4,    $B2,    $00,     $00
     !byte $0F,      $02                ; room 15
@@ -57,6 +57,7 @@ level_2_enemies
 
 level_2_objects
     ;       ROOM   CHAR        ROW  COLUMN  HEIGHT
+    !byte   4,     door,       13,  7,      3
     !byte   7,     barrier,    16,  31,     5
     !byte   12,    heart,      12,  19,     1
     !byte   13,    heart,      23,  18,     1

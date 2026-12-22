@@ -36,6 +36,8 @@ BLOCKS = {'block': (1, 1), 'blockbig': (4, 4), 'blockhuge': (6, 6), 'blockmed': 
           'blocktall': (1, 4), 'blocktall2': (3, 6), 'blocktall3': (1, 10),
           'blockwide': (4, 1), 'blockwide2': (6, 3), 'blockwide3': (10, 1)}   # (obj_black is only drawn, not solid)
 # original object: center of the sprite from its position, C64 sprite, expanded, solid part of the C64 sprite (x0, y0, x1, y1)
+BOSS = {1: ('spawner_s', 3), 2: ('hunter_s', 13), 3: ('annihilator_s', 3),    # its death opens the doors: (object, room),
+        4: ('annihilator_s', 22), 5: ('annihilator_s', 13)}                    # boss=1 in the original
 ENEMIES = {'generator_s': (0, 0, 'generator', 1, (4, 2, 43, 39)),
            'spawner_s': (0, 4, 'summoner', 1, (10, 18, 40, 41)),
            'hunter_s': (0, 0, 'hunter_inactive', 0, (2, 0, 21, 20)),
@@ -113,7 +115,7 @@ def convert(g, w, h):
                 else: a -= 1
                 r = b if down or not up else a
                 if out[r][c]: out[r][c] = 0; dug += 1
-    # outer walls closed (the level exits are not in the engine yet)
+    # outer walls closed (the exits are opened later, in build)
     for r in range(H): out[r][0] = out[r][CW - 1] = 1
     for c in range(CW): out[0][c] = out[H - 1][c] = 1
     # doors: the hero enters 2 columns / 3 rows into the next room, they must be free
@@ -148,6 +150,12 @@ def build(level, names):
             for c in range(x // 16, x // 16 + bw):
                 if 0 <= r < h * B and 0 <= c < w * B: g[r][c] = 1
     out, rowmap, dug = convert(g, w, h)
+    # exits: openings in the outer wall
+    for x, y, n in inst:
+        if n != 'goal': continue
+        for r in range(h * RH):
+            for c in range(w * RW):
+                if rowmap[r] == y // 16 and c // 2 == x // 16 and (r in (0, h * RH - 1) or c in (0, w * RW - 1)): out[r][c] = 0
     first = {}
     for r, v in enumerate(rowmap): first.setdefault(v, r)
     ypix = lambda y: first[min(max(int(y // 16), 0), h * B - 1)] * 8 + y % 16 / 2    # original y -> C64 y
@@ -190,31 +198,31 @@ def build(level, names):
             _, dx, dy = min(found); pos = (px + dx, py + dy)
         sx_, sy_ = pos[0] + 24, pos[1] + 50
         if n == 'generator_s': sx_, sy_ = GENERATOR.get(level, (sx_, sy_))
-        rooms.setdefault(ey * w + ex + 1, []).append((spr, sx_, sy_, exp))
+        rooms.setdefault(ey * w + ex + 1, []).append((spr, sx_, sy_, exp, BOSS.get(level) == (n, ey * w + ex + 1)))
     order = ['generator', 'summoner', 'annihilator_inactive', 'hunter_inactive', 'crusher_inactive', 'reaver_inactive', 'drone_inactive']
     for k, e in rooms.items():
-        e.sort(key=lambda t: order.index(t[0]))         # generator first: last slot (see "Problemi noti")
+        e.sort(key=lambda t: (not t[4], order.index(t[0])))         # generator first: last slot (see "Problemi noti")
         if len(e) > MAX_ENEMIES:
             print(f'  room {k}: {len(e)} enemies, {MAX_ENEMIES} kept'); del e[MAX_ENEMIES:]
     # objects put on the screen by the engine: (room, char, row, column, height)
     objects = []
     for x, y, n in inst:
-        if n not in ('barrier_s', 'supergun') or not (0 <= x < w * 320 and 0 <= y < h * 320): continue
+        if n not in ('barrier_s', 'door_s', 'supergun') or not (0 <= x < w * 320 and 0 <= y < h * 320): continue
         ex, ey = x // 320, y // 320
         free = lambda r, c: 0 <= r < RH and not out[ey * RH + r][ex * RW + c]
-        if n == 'barrier_s':        # from wall to wall
+        if n != 'supergun':         # from wall to wall
             c, r = x % 320 // 8 + 1, first[y // 16] - ey * RH
-            if not free(r, c): sys.exit(f'room {ey * w + ex + 1}: barrier inside a wall')
+            if not free(r, c): sys.exit(f'room {ey * w + ex + 1}: {n} inside a wall')
             a = b = r
             while free(a - 1, c): a -= 1
             while free(b + 1, c): b += 1
-            obj = ('barrier', a, c, b - a + 1)
+            obj = (n[:-2], a, c, b - a + 1)
         else:
             c, r = (x % 320 + 8) // 8 - (x % 16 != 0), first[(y + 8) // 16] - ey * RH
             obj = ('powerup', r, c, 1)
             if (ey * RH + r, ex * RW + c) not in touched: print(f'  room {ey * w + ex + 1}: supergun not reachable')
         objects.append((ey * w + ex + 1,) + obj)
-        for spr, px, py, exp in rooms.get(ey * w + ex + 1, []):
+        for spr, px, py, exp, _ in rooms.get(ey * w + ex + 1, []):
             k = 2 if exp else 1
             if px - 24 < obj[2] * 8 + 8 and px - 24 + 24 * k > obj[2] * 8 and py - 50 < (obj[1] + obj[3]) * 8 and py - 50 + 21 * k > obj[1] * 8:
                 print(f'  room {ey * w + ex + 1}: {spr} over {obj[0]}')
@@ -228,7 +236,7 @@ def build(level, names):
     for k in HEARTS.get(level, ()):
         ey, ex = (k - 1) // w * RH, (k - 1) % w * RW
         taken = {(r + i, c) for kk, _, r, c, size in objects if kk == k for i in range(size)}
-        for spr, px, py, exp in rooms.get(k, []):   # not beside an enemy that does not move
+        for spr, px, py, exp, _ in rooms.get(k, []):   # not beside an enemy that does not move
             if spr in ('summoner', 'generator'):
                 taken |= {(r, c) for r in range((py - 50) // 8 - 3, (py - 50) // 8 + 9) for c in range((px - 24) // 8 - 4, (px - 24) // 8 + 10)}
         _, r, c = min((abs(c - 19.5) + (RH - r) * .5, r, c) for r in range(3, RH - 1) for c in range(4, RW - 4)
@@ -279,8 +287,8 @@ def write_asm(level, w, h, room, hx, hy, rooms, objects):
 '''
     for k in sorted(rooms):
         s += f'    !byte ${k:02X},      ${len(rooms[k]):02X}                ; room {k}\n'
-        for spr, x, y, e in rooms[k]:
-            s += f'        !byte   {spr + ",":<21} ${x & 255:02X},    ${y:02X},    ${x >> 8:02X},     ${e:02X}\n'
+        for spr, x, y, e, boss in rooms[k]:
+            s += f'        !byte   {spr + ",":<21} ${x & 255:02X},    ${y:02X},    ${x >> 8:02X},     ${e | boss << 7:02X}{"   ; boss" if boss else ""}\n'
     s += '    !byte $FF               ; end of table\n'
     s += f'\n{n}_objects\n    ;       ROOM   CHAR        ROW  COLUMN  HEIGHT\n'
     for k, char, r, c, size in objects:

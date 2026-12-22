@@ -142,15 +142,22 @@ move_hero_contine
     ; DOWN    
     LDA hero_new_y
     CMP #$E6
-    BNE +
+    BNE +++++
     LDA hero_moved
     AND #$04
     CMP #$00
-    BNE room_down
+    BEQ +++++
+    JMP room_down
++++++
     JMP +
 
 ; ROOM SWITCHING
 room_left
+    LDA current_room        ; first column of rooms: out of the level
+    SEC
+    SBC #$01
+    JSR .f_is_right_side
+    BEQ room_exit
     LDA #$42
     STA hero_new_x
     LDA hero_new_x_msb
@@ -160,7 +167,12 @@ room_left
     DEC current_room
     INC refresh_room
     JMP +
+room_exit
+    JMP .f_next_level
 room_right
+    LDA current_room
+    JSR .f_is_right_side
+    BEQ room_exit
     LDA #$12
     STA hero_new_x
     LDA hero_new_x_msb
@@ -171,6 +183,9 @@ room_right
     INC refresh_room
     JMP +
 room_up
+    LDA level_w             ; first row of rooms: out of the level
+    CMP current_room
+    BCS room_exit
     LDA #$E4
     STA hero_new_y
     LDA current_room        ; one row of rooms up
@@ -180,6 +195,13 @@ room_up
     INC refresh_room
     JMP +
 room_down
+    LDA current_room
+    CLC
+    ADC level_w
+    CMP level_last
+    BEQ +++
+    BCS room_exit
++++
     LDA #$34
     STA hero_new_y
     LDA current_room        ; one row of rooms down
@@ -229,6 +251,35 @@ room_down
 hero_no_move
     RTS
 
+; A = room (0..) -> Z set = multiple of the width: last room of its row (or 0)
+.f_is_right_side
+    CMP #$00
+    BEQ +
+    SEC
+-
+    SBC level_w
+    BEQ +
+    BCS -
++
+    RTS
+
+; The hero went out through an opening in the outer wall: next level, with full
+; energy and lives (as in the original)
+.f_next_level
+    LDX current_level
+    INX
+    CPX #LEVEL_COUNT + 1
+    BNE +
+    LDX #$01
++
+    STX current_level
+; also from the debug keys
+.f_start_level
+    JSR .f_hero_new_game
+    LDA #$01
+    STA level_text_pending
+    RTS
+
 .f_hero_shooting
     LDA $DC00
     AND #$10
@@ -267,14 +318,9 @@ shoot
     CPY #$28                ; gun outside the screen (either side): no shot
     BCS no_shoot
     JSR .f_get_char
-    CMP #wall
-    BEQ no_shoot
-    CMP #barrier            ; nor over the objects: the shot would erase them
-    BEQ no_shoot
-    CMP #powerup
-    BEQ no_shoot
-    CMP #heart
-    BEQ no_shoot
+    JSR .f_char_attr        ; walls, and objects: the shot would erase them
+    AND #ATTR_SOLID_SHOT
+    BNE no_shoot
     ; choose the right char according to sprite coordinates (how?) and gun type
     ; LDA #$2F
     LDA tmp_A
@@ -481,16 +527,16 @@ touch_no
 ; than the drawing; the tables give the distances at which the hero touches it
 KIND_TETRON_BOX = NUM_ENEMY_KINDS
 ; drone (5, 18, 4, 17), reaver (4, 19, 4, 17), crusher (5, 18, 4, 17), hunter (4, 19, 2, 18)
-; generator (10, 37, 8, 33), summoner (12, 38, 17, 40), annihilator (10, 37, 6, 33), Tetron (8, 39, 6, 60)
+; generator (6, 41, 4, 37), summoner (12, 38, 17, 40), annihilator (10, 37, 6, 33), Tetron (8, 39, 6, 60)
 ; dx = HERO_BOX_X1 - x0, w = x1 - x0 + HERO_BOX_X1 - HERO_BOX_X0 + 1; the same for y
 kind_touch_dx
-    !byte 11, 12, 11, 12,  6,  4,  6,  8
+    !byte 11, 12, 11, 12, 10,  4,  6,  8
 kind_touch_w
-    !byte 22, 24, 22, 24, 36, 35, 36, 40
+    !byte 22, 24, 22, 24, 44, 35, 36, 40
 kind_touch_dy
-    !byte 13, 13, 13, 15,  9,  0, 11, 11
+    !byte 13, 13, 13, 15, 13,  0, 11, 11
 kind_touch_h
-    !byte 29, 29, 29, 32, 41, 39, 43, 70
+    !byte 29, 29, 29, 32, 49, 39, 43, 70
 hero_safe                       ; frames left without damage
     !byte $00
 touch_lo

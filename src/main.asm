@@ -14,9 +14,7 @@ HUD_SPRITES_AT = $0E40          ; 3 sprites, up to $0EFF
 !source "src/hud_sprites.asm"
 
 *= $2000
-!bin "../resources/sprites.bin", $14 * 64
-!bin "../resources/annihilator.bin", 4 * 64
-!bin "../resources/sprites.bin", , $18 * 64
+!bin "../resources/sprites.bin"
 
 *= $2800
 !bin "../resources/hero_charset.bin"
@@ -32,6 +30,8 @@ MAP_Q = $99
 }
 ; char $A9: heart (full energy)
 !byte %01100110, %11111111, %11111111, %11111111, %01111110, %00111100, %00011000, 0
+; char $AA: door
+!fill 8, %01011010
 
 ; Levels: all packed in memory, one after the other (src/levels/level_N.asm,
 ; format described there).
@@ -463,6 +463,14 @@ draw_room_bit
     INY
     LDA ($FB), y
     STA level_h
+    TAX
+    LDA #$00
+    CLC
+-
+    ADC level_w
+    DEX
+    BNE -
+    STA level_last
     INY
     LDA ($FB), y            ; enemies offset -> address
     CLC
@@ -510,11 +518,15 @@ level_table_hi
 ; Put the objects of the current room on the screen, over the walls just drawn:
 ; entries of 5 bytes (ROOM CHAR ROW COLUMN HEIGHT), $FF at the end.
 ; CHAR is also the kind of object: powerup is skipped when the hero has it,
-; barrier when the generator of the level is destroyed, heart when it was taken in
+; barrier when the generator of the level is destroyed, door when the boss of the
+; level is dead, heart when it was taken in
 ; that room (one heart per room).
 .f_place_objects
     LDA #$00
     STA tet_on
+    LDA #$00
+.f_place_objects_only
+    STA object_only
     LDA level_objects
     STA $FB
     LDA level_objects+1
@@ -529,11 +541,22 @@ place_object
     INY
     LDA ($FB), y
     STA object_char
+    LDX object_only
+    BEQ +
+    CMP object_only         ; .f_erase_objects
+    BNE place_object_next
+    LDA #empty
+    STA object_char
+    BNE ++                  ; always
++
     LDX hero_powerup
     CMP #powerup
     BEQ +
     LDX generator_destroyed
     CMP #barrier
+    BEQ +
+    LDX doors_open
+    CMP #door
     BEQ +
     CMP #heart
     BNE ++
@@ -573,9 +596,10 @@ place_object_next
     CLC
     ADC #OBJECT_SIZE
     STA $FB
-    BCC place_object
+    BCC +
     INC $FC
-    BNE place_object        ; always
++
+    JMP place_object
 place_objects_end
     RTS
 
@@ -584,6 +608,11 @@ object_char
     !byte $00
 object_height
     !byte $00
+object_only                 ; $00 = put all the objects, or the char to erase
+    !byte $00
+
+; Erase the objects of kind A from the current room (doors / barriers opening now)
+.f_erase_objects = .f_place_objects_only
 
 .f_clear
     LDA #$00
@@ -854,10 +883,10 @@ touch_column
     STA touch_rows
 touch_cell
     JSR .f_get_char
-    CMP #wall
-    BEQ hit
-    CMP #barrier
-    BEQ hit
+    JSR .f_char_attr
+    AND #ATTR_SOLID_HERO
+    BNE hit
+    JSR .f_get_char
     CMP #powerup
     BNE +
     INC hero_powerup

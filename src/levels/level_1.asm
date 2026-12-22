@@ -31,7 +31,7 @@ level_1_enemies
         !byte   hunter_inactive,      $92,    $64,    $00,     $00
         !byte   reaver_inactive,      $5C,    $84,    $00,     $00
     !byte $03,      $03                ; room 3
-        !byte   summoner,             $EF,    $6E,    $00,     $01
+        !byte   summoner,             $EF,    $6E,    $00,     $81   ; boss
         !byte   reaver_inactive,      $DC,    $8E,    $00,     $00
         !byte   drone_inactive,       $EC,    $58,    $00,     $00
     !byte $04,      $02                ; room 4
@@ -53,6 +53,7 @@ level_1_enemies
 level_1_objects
     ;       ROOM   CHAR        ROW  COLUMN  HEIGHT
     !byte   2,     heart,      8,   21,     1
+    !byte   3,     door,       10,  33,     3
     !byte   4,     heart,      11,  19,     1
     !byte   5,     barrier,    12,  15,     4
     !byte   6,     powerup,    11,  19,     1

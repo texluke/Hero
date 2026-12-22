@@ -41,10 +41,7 @@ KEY_F5 = %01000000
     LDX #LEVEL_COUNT
 ++
     STX current_level
-    JSR .f_hero_new_game    ; full energy and lives, room drawn in this frame
-    LDA #$01
-    STA level_text_pending
-    RTS
+    JMP .f_start_level      ; full energy and lives, room drawn in this frame
 level_keys_up
     STA level_key_down      ; ($00)
 level_keys_end

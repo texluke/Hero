@@ -13,6 +13,7 @@ hunter_left = $10
 hunter_right = $11
 generator = $12
 summoner = $13
+generator_2 = $1C            ; second picture, only as sprite pointer
 annihilator_inactive = $14
 annihilator_blink = $15
 annihilator_left = $16
@@ -77,6 +78,7 @@ wall = $40
 ; level customization
 powerup = $53
 barrier = $54
+door = $AA                   ; opened by the boss of the level
 heart = $A9                  ; after the map chars (main.asm)
 obj_tetron = $FF             ; objects table: not a char, the boss (tetron.asm)
 

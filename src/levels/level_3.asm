@@ -18,7 +18,7 @@ level_3_enemies
         !byte   summoner,             $6F,    $C6,    $00,     $01
         !byte   drone_inactive,       $7C,    $40,    $00,     $00
     !byte $03,      $01                ; room 3
-        !byte   annihilator_inactive, $30,    $8E,    $00,     $01
+        !byte   annihilator_inactive, $30,    $8E,    $00,     $81   ; boss
     !byte $05,      $01                ; room 5
         !byte   hunter_inactive,      $F4,    $AA,    $00,     $00
     !byte $06,      $02                ; room 6
@@ -90,6 +90,7 @@ level_3_enemies
 
 level_3_objects
     ;       ROOM   CHAR        ROW  COLUMN  HEIGHT
+    !byte   3,     door,       12,  1,      3
     !byte   4,     heart,      20,  18,     1
     !byte   6,     powerup,    7,   23,     1
     !byte   8,     barrier,    10,  33,     4

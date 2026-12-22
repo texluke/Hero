@@ -144,3 +144,13 @@ inc_value_y !byte $00
     ADC inc_value_y
     TAY    
     RTS
+
+; A = char -> A = its ATTR_xxx flags. Keeps X and Y
+.f_char_attr
+    STX attr_save_x
+    TAX
+    LDA char_attr, x
+    LDX attr_save_x
+    RTS
+attr_save_x
+    !byte $00

@@ -36,6 +36,10 @@ reset_enemy_array
     TAX
     JMP reset_enemy_array
 reset_enemy_array_completed
+    LDA #$FF
+    STA boss_slot
+    LDA #$00
+    STA boss_flash
     ; use zero page accordingly to the currenet level
     LDA level_enemies       ; enemies table of the current level
     STA $FB
@@ -94,6 +98,22 @@ enemies_positioning_completed
 
 ; X = enemy slot, ($FB),Y+1 = enemy data in the level table
 .f_init_enemy
+    ; boss of the level (bit 7 of STRETCHED): not here any more if it is dead
+    STY init_enemy_y
+    INY
+    INY
+    INY
+    INY
+    INY
+    LDA ($FB), y
+    BPL ++
+    LDA doors_open
+    BEQ +
+    RTS
++
+    STX boss_slot
+++
+    LDY init_enemy_y
     ; SPRITE #
     INY
     LDA ($FB), y
@@ -148,6 +168,7 @@ enemies_positioning_completed
     ; SPRITE STRETCHED
     INY
     LDA ($FB), y
+    AND #$01
     STA vs_exp, x
     ; Show it
     LDA #$01
@@ -159,6 +180,9 @@ enemies_positioning_completed
     LDY tmp_Y
     JSR .f_store_enemy_data
     RTS
+
+init_enemy_y
+    !byte $00
 
 ; A = sprite as written in the level table -> A = enemy kind
 ; preserves X and Y
@@ -203,6 +227,15 @@ enemies_positioning_completed
 ; ** MAIN LOOP: called once per frame
 ; *****************************************************************************
 .f_move_enemies
+    LDA boss_flash          ; the boss flashes when it is hit
+    BEQ +
+    DEC boss_flash
+    LSR                     ; odd = visible (also the last frame)
+    LDA #$00
+    ROL
+    LDX boss_slot
+    STA vs_on, x
++
     LDX #$00
     STX enemy_index
     STX aim_token
@@ -602,68 +635,31 @@ unclump_3_4
     LDX enemy_index
     INC enemy_timer, x
     LDA enemy_timer, x
-    CMP #GEN_PULSE_FRAMES
-    BCC pulse_spark
+    CMP #GEN_PICTURE_FRAMES
+    BCC pulse_end
     LDA #$00
     STA enemy_timer, x
-    LDY enemy_index
-    LDA vs_exp, x
-    EOR #$01
-    STA vs_exp, x
-    BEQ pulse_small
-    ; expanded: base position, sparks off
-    LDA enemy_x
-    STA new_x
-    LDA enemy_msb
-    STA new_msb
-    LDA enemy_y
-    JSR pulse_write
-    LDA #empty
-    JMP .f_gen_spark_put
-pulse_small
-    ; normal size: centered on the expanded sprite
-    LDA enemy_x
-    CLC
-    ADC #PULSE_DX
-    STA new_x
-    LDA enemy_msb
-    ADC #$00
-    STA new_msb
-    LDA enemy_y
-    CLC
-    ADC #PULSE_DY
-    JSR pulse_write
-    LDX enemy_index
-pulse_spark
-    ; small: sparks around it, switching variant every 4 frames
-    LDA vs_exp, x
+    ; the other picture
+    LDA vs_ptr, x
+    EOR #($80 + generator) XOR ($80 + generator_2)
+    STA vs_ptr, x
+    CMP #$80 + generator
     BNE pulse_end
-    LDA enemy_timer, x
-    AND #$03
-    BNE pulse_end
-    LDA enemy_timer, x
-    LSR
-    LSR
-    AND #SPARK_FRAMES-1
-    CLC
-    ADC #SPARK_FIRST
-    JMP .f_gen_spark_put
-
-; A = new_y, new_x / new_msb set, Y = enemy slot: virtual sprite only
-pulse_write
-    STA new_y
-    STA vs_y, y
-    LDA new_x
-    STA vs_x, y
-    LDA new_msb
-    STA vs_msb, y
+    ; every two pictures the sparks change
+    JMP .f_gen_sparks
 pulse_end
     RTS
 
-; A = char: write it on the spark points around the generator (enemy_x / msb / y),
-; only on empty cells or cells that already hold a spark
-.f_gen_spark_put
-    STA spark_char
+; Lightning around the generator (enemy_x / msb / y), only on empty cells or cells
+; that already hold a spark: at every point a bolt, its mirror or nothing, at random
+.f_gen_sparks
+    LDA #$01
+    BNE +                   ; always
+; The generator is gone: take the sparks away
+.f_gen_sparks_off
+    LDA #$00
++
+    STA spark_on
     JSR .f_enemy_base_row_column
     STX spark_r0
     STY spark_c0
@@ -694,7 +690,17 @@ spark_loop
     CMP #SPARK_FIRST+SPARK_FRAMES
     BCS spark_next
 +
-    LDA spark_char
+    LDX #empty
+    LDA spark_on
+    BEQ +
+    JSR .f_random
+    AND #$03                ; 0, 1 = nothing, 2, 3 = the two bolts
+    CMP #$02
+    BCC +
+    ADC #SPARK_FIRST - 3    ; (carry set)
+    TAX
++
+    TXA
     STA ($FD), y
 spark_next
     LDX spark_i
@@ -1198,26 +1204,26 @@ kind_aim_x
 kind_aim_y
     !byte             0,               0,               0,                0,               0,          0,  10
 
+BOSS_FLASH = 7              ; frames of flashing after a hit (odd: it ends visible)
+
 ; behaviours
 BEH_STATIC = 0
 BEH_HOMING = 1              ; aim / straight line / bounce / re-aim
-BEH_PULSE  = 2              ; still, alternates normal / 2x expanded sprite
+BEH_PULSE  = 2              ; still, two pictures and lightning (generator)
 
-; pulse: frames between two size changes, offset of the normal size sprite
-GEN_PULSE_FRAMES = 16
-PULSE_DX = 12               ; (48 - 24) / 2
-PULSE_DY = 10               ; (42 - 21) / 2
+; frames of each picture of the generator (original: 4 at 40 fps)
+GEN_PICTURE_FRAMES = 5
 
-; sparks around the small generator: chars SPARK_FIRST.. (lightning bolts, main.asm)
+; sparks: chars SPARK_FIRST.. (lightning bolts, main.asm)
 SPARK_FIRST  = char_spark_1
-SPARK_FRAMES = 2            ; variants, power of 2 (1 = still bolts)
-SPARK_POINTS = 5
-; spark points, in chars from the generator base position, close to the small
-; sprite; none in front (right side): that is where it will shoot from
+SPARK_FRAMES = 2            ; variants
+; points, in chars from the cell of the top left corner of the expanded sprite: all
+; around the sphere, but the middle of the two sides is free: it shoots from there
 spark_dr
-    !byte 0, 0, 2, 4, 4
+    !byte -1 & $FF, -1 & $FF,  0,  0,  5,  5,  6,  6
+SPARK_POINTS = * - spark_dr
 spark_dc
-    !byte 2, 4, 1, 2, 4
+    !byte  2,  4,  0,  6,  0,  6,  2,  4
 
 ; appear animation and start of the movement (frames)
 T_TURN      = 39             ; turn to the hero (original: step 31 of 40)

@@ -11,10 +11,12 @@ Branch: `hud-multiplexer-original-levels`.
 - Spari corretti ai bordi dello schermo e azzerati al cambio stanza.
 
 - Tetron disegnato e in movimento nella stanza 4 del livello 6 (`src/tetron.asm`); mancano laser, colpi e morte.
-- Annihilator nei livelli 3–5 (si muove, si distrugge); mancano i suoi colpi e le porte che apre.
+- Annihilator nei livelli 3–5 (si muove, si distrugge); mancano i suoi colpi.
+- Generator ridisegnato e animato come nell'originale; tutti gli sprite in `hero.spd` (`tools/sprites/pack_sprites.py`).
+- Porte aperte dal boss e uscite verso il livello successivo.
 
-## Prossimo passo: colpi nemici (annihilator, Tetron, hunter, generator), poi porte, uscite, checkpoint
-Le uscite sono murate dal convertitore (bordo esterno chiuso in `convert`). Stanze nei dati originali:
+## Prossimo passo: colpi nemici (annihilator, Tetron, hunter, generator), poi checkpoint
+Stanze nei dati originali:
 
 | Livello | Uscita (`goal`) | Porte (`door_s`) | Checkpoint | Annihilator |
 |---|---|---|---|---|
@@ -25,11 +27,9 @@ Le uscite sono murate dal convertitore (bordo esterno chiuso in `convert`). Stan
 | 5 | 8 | 4, 38, 59, 60 | 4, 27, 39, 51 | 13, 23, 25, 31 |
 
 Le parti mobili sono gli oggetti `mov_NN`.
-Il numero di stanza di `goal` può essere quello accanto al bordo: verificare le coordinate.
-Come si aprono le porte va letto in `resources/original/source/hero_gmd_extracted.txt`.
 
 ## Da decidere con Tex
-- (deciso) Un nemico o un suo colpo toglie una barra, poi un secondo di invulnerabilità. Cuori per ricaricare.
+- (fatto) Un nemico o un suo colpo toglie una barra, poi un secondo di invulnerabilità. Cuori per ricaricare.
 
 ## Non ancora provato
 - Giro completo: distruggere il generator sparando e trovare poi la barriera aperta.

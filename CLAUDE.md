@@ -34,6 +34,10 @@ L'utente scrive in italiano: rispondere in italiano.
 | `docs/claude/` | note di lavoro di Claude; **per riprendere: `stato-lavori.md`** |
 | `tools/perf/` | misura del tempo per frame in linee raster (VICE) |
 
+**Sprite**: il sorgente è il progetto SpritePad `resources/src/Sprite/hero.spd` (`$00`–`$1F` gioco, `$20`–`$37`
+Tetron). Dopo ogni modifica: `python3 tools/sprites/pack_sprites.py`, che scrive `sprites.bin` e `tetron.bin`.
+`make_bosses.py --force` ridisegna boss e generator dall'originale **sopra** i ritocchi fatti in SpritePad.
+
 Memoria: Tetron `$0840`–`$0E3F` (24 sprite), musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
 livelli compressi `$3000`–`$85FF` (`LEVELS`), codice `$8600`–`$BFFF` (`CODE`) (la ROM del BASIC è spenta
 all'avvio, `$01=$36`: il gioco usa solo il KERNAL), mappa F1 a `$C000` (copia dello schermo),
@@ -49,7 +53,11 @@ tabella nemici, `+4` stanza di partenza, `+5` X, `+6` MSB, `+7` Y dell'eroe, `+8
 primo), 125 byte a stanza, **riga per riga, da sinistra a destra**; poi i nemici (stanza, numero,
 voci SPRITE X Y MSB STRETCHED; stanze in ordine crescente, `$FF` in fondo) e gli **oggetti**
 (voci STANZA CARATTERE RIGA COLONNA ALTEZZA, `$FF` in fondo): `.f_place_objects` li mette sullo
-schermo dopo i muri; `powerup` salta se già preso, `barrier` se il generator è distrutto.
+schermo dopo i muri; `powerup` salta se già preso, `barrier` se il generator è distrutto, `door` se il boss è morto.
+**Boss, porte, uscite**: il boss del livello ha il bit 7 di STRETCHED nella tabella nemici (primo della sua
+stanza); quando muore `doors_open` = 1, le porte spariscono e non torna più fino a un nuovo livello. **Uscita** =
+qualsiasi varco nel bordo esterno del livello: attraversarlo chiama `.f_next_level` (`hero.asm`). Dopo il
+6 si torna all'1 (il 6 non ha uscite: finirà col Tetron). Verificato: tutti i livelli si completano.
 Stanza n (da 1) = `level_rooms + (n-1)*125`, decompressa direttamente sullo schermo al cambio
 stanza (`.f_draw_room`); destra/sinistra ±1, su/giù ±larghezza.
 Flusso: **sorgente** = un progetto CharPad per livello, tutti con lo stesso charset, con la
@@ -66,9 +74,8 @@ letti da `hero.gmd` con `tools/levels/make_from_original.py` (scrive `level_N.ct
 `src/levels/level_N.asm`; `--preview DIR` fa il confronto in PNG). Un blocco originale = 2 caratteri
 in larghezza; 5 righe su 20 vengono ripetute e i passaggi più bassi di 3 righe scavati, perché
 l'eroe del C64 è più alto. **Con `--force` sovrascrive i ritocchi fatti in CharPad.** Mancano perché
-il motore non li ha: laser e colpi del Tetron, porte, uscite del livello (bordo
-esterno chiuso), checkpoint, parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
-Memoria: livelli fino a circa `$8405`; se non bastano si sposta `CODE`. Per provare un livello si cambia
+il motore non li ha: laser e colpi del Tetron, checkpoint, parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
+Memoria: livelli fino a circa `$8490`; se non bastano si sposta `CODE`. Per provare un livello si cambia
 `current_level` in `variables.asm`.
 
 Livello 1: partenza dell'eroe e posizione del generator sono scelte a mano (`HERO`, `GENERATOR` nello
@@ -97,17 +104,18 @@ Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintill
 - Tabelle per tipo in fondo a `enemy.asm`: sprite, HP (`kind_hits`), `SPEED_xxx` in px/frame
   (le tabelle `vel_lo/vel_hi` sono generate da ACME), `kind_reaim`, comportamento
   (`BEH_STATIC` / `BEH_HOMING` / `BEH_PULSE`), riquadro di collisione (`kind_box_*`).
-- **Generator** (`BEH_PULSE`): alterna sprite normale e ingrandito 2× (`$D017`/`$D01D`) ogni
-  `GEN_PULSE_FRAMES`; da piccolo è spostato per restare centrato e ha intorno fulmini
-  (`spark_dr`/`spark_dc`, nessuno a destra: da lì sparerà). La posizione base in `enemies`
-  non cambia, la collisione dei proiettili usa `.f_enemy_base_row_column`.
+- **Generator** (`BEH_PULSE`): sempre ingrandito 2×, alterna ogni `GEN_PICTURE_FRAMES` i due disegni
+  dell'originale (sfera grande con cratere, sfera piccola con due riflessi): sprite `$12` e `$1C`
+  (`generator_2`). Intorno, fulmini a caso negli
+  8 punti `spark_dr`/`spark_dc` (solo celle vuote; liberi i lati a metà altezza: da lì sparerà).
+  La collisione dei proiettili usa `.f_enemy_base_row_column`.
 - **Budget per frame**: al massimo un nemico mira per frame (`aim_token`); i muri si
   controllano solo quando il bordo del riquadro entra in una nuova cella; solidità da
   `char_attr`. Misurato: `.f_move_enemies` ≤ ~47 linee raster con 3 nemici (prima 103–110).
   Strumenti in `tools/perf/`.
-- **Annihilator** (mini-boss, livelli 3–5): uno sprite ingrandito (`resources/annihilator.bin`,
-  slot `$14`–`$17`; le barre dell'HUD sono a `$0E40`), 64 colpi; metà delle volte va in direzione casuale
-  (`kind_wander`). Mancano i suoi colpi e l'apertura delle porte quando muore.
+- **Annihilator** (mini-boss, livelli 3–5): uno sprite ingrandito
+  (slot `$14`–`$17`; le barre dell'HUD sono a `$0E40`), 64 colpi; metà delle volte va in direzione casuale
+  (`kind_wander`). Mancano i suoi colpi.
 - La posizione dei nemici in `hero.gmd` è il **centro** dello sprite.
 - Da fare: colpo mirato dell'hunter, spawner (spara e genera nemici), generator che spara,
   difficoltà Easy.
@@ -139,8 +147,8 @@ Sprite 0 = eroe, 1 = bolla (resta lì, scelta di Tex), 2–7 = nemici. Massimo 7
 ## Tetron (`src/tetron.asm`)
 
 48×63 pixel, 2×3 sprite in alta risoluzione, 4 pose. `tools/sprites/make_bosses.py` li ricava da
-`spr_tetron.bmp` (raddoppio lisciato, poi altezza da 80 a 63: "schiacciato", scelta di Tex) e scrive
-`resources/tetron.bin`. Sprite hardware 2–3 = fila 1 e poi fila 3 (`.f_tetron_irq`), 4–5 = fila 2; 6–7
+`spr_tetron.bmp` (raddoppio lisciato, poi altezza da 80 a 63: "schiacciato", scelta di Tex) e mette
+in `hero.spd`. Sprite hardware 2–3 = fila 1 e poi fila 3 (`.f_tetron_irq`), 4–5 = fila 2; 6–7
 liberi per i laser. Nella sua stanza `.f_tetron_build` sostituisce la lista dei nemici. Si mette
 con la tabella oggetti (`obj_tetron`). Tempi e velocità dell'originale (`tet_event_do`). Mancano laser,
 colpi subiti (128 HP), contatto, morte.
@@ -162,7 +170,7 @@ ridà tutte le barre, a energia piena resta lì, preso non torna fino al ricaric
 `char_attr` (256 byte in `variables.asm`): flag `ATTR_SOLID_ENEMY`, `ATTR_SOLID_HERO`,
 `ATTR_SOLID_SHOT`, `ATTR_DEADLY`. Per ora generata in assemblaggio (`wall` e `barrier` solidi);
 in futuro arriverà con livello/charset (CharPad esporta un byte di attributi per carattere).
-Eroe e proiettili non la usano ancora.
+La usano nemici, eroe e proiettili (`.f_char_attr`).
 
 ## Build
 
@@ -220,12 +228,12 @@ Note, analisi e appunti di Claude che non stanno in questo file vanno in `docs/c
 1. Formato di livello generico: fatto il blocco con intestazione, griglia X×Y e nemici come
    dati, tutti i livelli compressi in memoria, decompressa solo la stanza corrente. Oggetti per stanza
    come dati: fatti barriere e supergun, stesso meccanismo per tutti i livelli (la mappa contiene solo
-   i muri, scelta di Tex); mancano porte e checkpoint. Manca il passaggio al livello successivo.
+   i muri, scelta di Tex); anche porte e uscite; mancano i checkpoint.
 2. ~~Movimento nemici come nell'originale~~ (fatto). Mancano i proiettili nemici: colpo
    mirato dell'hunter, generator.
 3. Spawner/summoner: ogni 50 frame spara in direzione casuale, ogni 150 frame genera un drone
    o un reaver negli slot liberi (max 3 per tipo). Valori da v6, difficoltà Normal.
-4. Eroe e proiettili su `char_attr`.
+4. ~~Eroe e proiettili su `char_attr`~~ (fatto).
 
 ## Problemi noti
 

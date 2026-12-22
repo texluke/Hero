@@ -41,7 +41,7 @@ level_5_enemies
     !byte $0C,      $01                ; room 12
         !byte   crusher_inactive,     $0C,    $50,    $01,     $00
     !byte $0D,      $01                ; room 13
-        !byte   annihilator_inactive, $40,    $C6,    $00,     $01
+        !byte   annihilator_inactive, $40,    $C6,    $00,     $81   ; boss
     !byte $0E,      $03                ; room 14
         !byte   hunter_inactive,      $BC,    $64,    $00,     $00
         !byte   drone_inactive,       $5C,    $B0,    $00,     $00
@@ -231,13 +231,17 @@ level_5_enemies
 
 level_5_objects
     ;       ROOM   CHAR        ROW  COLUMN  HEIGHT
+    !byte   4,     door,       19,  21,     3
     !byte   4,     heart,      21,  19,     1
     !byte   19,    barrier,    9,   7,      6
     !byte   29,    heart,      16,  12,     1
     !byte   32,    heart,      15,  23,     1
     !byte   35,    barrier,    17,  19,     5
     !byte   36,    barrier,    17,  15,     5
+    !byte   38,    door,       12,  21,     3
     !byte   51,    heart,      20,  29,     1
     !byte   57,    powerup,    16,  7,      1
+    !byte   59,    door,       11,  11,     3
     !byte   59,    heart,      16,  19,     1
+    !byte   60,    door,       17,  31,     3
     !byte $FF               ; end of table

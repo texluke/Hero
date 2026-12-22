@@ -1,6 +1,6 @@
 ; *****************************************************************************
 ; ** TETRON, the final boss: 48 x 63 pixels = 2 x 3 sprites (resources/tetron.bin,
-; ** made by tools/sprites/make_bosses.py), 4 poses.
+; ** from hero.spd, tools/sprites/pack_sprites.py), 4 poses.
 ; **
 ; ** Four hardware sprites: 2, 3 show the first row and, as soon as it is drawn,
 ; ** are used again for the third one (.f_tetron_irq); 4, 5 show the second row.
@@ -312,10 +312,7 @@ tet_event_pose
 
 ; A = char -> Z clear = wall for him. Keeps X and Y
 .f_tetron_solid
-    STY tet_save_y
-    TAY
-    LDA char_attr, y
-    LDY tet_save_y
+    JSR .f_char_attr
     AND #ATTR_SOLID_ENEMY
     RTS
 
@@ -425,7 +422,6 @@ tet_n_hi        !byte $00
 tet_nf          !byte $00
 tet_cell        !byte $00
 tet_last        !byte $00
-tet_save_y      !byte $00
 
 ; third row: next frame (dt) and frame being drawn (mt)
 dt_on           !byte $00

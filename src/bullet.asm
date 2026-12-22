@@ -81,14 +81,9 @@
     CPY #$28                ; out of the screen (column 40, or $FF on the left)
     BCS +
     JSR .f_get_char
-    CMP #wall
-    BEQ +
-    CMP #barrier
-    BEQ +
-    CMP #powerup
-    BEQ +
-    CMP #heart
-    BEQ +
+    JSR .f_char_attr
+    AND #ATTR_SOLID_SHOT
+    BNE +
     LDA bullet_char
     JSR .f_put_char
     ; store new Y
@@ -266,6 +261,12 @@ hero_bullets_end
 ++
     ; Hit
     INC bullet_spent
+    LDA enemy_index
+    CMP boss_slot
+    BNE +
+    LDA #BOSS_FLASH
+    STA boss_flash
++
     LDA enemy_hits
     LDX hero_powerup
     CPX #$01
@@ -321,14 +322,29 @@ hero_bullets_end
 
 
 .f_post_enemy_destroyed
+    LDX enemy_index
+    CPX boss_slot
+    BNE ++
+    LDA #$01                ; the boss: all the doors of the level are open
+    STA doors_open
+    STA vs_on, x
+    LDA #$00
+    STA boss_flash
+    LDA #$FF
+    STA boss_slot
+    LDA #door
+    JSR .f_erase_objects
+    JMP .f_doors_text
+++
     LDA enemy_sprite
     CMP #generator
     BNE +
     LDA #$01
     STA generator_destroyed
+    LDA #barrier
+    JSR .f_erase_objects
     ; remove the sparks left around it
-    LDA #empty
-    JMP .f_gen_spark_put
+    JMP .f_gen_sparks_off
 +
     RTS
 

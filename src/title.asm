@@ -59,13 +59,13 @@
     CLI
     RTS
 
-; "LEVEL n" written in the start room when the game starts, removed after
-; LEVEL_TEXT_FRAMES or when the hero leaves the room. Letters go only on
-; empty cells (they are not solid), at LEVEL_TEXT_ROW / LEVEL_TEXT_COL.
+; Messages over the room, removed after LEVEL_TEXT_FRAMES or when the hero leaves
+; the room: "LEVEL n" in the start room, "DOOR OPENED" when the boss dies. Letters
+; go only on empty cells (they are not solid), at LEVEL_TEXT_ROW / LEVEL_TEXT_COL.
+LEVEL_TEXT_LEN = 12
 LEVEL_TEXT_ROW = 8
-LEVEL_TEXT_COL = 16
+LEVEL_TEXT_COL = 14
 LEVEL_TEXT_FRAMES = 150     ; 3 seconds
-LEVEL_TEXT_POS = SCRN + LEVEL_TEXT_ROW * 40 + LEVEL_TEXT_COL
 
 ; Called after every room draw
 .f_level_text_show
@@ -76,20 +76,83 @@ LEVEL_TEXT_POS = SCRN + LEVEL_TEXT_ROW * 40 + LEVEL_TEXT_COL
 +
     LDA #$00
     STA level_text_pending
-    LDA #LEVEL_TEXT_FRAMES
-    STA level_text_t
-    JSR .f_level_text_chars
-    LDX #$06
+    LDA current_level
+    CLC
+    ADC #$30
+    STA text_level + 8
+    LDY #text_level - texts
+; Show the message at texts + Y, on the first row with room for all of it: from
+; LEVEL_TEXT_ROW down, then from the top. No such row: LEVEL_TEXT_ROW, cut by the walls
+.f_text_show
+    LDX #$00
 -
-    LDA LEVEL_TEXT_POS, x
+    LDA texts, y
+    STA level_text, x
+    INY
+    INX
+    CPX #LEVEL_TEXT_LEN
+    BNE -
+    LDX #LEVEL_TEXT_ROW
+text_try_row
+    LDY #LEVEL_TEXT_LEN - 1
+-
+    LDA level_text, y
+    CMP #empty
+    BEQ +                   ; nothing to write here
+    STY text_n
+    TYA
+    CLC
+    ADC #LEVEL_TEXT_COL
+    TAY
+    JSR .f_get_char
+    LDY text_n
+    CMP #empty
+    BNE text_next_row
++
+    DEY
+    BPL -
+    BMI text_write          ; always
+text_next_row
+    INX
+    CPX #24
+    BNE +
+    LDX #$01
++
+    CPX #LEVEL_TEXT_ROW
+    BNE text_try_row
+text_write
+    LDA ScreenRAMRowTableLow, x
+    CLC
+    ADC #LEVEL_TEXT_COL
+    STA text_pos
+    LDA ScreenRAMRowTableHigh, x
+    ADC #$00
+    STA text_pos + 1
+    JSR .f_text_ptr
+    LDY #LEVEL_TEXT_LEN - 1
+-
+    LDA ($FD), y
     CMP #empty
     BNE +
-    LDA level_text, x
-    STA LEVEL_TEXT_POS, x
+    LDA level_text, y
+    STA ($FD), y
 +
-    DEX
+    DEY
     BPL -
+    LDA #LEVEL_TEXT_FRAMES
+    STA level_text_t
     RTS
+
+.f_text_ptr
+    LDA text_pos
+    STA $FD
+    LDA text_pos + 1
+    STA $FE
+    RTS
+text_pos
+    !word $0000
+text_n
+    !byte $00
 
 ; Called every frame: remove the text when its time is over
 .f_level_text_step
@@ -97,35 +160,68 @@ LEVEL_TEXT_POS = SCRN + LEVEL_TEXT_ROW * 40 + LEVEL_TEXT_COL
     BEQ +++
     DEC level_text_t
     BNE +++
-    LDX #$06
+.f_text_clear
+    JSR .f_text_ptr
+    LDY #LEVEL_TEXT_LEN - 1
 -
-    LDA LEVEL_TEXT_POS, x
-    CMP level_text, x
+    LDA ($FD), y
+    CMP level_text, y
     BNE +
     LDA #empty
-    STA LEVEL_TEXT_POS, x
+    STA ($FD), y
 +
-    DEX
+    DEY
     BPL -
 +++
     RTS
 
-; level_text = "LEVEL n"
-.f_level_text_chars
-    LDX #$05
--
-    LDA map_title, x
-    STA level_text, x
-    DEX
-    BPL -
-    LDA current_level
+; The boss is dead: "DOOR OPENED", or "DOORS OPENED" if the level has more than one
+.f_doors_text
+    LDA level_text_t
+    BEQ +
+    JSR .f_text_clear
++
+    LDA level_objects
+    STA $FB
+    LDA level_objects + 1
+    STA $FC
+    LDX #$00                ; doors
+doors_count
+    LDY #$00
+    LDA ($FB), y
+    CMP #$FF
+    BEQ ++
+    INY
+    LDA ($FB), y
+    CMP #door
+    BNE +
+    INX
++
+    LDA $FB
     CLC
-    ADC #$30
-    STA level_text+6
-    RTS
+    ADC #OBJECT_SIZE
+    STA $FB
+    BCC doors_count
+    INC $FC
+    BNE doors_count         ; always
+++
+    LDY #text_door - texts
+    CPX #$02
+    BCC +
+    LDY #text_doors - texts
++
+    JMP .f_text_show
 
+; screen codes, LEVEL_TEXT_LEN each
+texts
+text_level
+    !byte empty, empty, 12, 5, 22, 5, 12, empty, $30, empty, empty, empty
+text_door
+    !byte 4, 15, 15, 18, empty, 15, 16, 5, 14, 5, 4, empty
+text_doors
+    !byte 4, 15, 15, 18, 19, empty, 15, 16, 5, 14, 5, 4
 level_text
-    !fill 7, $00
+    !fill LEVEL_TEXT_LEN, empty
 level_text_pending
     !byte $00
 level_text_t

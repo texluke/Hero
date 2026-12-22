@@ -97,7 +97,7 @@ level_4_enemies
         !byte   drone_inactive,       $0C,    $40,    $01,     $00
         !byte   drone_inactive,       $5C,    $D8,    $00,     $00
     !byte $16,      $03                ; room 22
-        !byte   annihilator_inactive, $40,    $7E,    $00,     $01
+        !byte   annihilator_inactive, $40,    $7E,    $00,     $81   ; boss
         !byte   drone_inactive,       $4C,    $40,    $00,     $00
         !byte   drone_inactive,       $4C,    $D8,    $00,     $00
     !byte $17,      $02                ; room 23
@@ -165,6 +165,8 @@ level_4_objects
     !byte   16,    powerup,    4,   15,     1
     !byte   19,    heart,      20,  19,     1
     !byte   21,    barrier,    16,  19,     5
+    !byte   21,    door,       17,  31,     3
     !byte   27,    barrier,    11,  33,     5
+    !byte   34,    door,       11,  27,     3
     !byte   36,    heart,      18,  15,     1
     !byte $FF               ; end of table
