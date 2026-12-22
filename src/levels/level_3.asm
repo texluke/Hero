@@ -6,6 +6,7 @@
     !word level_3_enemies - level_3   ; relative to the level start
     !byte 25                ; start room
     !byte <168, >168, 130   ; start position of the hero: X, MSB, Y
+    !word level_3_objects - level_3
     !bin "../resources/levels/level_3.compressed.bin", , 2       ; rooms
 
 level_3_enemies
@@ -83,4 +84,12 @@ level_3_enemies
     !byte $18,      $02                ; room 24
         !byte   hunter_inactive,   $12,    $C5,    $01,     $00
         !byte   drone_inactive,    $84,    $6C,    $00,     $00
+    !byte $FF               ; end of table
+
+level_3_objects
+    ;       ROOM   CHAR       ROW  COLUMN  HEIGHT
+    !byte   6,     powerup,   7,   23,     1
+    !byte   8,     barrier,   10,  33,     4
+    !byte   11,    barrier,   4,   11,     5
+    !byte   12,    barrier,   13,  25,     5
     !byte $FF               ; end of table

@@ -6,6 +6,7 @@
     !word level_4_enemies - level_4   ; relative to the level start
     !byte 33                ; start room
     !byte <168, >168, 130   ; start position of the hero: X, MSB, Y
+    !word level_4_objects - level_4
     !bin "../resources/levels/level_4.compressed.bin", , 2       ; rooms
 
 level_4_enemies
@@ -146,4 +147,13 @@ level_4_enemies
         !byte   summoner,          $BF,    $C7,    $00,     $01
         !byte   summoner,          $FF,    $8B,    $00,     $01
         !byte   drone_inactive,    $94,    $7C,    $00,     $00
+    !byte $FF               ; end of table
+
+level_4_objects
+    ;       ROOM   CHAR       ROW  COLUMN  HEIGHT
+    !byte   14,    barrier,   11,  11,     5
+    !byte   15,    barrier,   7,   33,     8
+    !byte   16,    powerup,   4,   15,     1
+    !byte   21,    barrier,   16,  19,     5
+    !byte   27,    barrier,   11,  33,     5
     !byte $FF               ; end of table

@@ -1,0 +1,40 @@
+# Stato dei lavori (22 dicembre 2026)
+
+Da leggere per riprendere. Il funzionamento del motore è in `CLAUDE.md`; qui solo il punto a cui siamo.
+Branch: `hud-multiplexer-original-levels`.
+
+## Fatto
+- Livelli 1–6 dai dati di Remar (muri, nemici, barriere, supergun), partenza nell'intestazione.
+- 7 nemici per stanza (multiplexer), HUD con 5 barre e 3 vite, urti, game over.
+- Oggetti per stanza come tabella (`.f_place_objects`), uguale per tutti i livelli.
+- Tasti di debug: F3 livello indietro, F5 avanti, F7 ricarica (`LEVEL_KEYS` in `main.asm`).
+- Spari corretti ai bordi dello schermo e azzerati al cambio stanza.
+
+## Prossimo passo proposto: porte e uscite, poi checkpoint
+Le uscite sono murate dal convertitore (bordo esterno chiuso in `convert`). Stanze nei dati originali:
+
+| Livello | Uscita (`goal`) | Porte (`door_s`) | Checkpoint | Annihilator |
+|---|---|---|---|---|
+| 1 | 3 | 3 | 4 | - |
+| 2 | 3 | 4 | 8 | - |
+| 3 | 1 | 3 | 4, 13, 16 | 3 |
+| 4 | 3 | 21, 34 | 15, 18, 33 | 8, 13, 22, 24, 26, 28 |
+| 5 | 8 | 4, 38, 59, 60 | 4, 27, 39, 51 | 13, 23, 25, 31 |
+
+Il livello 6 ha solo il Tetron (stanza 4). Le parti mobili sono gli oggetti `mov_NN`.
+Il numero di stanza di `goal` può essere quello accanto al bordo: verificare le coordinate.
+Come si aprono le porte va letto in `resources/original/source/hero_gmd_extracted.txt`.
+
+## Da decidere con Tex
+- Contatto con un nemico: oggi non succede nulla. Proposta: una barra in meno e un secondo di
+  invulnerabilità (nell'originale si muore subito).
+
+## Non ancora provato
+- Giro completo: distruggere il generator sparando e trovare poi la barriera aperta.
+- Seconda partita dopo un game over; F5 dal livello 6 al livello 1.
+- Colpo in volo durante il cambio stanza.
+- `tools/perf/bench.py` e `prof.py` dopo le modifiche al motore.
+
+## Attenzione
+- `make_from_original.py --force` cancella i ritocchi fatti in CharPad.
+- La mappa del livello 1 disegnata da Tex è nel commit `ff7dee3`.

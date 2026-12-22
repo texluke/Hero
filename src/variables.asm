@@ -102,6 +102,8 @@ level_h
     !byte $00
 level_enemies
     !word $0000
+level_objects
+    !word $0000
 level_rooms
     !word $0000
 level_start                 ; room, X, X msb, Y

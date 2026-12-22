@@ -6,6 +6,7 @@
     !word level_2_enemies - level_2   ; relative to the level start
     !byte 9                 ; start room
     !byte <168, >168, 138   ; start position of the hero: X, MSB, Y
+    !word level_2_objects - level_2
     !bin "../resources/levels/level_2.compressed.bin", , 2       ; rooms
 
 level_2_enemies
@@ -52,4 +53,10 @@ level_2_enemies
     !byte $0F,      $02                ; room 15
         !byte   summoner,          $CF,    $B7,    $00,     $01
         !byte   hunter_inactive,   $EC,    $B3,    $00,     $00
+    !byte $FF               ; end of table
+
+level_2_objects
+    ;       ROOM   CHAR       ROW  COLUMN  HEIGHT
+    !byte   7,     barrier,   16,  31,     5
+    !byte   16,    powerup,   20,  25,     1
     !byte $FF               ; end of table

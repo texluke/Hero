@@ -28,7 +28,7 @@ MAP_Q = $99
 ; The current one is current_level (variables.asm), read by .f_load_level.
 LEVELS      = $3000             ; packed levels, up to CODE
 CODE        = $8600             ; game code, up to $BFFF
-LEVEL_HEADER = 8                ; bytes before the rooms
+LEVEL_HEADER = 10               ; bytes before the rooms
 ROOM_PACKED = 125               ; 1000 cells, 1 bit each
 *= LEVELS
 level_1
@@ -222,7 +222,7 @@ game_playing
     DEC refresh_room
     JSR .f_clear_all_bullets
     JSR .f_draw_room
-    JSR .f_customize_room
+    JSR .f_place_objects
     JSR .f_position_enemies
     JSR .f_level_text_show  ; "LEVEL n" in the first room only
 
@@ -468,6 +468,15 @@ draw_room_bit
     INX
     CPX #$04
     BNE -
+    INY
+    LDA ($FB), y            ; objects offset -> address
+    CLC
+    ADC $FB
+    STA level_objects
+    INY
+    LDA ($FB), y
+    ADC $FC
+    STA level_objects+1
     LDA start_room          ; test: start from another room
     BEQ +
     STA level_start
@@ -486,46 +495,67 @@ level_table_lo
 level_table_hi
     !byte >level_1, >level_2, >level_3, >level_4, >level_5, >level_6
 
-.f_customize_room
-    LDA current_level
-    CMP #$01
-    BNE +
-    JSR .f_customize_room_level_1    
+; Put the objects of the current room on the screen, over the walls just drawn:
+; entries of 5 bytes (ROOM CHAR ROW COLUMN HEIGHT), $FF at the end.
+; CHAR is also the kind of object: powerup is skipped when the hero has it,
+; barrier when the generator of the level is destroyed.
+.f_place_objects
+    LDA level_objects
+    STA $FB
+    LDA level_objects+1
+    STA $FC
+place_object
+    LDY #$00
+    LDA ($FB), y
+    CMP #$FF
+    BEQ place_objects_end
+    CMP current_room
+    BNE place_object_next
+    INY
+    LDA ($FB), y
+    STA object_char
+    LDX hero_powerup
+    CMP #powerup
+    BEQ +
+    LDX generator_destroyed
+    CMP #barrier
+    BEQ +
+    LDX #$00                ; the others: always
 +
+    CPX #$00
+    BNE place_object_next   ; taken / open
+    INY
+    LDA ($FB), y
+    TAX                     ; row
+    INY
+    INY
+    LDA ($FB), y
+    STA object_height
+    DEY
+    LDA ($FB), y
+    TAY                     ; column
+-
+    LDA object_char
+    JSR .f_put_char         ; keeps X and Y
+    INX
+    DEC object_height
+    BNE -
+place_object_next
+    LDA $FB
+    CLC
+    ADC #OBJECT_SIZE
+    STA $FB
+    BCC place_object
+    INC $FC
+    BNE place_object        ; always
+place_objects_end
     RTS
 
-.f_customize_room_level_1
-    LDA current_room
-    CMP #06
-    BNE +
-    ; add power up
-    LDA hero_powerup
-    CMP #$01
-    BEQ +++    
-    LDX #$0A ; row (over the pedestal)
-    LDY #$13 ; column
-    LDA #powerup
-    JSR .f_put_char
-    JMP +++
-+   ; next room  
-    CMP #$05
-    BNE +
-    LDA generator_destroyed
-    CMP #$01
-    BEQ +++
-    LDA #barrier
-    LDX #$0C ; row
-    LDY #$11 ; column
-    JSR .f_put_char    
-    INX    
-    JSR .f_put_char
-    INX        
-    JSR .f_put_char
-    INX        
-    JSR .f_put_char
-+   ; next room
-+++ ; end
-    RTS
+OBJECT_SIZE = 5
+object_char
+    !byte $00
+object_height
+    !byte $00
 
 .f_clear
     LDA #$00

@@ -6,8 +6,13 @@
     !word level_6_enemies - level_6   ; relative to the level start
     !byte 1                 ; start room
     !byte <120, >120, 170   ; start position of the hero: X, MSB, Y
+    !word level_6_objects - level_6
     !bin "../resources/levels/level_6.compressed.bin", , 2       ; rooms
 
 level_6_enemies
     ;       SPRITE             X       Y       MSB      STRETCHED
+    !byte $FF               ; end of table
+
+level_6_objects
+    ;       ROOM   CHAR       ROW  COLUMN  HEIGHT
     !byte $FF               ; end of table

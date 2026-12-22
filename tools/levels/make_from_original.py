@@ -3,10 +3,10 @@
 
 Usage: make_from_original.py [--force] [--preview DIR] [LEVEL ...]   (default: all)
 
-Reads resources/original/source/hero.gmd (walls, enemies and start of every
-room) and writes, for every level N:
+Reads resources/original/source/hero.gmd (walls, enemies, barriers, supergun
+and start) and writes, for every level N:
   resources/src/Charset & Map/level_N.ctm   the map, to be retouched in CharPad
-  src/levels/level_N.asm                    header, start and enemies
+  src/levels/level_N.asm                    header, start, enemies and objects
 Existing .ctm files are overwritten only with --force: it throws away what was
 retouched in CharPad! Then run pack_all.py.
 
@@ -192,6 +192,28 @@ def build(level, names):
         e.sort(key=lambda t: order.index(t[0]))         # generator first: last slot (see "Problemi noti")
         if len(e) > MAX_ENEMIES:
             print(f'  room {k}: {len(e)} enemies, {MAX_ENEMIES} kept'); del e[MAX_ENEMIES:]
+    # objects put on the screen by the engine: (room, char, row, column, height)
+    objects = []
+    for x, y, n in inst:
+        if n not in ('barrier_s', 'supergun') or not (0 <= x < w * 320 and 0 <= y < h * 320): continue
+        ex, ey = x // 320, y // 320
+        free = lambda r, c: 0 <= r < RH and not out[ey * RH + r][ex * RW + c]
+        if n == 'barrier_s':        # from wall to wall
+            c, r = x % 320 // 8 + 1, first[y // 16] - ey * RH
+            if not free(r, c): sys.exit(f'room {ey * w + ex + 1}: barrier inside a wall')
+            a = b = r
+            while free(a - 1, c): a -= 1
+            while free(b + 1, c): b += 1
+            obj = ('barrier', a, c, b - a + 1)
+        else:
+            c, r = (x % 320 + 8) // 8 - (x % 16 != 0), first[(y + 8) // 16] - ey * RH
+            obj = ('powerup', r, c, 1)
+            if (ey * RH + r, ex * RW + c) not in touched: print(f'  room {ey * w + ex + 1}: supergun not reachable')
+        objects.append((ey * w + ex + 1,) + obj)
+        for spr, px, py, exp in rooms.get(ey * w + ex + 1, []):
+            k = 2 if exp else 1
+            if px - 24 < obj[2] * 8 + 8 and px - 24 + 24 * k > obj[2] * 8 and py - 50 < (obj[1] + obj[3]) * 8 and py - 50 + 21 * k > obj[1] * 8:
+                print(f'  room {ey * w + ex + 1}: {spr} over {obj[0]}')
     # check: every wide place of the original must be reachable
     lost = {}
     for r in range(h * B - 1):
@@ -201,7 +223,7 @@ def build(level, names):
                 k = r // B * w + c // B + 1; lost[k] = lost.get(k, 0) + 1
     print(f'level {level}: {w}x{h}, start room {room} at {hero_x},{hero_y}; {dug} cells dug; '
           f'{sum(map(len, rooms.values()))} enemies in {len(rooms)} rooms; not reachable (blocks per room): {lost or "none"}')
-    return w, h, out, g, room, hero_x, hero_y, rooms
+    return w, h, out, g, room, hero_x, hero_y, rooms, sorted(objects)
 
 def write_ctm(level, w, h, out, force):
     dst = os.path.join(CTM_DIR, f'level_{level}.ctm')
@@ -213,7 +235,7 @@ def write_ctm(level, w, h, out, force):
     cells = b''.join(bytes([WALL if v else EMPTY, 0]) for row in out for v in row)
     open(dst, 'wb').write(t[:m + 2] + struct.pack('<HH', w * RW, h * RH) + cells)
 
-def write_asm(level, w, h, room, hx, hy, rooms):
+def write_asm(level, w, h, room, hx, hy, rooms, objects):
     n = f'level_{level}'
     dst = os.path.join(ROOT, 'src', 'levels', n + '.asm')
     s = ''
@@ -228,6 +250,7 @@ def write_asm(level, w, h, room, hx, hy, rooms):
     !word {n}_enemies - {n}   ; relative to the level start
     !byte {room:<4}              ; start room
     !byte <{hx}, >{hx}, {hy}   ; start position of the hero: X, MSB, Y
+    !word {n}_objects - {n}
     !bin "../resources/levels/{n}.compressed.bin", , 2       ; rooms
 
 {n}_enemies
@@ -237,6 +260,10 @@ def write_asm(level, w, h, room, hx, hy, rooms):
         s += f'    !byte ${k:02X},      ${len(rooms[k]):02X}                ; room {k}\n'
         for spr, x, y, e in rooms[k]:
             s += f'        !byte   {spr + ",":<18} ${x & 255:02X},    ${y:02X},    ${x >> 8:02X},     ${e:02X}\n'
+    s += '    !byte $FF               ; end of table\n'
+    s += f'\n{n}_objects\n    ;       ROOM   CHAR       ROW  COLUMN  HEIGHT\n'
+    for k, char, r, c, size in objects:
+        s += f'    !byte   {str(k) + ",":<6} {char + ",":<10} {str(r) + ",":<4} {str(c) + ",":<7} {size}\n'
     s += '    !byte $FF               ; end of table\n'
     open(dst, 'w').write(s)
 
@@ -256,10 +283,10 @@ def main():
     levels = [int(a) for a in args if a.isdigit()] or sorted(LEVELS)
     names = object_names()
     for l in levels:
-        w, h, out, g, room, hx, hy, rooms = build(l, names)
+        w, h, out, g, room, hx, hy, rooms, objects = build(l, names)
         if pdir: preview(pdir, l, w, h, out, g)
         write_ctm(l, w, h, out, force)
-        write_asm(l, w, h, room, hx, hy, rooms)
+        write_asm(l, w, h, room, hx, hy, rooms, objects)
 
 if __name__ == '__main__':
     main()

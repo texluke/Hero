@@ -30,7 +30,7 @@ L'utente scrive in italiano: rispondere in italiano.
 | `src/sprite.asm`, `src/maze.asm` | vecchi file **non inclusi** nella build |
 | `resources/original/` | grafica originale di Hero (Remar) |
 | `src/level_keys.asm` | tasti di debug: F3 livello indietro, F5 avanti, F7 ricarica (`LEVEL_KEYS = 0` li toglie) |
-| `docs/claude/` | note di lavoro di Claude |
+| `docs/claude/` | note di lavoro di Claude; **per riprendere: `stato-lavori.md`** |
 | `tools/perf/` | misura del tempo per frame in linee raster (VICE) |
 
 Memoria: musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
@@ -44,9 +44,11 @@ corrente è `current_level` e `.f_load_level` copia la sua intestazione in `leve
 `current_level` in `variables.asm`; `start_room` = `$00` usa la stanza dell'intestazione, un
 altro valore forza la stanza (solo per prove).
 Blocco livello (`src/levels/level_N.asm`): `+0` larghezza in stanze, `+1` altezza, `+2/+3`
-tabella nemici, `+4` stanza di partenza, `+5` X, `+6` MSB, `+7` Y dell'eroe, `+8` stanze compresse a **1 bit per cella** (1 = muro, 0 = vuoto, bit 7 per
+tabella nemici, `+4` stanza di partenza, `+5` X, `+6` MSB, `+7` Y dell'eroe, `+8/+9` tabella oggetti, `+10` stanze compresse a **1 bit per cella** (1 = muro, 0 = vuoto, bit 7 per
 primo), 125 byte a stanza, **riga per riga, da sinistra a destra**; poi i nemici (stanza, numero,
-voci SPRITE X Y MSB STRETCHED; stanze in ordine crescente, `$FF` in fondo).
+voci SPRITE X Y MSB STRETCHED; stanze in ordine crescente, `$FF` in fondo) e gli **oggetti**
+(voci STANZA CARATTERE RIGA COLONNA ALTEZZA, `$FF` in fondo): `.f_place_objects` li mette sullo
+schermo dopo i muri; `powerup` salta se già preso, `barrier` se il generator è distrutto.
 Stanza n (da 1) = `level_rooms + (n-1)*125`, decompressa direttamente sullo schermo al cambio
 stanza (`.f_draw_room`); destra/sinistra ±1, su/giù ±larghezza.
 Flusso: **sorgente** = un progetto CharPad per livello, tutti con lo stesso charset, con la
@@ -63,9 +65,9 @@ letti da `hero.gmd` con `tools/levels/make_from_original.py` (scrive `level_N.ct
 `src/levels/level_N.asm`; `--preview DIR` fa il confronto in PNG). Un blocco originale = 2 caratteri
 in larghezza; 5 righe su 20 vengono ripetute e i passaggi più bassi di 3 righe scavati, perché
 l'eroe del C64 è più alto. **Con `--force` sovrascrive i ritocchi fatti in CharPad.** Mancano perché
-il motore non li ha: annihilator e tetron (boss), porte, barriere, uscite del livello (bordo
-esterno chiuso), checkpoint, supergun, parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
-Memoria: livelli fino a `$835A`; se non bastano si sposta `CODE`. Per provare un livello si cambia
+il motore non li ha: annihilator e tetron (boss), porte, uscite del livello (bordo
+esterno chiuso), checkpoint, parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
+Memoria: livelli fino a `$83BD`; se non bastano si sposta `CODE`. Per provare un livello si cambia
 `current_level` in `variables.asm`.
 
 Livello 1: partenza dell'eroe e posizione del generator sono scelte a mano (`HERO`, `GENERATOR` nello
@@ -197,10 +199,9 @@ Note, analisi e appunti di Claude che non stanno in questo file vanno in `docs/c
 ## Roadmap
 
 1. Formato di livello generico: fatto il blocco con intestazione, griglia X×Y e nemici come
-   dati, tutti i livelli compressi in memoria, decompressa solo la stanza corrente. Mancano gli
-   oggetti per stanza come dati (sostituire `.f_customize_room_level_1`; **deciso con Tex**: stesso
-   meccanismo per tutti i livelli, la mappa contiene solo i muri e gli oggetti si mettono sullo
-   schermo dopo il disegno della stanza), il passaggio al livello successivo.
+   dati, tutti i livelli compressi in memoria, decompressa solo la stanza corrente. Oggetti per stanza
+   come dati: fatti barriere e supergun, stesso meccanismo per tutti i livelli (la mappa contiene solo
+   i muri, scelta di Tex); mancano porte e checkpoint. Manca il passaggio al livello successivo.
 2. ~~Movimento nemici come nell'originale~~ (fatto). Mancano i proiettili nemici: colpo
    mirato dell'hunter, generator.
 3. Spawner/summoner: ogni 50 frame spara in direzione casuale, ogni 150 frame genera un drone
