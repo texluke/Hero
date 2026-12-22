@@ -1,0 +1,178 @@
+; *****************************************************************************
+; ** HUD IN THE LOWER BORDER: energy (left) and lives (right)
+; **
+; ** Hardware sprites 3..7 show the enemies in the playfield and, below its last
+; ** line, the HUD (.f_hud_show, called by .f_boder_irq with the border already
+; ** open): 2 sprites for the energy (3 bars each), 3 for the lives.
+; ** At line $20 .f_mux_show writes again the enemies, wherever they are: their
+; ** positions live in the virtual sprites (src/mux.asm), not in the VIC.
+; ** Hero and bubble (0, 1) are not used.
+; **
+; ** Energy: every bump on a wall takes one bar, no bars = one life lost.
+; *****************************************************************************
+
+MAX_ENERGY = 5              ; max 6 (2 sprites of 3 bars)
+MAX_LIVES  = 3
+
+HUD_FIRST    = 3            ; first hardware sprite used
+HUD_ENERGY_N = 2
+HUD_SPRITES  = HUD_ENERGY_N + MAX_LIVES
+HUD_KEEP     = (1 << HUD_FIRST) - 1 ; mask of the sprites left alone
+HUD_ENERGY_X = 28
+HUD_LIVES_X  = 266          ; first life; all of them over 255
+HUD_LIVES_DX = 26
+HUD_MSB      = ((1 << MAX_LIVES) - 1) << (HUD_FIRST + HUD_ENERGY_N)
+HUD_Y        = $FE          ; drawn from line $FF; must stay > HUD_LINE + 1
+HUD_LINE     = $FC          ; first line where no enemy is drawn any more
+
+!if HUD_FIRST + HUD_SPRITES != 8 { !error "hud: it must end with sprite 7" }
+!if HUD_LIVES_X < 256 { !error "hud: lives under X = 256, wrong MSB" }
+
+; Must be over before line HUD_Y ends: unrolled on purpose
+.f_hud_show
+    LDA game_state
+    CMP #STATE_PLAYING
+    BNE hud_show_end
+    LDA $D012               ; too late (past line $FF): no HUD in this frame
+    CMP #$F8
+    BCC hud_show_end
+    ; Y first: enemies being drawn are not affected, Y only starts a sprite
+    LDA #HUD_Y
+    !for i, 0, HUD_SPRITES - 1 {
+        STA $D001 + (HUD_FIRST + i) * 2
+    }
+    ; wait for the end of the enemies
+    LDA #HUD_LINE
+-
+    CMP $D012
+    BEQ +
+    BCS -
++
+    LDA hud_ptr
+    STA $07F8 + HUD_FIRST
+    LDA hud_ptr + 1
+    STA $07F8 + HUD_FIRST + 1
+    LDA #$80 + sprite_life
+    !for i, HUD_ENERGY_N, HUD_SPRITES - 1 {
+        STA $07F8 + HUD_FIRST + i
+    }
+    !for i, 0, HUD_ENERGY_N - 1 {
+        LDA #HUD_ENERGY_X + i * 24
+        STA $D000 + (HUD_FIRST + i) * 2
+    }
+    !for i, 0, MAX_LIVES - 1 {
+        LDA #<(HUD_LIVES_X + i * HUD_LIVES_DX)
+        STA $D000 + (HUD_FIRST + HUD_ENERGY_N + i) * 2
+    }
+    LDA $D010
+    AND #HUD_KEEP
+    ORA #HUD_MSB
+    STA $D010
+    LDA $D017
+    AND #HUD_KEEP
+    STA $D017
+    LDA $D01D
+    AND #HUD_KEEP
+    STA $D01D
+    LDA $D015
+    AND #HUD_KEEP
+    ORA hud_on
+    STA $D015
+hud_show_end
+    RTS
+
+; hero_energy / hero_lives -> what .f_hud_show has to show
+.f_hud_update
+    LDX hero_energy
+    LDA hud_energy_ptr_1, x
+    STA hud_ptr
+    LDA hud_energy_ptr_2, x
+    STA hud_ptr + 1
+    LDY hero_lives
+    LDA hud_energy_on, x
+    ORA hud_lives_on, y
+    STA hud_on
+    RTS
+
+; New game: full energy and lives, hero at the start of the level
+.f_hero_new_game
+    LDA #MAX_LIVES
+    STA hero_lives
+    LDA #$00
+    STA hero_powerup
+    STA generator_destroyed
+    JSR .f_load_level       ; also forgets the visited rooms
+    ; fall through
+
+; Full energy, hero at the start position in the start room
+.f_hero_restart
+    LDA #MAX_ENERGY
+    STA hero_energy
+    JSR .f_hud_update
+    LDA level_start
+    STA current_room
+    LDA #$01
+    STA refresh_room        ; draw the room and place the enemies
+    LDA #$00
+    STA hero_bumped
+    LDA level_start + 1
+    STA hero_x
+    STA $D000
+    STA $D002
+    LDA level_start + 3
+    STA hero_y
+    STA $D001
+    STA $D003
+    SEI
+    LDA $D010
+    AND #%11111100
+    LDX level_start + 2
+    STX hero_x_msb
+    BEQ +
+    ORA #%00000011
++
+    STA $D010
+    CLI
+    RTS
+
+; The hero touches a wall (called every frame while pushing against it):
+; only the first contact takes one bar
+.f_hero_bump
+    LDA hero_bumped
+    BNE hero_bump_end
+    INC hero_bumped
+    DEC hero_energy
+    BEQ .f_hero_dies
+    JMP .f_hud_update
+hero_bump_end
+    RTS
+
+.f_hero_dies
+    DEC hero_lives
+    BNE .f_hero_restart
+    JMP .f_show_title       ; game over
+
+; first / second energy sprite for 0..6 bars (off when they have none)
+hud_energy_ptr_1
+    !byte $80 + sprite_energy_1, $80 + sprite_energy_1, $80 + sprite_energy_2
+    !byte $80 + sprite_energy_3, $80 + sprite_energy_3, $80 + sprite_energy_3, $80 + sprite_energy_3
+hud_energy_ptr_2
+    !byte $80 + sprite_energy_1, $80 + sprite_energy_1, $80 + sprite_energy_1, $80 + sprite_energy_1
+    !byte $80 + sprite_energy_1, $80 + sprite_energy_2, $80 + sprite_energy_3
+hud_energy_on
+    !byte 0, 1 << HUD_FIRST, 1 << HUD_FIRST, 1 << HUD_FIRST
+    !byte 3 << HUD_FIRST, 3 << HUD_FIRST, 3 << HUD_FIRST
+; 0..MAX_LIVES lives, against the right side
+hud_lives_on
+    !for i, 0, MAX_LIVES { !byte ($FF00 >> i) & $FF }
+
+hero_energy
+    !byte MAX_ENERGY
+hero_lives
+    !byte MAX_LIVES
+hero_bumped                 ; $01 = still touching the wall of the last bump
+    !byte $00
+hud_ptr
+    !byte $00, $00
+hud_on                      ; $D015 bits of the HUD sprites
+    !byte $00

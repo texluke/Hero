@@ -1,8 +1,10 @@
 .f_move_hero
     ; disable bubble
+    SEI                     ; $D010/$D015 are shared with the interrupts
     LDA $D015
     AND #%11111101
     STA $D015
+    CLI
 
     ; set hero to "not moved"
     LDA #$00
@@ -90,6 +92,7 @@ end_hero_move
     LDA hero_moved
     CMP #$00
     BNE move_hero_contine
+    STA hero_bumped     ; ($00) not pushing any more
     RTS ; no move, return
 
 move_hero_contine
@@ -98,13 +101,17 @@ move_hero_contine
     CMP #$01
     BNE +
     ; COOLLIDE!!!!
+    SEI
     LDA $D015        ; show bubble on collision
     ORA #%00000011
     STA $D015
-    RTS ; no move, return
+    CLI
+    JMP .f_hero_bump ; no move, lose energy
 
     ; room switching
 +
+    LDA #$00
+    STA hero_bumped     ; free to move: the next contact is a new bump
     ; LEFT
     LDA hero_new_x
     CMP #$0E
@@ -197,6 +204,7 @@ room_down
     STA $D003
 
     ; handle smb also for the buggle
+    SEI
     LDA hero_new_x_msb
     AND #%00000001
     CMP #$01
@@ -211,6 +219,7 @@ room_down
 ++
     ; SAVE MSB
     STA $D010    
+    CLI
     LDA hero_new_x_msb
     STA hero_x_msb
     ; shooting point
@@ -255,6 +264,8 @@ shoot
     STX tmp_X ; store bullets array index
     JSR .f_get_shooting_char
     STA tmp_A ; store shooting char    
+    CPY #$28                ; gun outside the screen (either side): no shot
+    BCS no_shoot
     JSR .f_get_char
     CMP #wall
     BEQ no_shoot

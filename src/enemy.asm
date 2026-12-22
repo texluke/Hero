@@ -1,7 +1,7 @@
 ; *****************************************************************************
 ; ** ENEMIES
 ; **
-; ** Every enemy slot (0..5 -> hardware sprites 2..7) has:
+; ** Every enemy slot (0..6, a virtual sprite of src/mux.asm) has:
 ; **   - a 5 byte row in "enemies"  : SPRITE, X, Y, MSB, HITS  (shared with bullet.asm)
 ; **   - enemy_kind,  slot          : index in the ENEMY KINDS tables below
 ; **   - enemy_timer, slot          : frames since the enemy appeared (timeline)
@@ -14,19 +14,14 @@
 ; *****************************************************************************
 
 .f_position_enemies
-    ; disable enemies sprite
-    LDA $D015
-    AND #%00000011
-    STA $D015
-    ; reset MSB for all enemies
-    LDA $D010
-    AND #%00000011
-    STA $D010
-    ; reset streatched for all enemied
-    LDA $D01D
-    AND #%00000011
-    STA $D01D
-    STA $D017
+    ; hide all the enemies (virtual sprites, src/mux.asm)
+    LDX #MAX_ENEMIES - 1
+    LDA #$00
+-
+    STA vs_on, x
+    STA vs_exp, x
+    DEX
+    BPL -
     ; reset enemies array
     LDX #$00
 reset_enemy_array
@@ -46,45 +41,40 @@ reset_enemy_array_completed
     STA $FB
     LDA level_enemies+1
     STA $FC
-    LDY #$FF
     ; initialize array index to 0
     LDA #$00
     STA enemy_array_index
 get_enemies_in_room
-    INY
     ; ROOM
+    LDY #$00
     LDA ($FB), y
     CMP current_room
-    BNE skip_to_next_room
+    BEQ room_enemies_found
+    BCS enemies_positioning_completed   ; rooms are in increasing order
+    ; next room: pointer += 2 + number of enemies * 5
+    INY
+    LDA ($FB), y
+    STA tmp_A
+    ASL
+    ASL
+    ADC tmp_A               ; carry is clear
+    ADC #$02
+    ADC $FB
+    STA $FB
+    BCC get_enemies_in_room
+    INC $FC
+    BNE get_enemies_in_room ; always
+room_enemies_found
     ; NUMBER OF ENEMIES
     INY
-    LDA ($FB),y
+    LDA ($FB), y
     TAX
-    CPX #$00
-    BEQ skip_enemies_in_room
-    DEX ; use zero based index (CPX #$FF)
 get_next_enemy
-    CPX #$FF
-    BEQ enemies_positioning_completed
+    DEX                     ; zero based index
+    BMI enemies_positioning_completed
     JSR .f_get_enemy_array_index
     JSR .f_init_enemy
-    DEX
     JMP get_next_enemy
-skip_to_next_room
-    BCS enemies_positioning_completed
-    INY
-    LDA ($FB), y ; number of enemies
-    TAX
-skip_enemies_in_room
-    CPX #$00
-    BEQ get_enemies_in_room
-    INY ; sprite
-    INY ; x
-    INY ; y
-    INY ; msb x
-    INY ; streatched
-    DEX
-    JMP skip_enemies_in_room
 enemies_positioning_completed
     RTS
 
@@ -139,51 +129,29 @@ enemies_positioning_completed
     JSR .f_store_enemy_data
     CLC
     ADC #$80
-    STA $07FA, x  ; start from sprite 3, $07FA, X: 1-> N
-    ; Calculate sprite coordinate registry offset
-    STX tmp_X
-    TXA
-    ASL ; multiply * 2
-    TAX
+    STA vs_ptr, x
     ; SPRITE X
     INY
     LDA ($FB), y ; sprite X
     JSR .f_store_enemy_data
-    ; D004, D006, D008, D00A, D00C, D00D
-    STA $D004, x
+    STA vs_x, x
     ; SPRITE Y
     INY
     LDA ($FB), y ; sprite Y
     JSR .f_store_enemy_data
-    ; D005, D007, D009, D00B, D00D, D00F
-    STA $D005, x
-    LDX tmp_X ; restore enemy slot
+    STA vs_y, x
     ; SPRITE MSB
     INY
     LDA ($FB), y ; sprite MSB X
     JSR .f_store_enemy_data
-    CMP #$00
-    BEQ no_msb
-    LDA $D010
-    ORA enemies_sprite_mask, x
-    STA $D010
-no_msb
+    STA vs_msb, x
     ; SPRITE STRETCHED
     INY
     LDA ($FB), y
-    CMP #$00
-    BEQ no_stretched
-    LDA $D01D
-    ORA enemies_sprite_mask, x
-    STA $D01D
-    LDA $D017
-    ORA enemies_sprite_mask, x
-    STA $D017
-no_stretched
-    ; Enable sprite
-    LDA $D015
-    ORA enemies_sprite_mask, x
-    STA $D015
+    STA vs_exp, x
+    ; Show it
+    LDA #$01
+    STA vs_on, x
     ; Enemy hits (from the kind table)
     STY tmp_Y
     LDY enemy_kind, x
@@ -614,13 +582,9 @@ unclump_3_4
     LDA #$00
     STA enemy_timer, x
     LDY enemy_index
-    LDA $D017
-    EOR enemies_sprite_mask, y
-    STA $D017
-    LDA $D01D
-    EOR enemies_sprite_mask, y
-    STA $D01D
-    AND enemies_sprite_mask, y
+    LDA vs_exp, x
+    EOR #$01
+    STA vs_exp, x
     BEQ pulse_small
     ; expanded: base position, sparks off
     LDA enemy_x
@@ -647,9 +611,7 @@ pulse_small
     LDX enemy_index
 pulse_spark
     ; small: sparks around it, switching variant every 4 frames
-    LDY enemy_index
-    LDA $D01D
-    AND enemies_sprite_mask, y
+    LDA vs_exp, x
     BNE pulse_end
     LDA enemy_timer, x
     AND #$03
@@ -662,23 +624,14 @@ pulse_spark
     ADC #SPARK_FIRST
     JMP .f_gen_spark_put
 
-; A = new_y, new_x / new_msb set, Y = enemy slot: sprite registers only
+; A = new_y, new_x / new_msb set, Y = enemy slot: virtual sprite only
 pulse_write
     STA new_y
-    TYA
-    ASL
-    TAX
+    STA vs_y, y
     LDA new_x
-    STA $D004, x
-    LDA new_y
-    STA $D005, x
-    LDA $D010
-    AND enemies_sprite_clear_mask, y
-    LDX new_msb
-    BEQ +
-    ORA enemies_sprite_mask, y
-+
-    STA $D010
+    STA vs_x, y
+    LDA new_msb
+    STA vs_msb, y
 pulse_end
     RTS
 
@@ -915,36 +868,24 @@ y_frac_only
 move_end
     RTS
 
-; Write enemy_x / enemy_msb to the sprite registers and the enemies array
+; Write enemy_x / enemy_msb to the virtual sprite and the enemies array
 .f_enemy_write_x
-    LDA enemy_index
-    ASL
-    TAY
-    LDA enemy_x
-    STA $D004, y
     LDY enemy_index
-    LDA $D010
-    AND enemies_sprite_clear_mask, y
-    LDX enemy_msb
-    BEQ +
-    ORA enemies_sprite_mask, y
-+
-    STA $D010
     LDX tmp_X
     LDA enemy_x
+    STA vs_x, y
     STA enemies+1, x
     LDA enemy_msb
+    STA vs_msb, y
     STA enemies+3, x
     RTS
 
-; Write enemy_y to the sprite register and the enemies array
+; Write enemy_y to the virtual sprite and the enemies array
 .f_enemy_write_y
-    LDA enemy_index
-    ASL
-    TAY
-    LDA enemy_y
-    STA $D005, y
+    LDY enemy_index
     LDX tmp_X
+    LDA enemy_y
+    STA vs_y, y
     STA enemies+2, x
     RTS
 
@@ -1117,7 +1058,7 @@ box_out2
     CLC
     ADC #$80
     LDX enemy_index
-    STA $07FA, x
+    STA vs_ptr, x
     ; update sprite in enemy array
     LDA tmp_A
     LDX enemy_array_index
@@ -1125,10 +1066,28 @@ box_out2
     LDX tmp_X
     RTS
 
+; Row / column of enemy_x / enemy_msb / enemy_y (not clipped to the screen).
+; Out: X = row, Y = column
 .f_get_enemy_sprite_row_column
-    CLC
-    ADC #$02
-    JSR .f_get_sprite_row_column
+    LDA enemy_x
+    SEC
+    SBC border_width_x
+    TAX
+    LDA enemy_msb
+    SBC #$00
+    LSR                     ; 9th bit -> carry
+    TXA
+    ROR
+    LSR
+    LSR
+    TAY
+    LDA enemy_y
+    SEC
+    SBC border_width_y
+    LSR
+    LSR
+    LSR
+    TAX
     RTS
 
 .f_exposion_animation
@@ -1139,9 +1098,8 @@ box_out2
     BNE +
     STA tmp_A
     LDY enemy_index
-    LDA $D015
-    AND enemies_sprite_clear_mask, y
-    STA $D015
+    LDA #$00
+    STA vs_on, y
     LDA tmp_A
     JMP ++
 +
@@ -1237,7 +1195,7 @@ AIM_YNEG  = %00000100
 
 ; start of each slot row in "enemies"
 slot_row
-    !byte 0, 5, 10, 15, 20, 25
+    !for i, 0, MAX_ENEMIES - 1 { !byte i * ENEMY_ROW_SIZE }
 
 ; atan in the first octant: q = min*32/max -> 0..8 (steps of 360/64 degrees)
 atan_tab

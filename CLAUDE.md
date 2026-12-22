@@ -22,23 +22,29 @@ L'utente scrive in italiano: rispondere in italiano.
 | `src/bullet.asm` | proiettili dell'eroe e collisioni con i nemici |
 | `src/hero.asm` | movimento eroe, collisione eroe/nemico (in lavorazione) |
 | `src/common.asm` | utility: riga/colonna di uno sprite, `get_char`/`put_char`, joystick |
+| `src/mux.asm` | multiplexer: 7 nemici (sprite virtuali `vs_xxx`) sugli sprite hardware 2–7 |
+| `src/hud.asm` | energia e vite nel bordo basso (sprite 3–7 riusati), urti, morte, nuova partita |
+| `src/hud_sprites.asm` | sprite dell'energia, messi negli slot liberi `$14`–`$16` |
 | `src/const.asm` | costanti: sprite, caratteri, `DIR_xxx`, `ATTR_xxx` |
 | `src/variables.asm` | variabili, nemici del livello 1, tabelle schermo, `char_attr` |
 | `src/sprite.asm`, `src/maze.asm` | vecchi file **non inclusi** nella build |
 | `resources/original/` | grafica originale di Hero (Remar) |
+| `src/level_keys.asm` | tasti di debug: F3 livello indietro, F5 avanti, F7 ricarica (`LEVEL_KEYS = 0` li toglie) |
 | `docs/claude/` | note di lavoro di Claude |
 | `tools/perf/` | misura del tempo per frame in linee raster (VICE) |
 
 Memoria: musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
-livelli compressi `$3000`–`$7FFF` (`LEVELS`), codice `$8000`–`$BFFF` (la ROM del BASIC è spenta
+livelli compressi `$3000`–`$85FF` (`LEVELS`), codice `$8600`–`$BFFF` (`CODE`) (la ROM del BASIC è spenta
 all'avvio, `$01=$36`: il gioco usa solo il KERNAL), mappa F1 a `$C000` (copia dello schermo),
 `$C400` (tabelle conteggio muri, generate all'avvio), `$C600` (variabili, `visited`).
 
 **Livelli**: tutti compressi in memoria insieme, elencati in `level_table` (`main.asm`); il
 corrente è `current_level` e `.f_load_level` copia la sua intestazione in `level_w`, `level_h`,
-`level_enemies`, `level_rooms`. Livello e stanza di partenza: `current_level` e `current_room` in `variables.asm`.
+`level_enemies`, `level_start` (stanza e posizione dell'eroe), `level_rooms`. Livello di partenza:
+`current_level` in `variables.asm`; `start_room` = `$00` usa la stanza dell'intestazione, un
+altro valore forza la stanza (solo per prove).
 Blocco livello (`src/levels/level_N.asm`): `+0` larghezza in stanze, `+1` altezza, `+2/+3`
-tabella nemici, `+4` stanze compresse a **1 bit per cella** (1 = muro, 0 = vuoto, bit 7 per
+tabella nemici, `+4` stanza di partenza, `+5` X, `+6` MSB, `+7` Y dell'eroe, `+8` stanze compresse a **1 bit per cella** (1 = muro, 0 = vuoto, bit 7 per
 primo), 125 byte a stanza, **riga per riga, da sinistra a destra**; poi i nemici (stanza, numero,
 voci SPRITE X Y MSB STRETCHED; stanze in ordine crescente, `$FF` in fondo).
 Stanza n (da 1) = `level_rooms + (n-1)*125`, decompressa direttamente sullo schermo al cambio
@@ -52,16 +58,18 @@ più). Niente export a mano. Vuoto `$3F` (quello del charset con le lettere), mu
 script si ferma se trova altri caratteri: barriere, power-up ecc. sono oggetti messi dal motore.
 In memoria i livelli stanno uno dopo l'altro come un unico file; la posizione dei nemici
 nell'intestazione è relativa all'inizio del livello.
-Livelli 2–5 (`level_2..5.ctm`, 4×4, 5×5, 6×6, 8×8 stanze come le dimensioni dell'originale):
-**segnaposto** con stanze originali generate da `tools/levels/make_placeholder_ctm.py NAME W H`
-(bordo, porte che combaciano, corridoio a croce), senza nemici: vanno ridisegnati in CharPad.
-Memoria: i 5 livelli compressi occupano circa 18,8 KB dei 20 KB a `$3000`–`$7FFF`; per altri
-livelli servirà un altro buco o un'altra compressione. Un solo `Hero.prg` con tutti i livelli: per
-provarne uno si cambia `current_level` (e `current_room`) in `variables.asm`. Le stanze dell'originale sono
-quadrate (20×20 blocchi da 16 px): vanno ridisegnate a mano per il 40×25 del C64.
+Livelli 1–6 (3×3, 4×4, 5×5, 6×6, 8×8, 4×1 stanze): **sono quelli originali di Remar**, muri e nemici
+letti da `hero.gmd` con `tools/levels/make_from_original.py` (scrive `level_N.ctm` e
+`src/levels/level_N.asm`; `--preview DIR` fa il confronto in PNG). Un blocco originale = 2 caratteri
+in larghezza; 5 righe su 20 vengono ripetute e i passaggi più bassi di 3 righe scavati, perché
+l'eroe del C64 è più alto. **Con `--force` sovrascrive i ritocchi fatti in CharPad.** Mancano perché
+il motore non li ha: annihilator e tetron (boss), porte, barriere, uscite del livello (bordo
+esterno chiuso), checkpoint, supergun, parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
+Memoria: livelli fino a `$835A`; se non bastano si sposta `CODE`. Per provare un livello si cambia
+`current_level` in `variables.asm`.
 
-Livello 1: sorgente `level_1.ctm` (mappa convertita da colonna 40×225 a griglia
-120×75). Non più usati: `resources/hero_levels_uncompressed.bin`,
+Livello 1: partenza dell'eroe e posizione del generator sono scelte a mano (`HERO`, `GENERATOR` nello
+script). La mappa disegnata da Tex è in git (commit `ff7dee3`). Non più usati: `resources/hero_levels_uncompressed.bin`,
 `resources/hero_levels_compressed.bin`, `resources/compress.py`.
 Sorgenti CharPad in `resources/src/Charset & Map`.
 
@@ -74,7 +82,7 @@ Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintill
 
 ## Nemici (`src/enemy.asm`)
 
-- Slot 0..5 → sprite hardware 2..7. Ogni slot ha una riga di 5 byte in `enemies`
+- Slot 0..6 → sprite virtuali di `src/mux.asm` (il codice dei nemici non scrive mai nel VIC). Ogni slot ha una riga di 5 byte in `enemies`
   (SPRITE, X, Y, MSB, HITS — formato condiviso con `bullet.asm`) più, indicizzati per slot,
   `enemy_kind`, `enemy_timer` (frame dalla comparsa), `enemy_angle` (0..63), posizione
   sub-pixel `en_xf/en_yf` e velocità 8.8 `en_vxl/vxh`, `en_vyl/vyh`.
@@ -105,6 +113,29 @@ con almeno 3 muri su 4-5 celle, così si vedono le porte). Gioco in pausa; apert
 lo schermo in 3 + 2 frame, poi una stanza per frame (~150 linee raster), così la musica non salta.
 F1 si legge solo a joystick fermo.
 
+## Multiplexing degli sprite (`src/mux.asm`, `src/hud.asm`)
+
+Sprite 0 = eroe, 1 = bolla (resta lì, scelta di Tex), 2–7 = nemici. Massimo 7 nemici per stanza.
+- `.f_mux_build` (fine logica) prepara la lista da mostrare, `.f_mux_show` (linea `$20`) la scrive
+  nel VIC, `.f_mux_irq` riusa il primo sprite finito per il 7° nemico (il più in basso). Se sono
+  troppo vicini in verticale se ne salta uno a turno per frame (sfarfallio leggero).
+- HUD: `.f_hud_show`, dalla linea `$FC`, nel bordo aperto da `.f_boder_irq`: 2 sprite per l'energia
+  (fino a 3 barre l'uno), 3 per le vite (casco, sprite `$05`). Nessun nemico oltre la linea `$FB`.
+  Il prossimo IRQ (linea `$FF`) va programmato **prima** di disegnare l'HUD: farlo dopo a volte
+  perdeva un frame intero.
+- **La logica di gioco è interrompibile** (CLI in `.f_game_irq`, `logic_busy` evita il rientro):
+  gli IRQ usano solo variabili proprie, la musica salva `$FB`–`$FE`, e chi modifica `$D010`/`$D015`
+  dal gioco deve farlo tra SEI e CLI.
+- Misurato con 7 nemici: logica finita entro la linea 198 circa; sfora solo al caricamento della
+  stanza o con molti proiettili insieme (in quel caso il frame di logica dura il doppio).
+
+## Energia e vite (`src/hud.asm`)
+
+5 barre (`MAX_ENERGY`), 3 vite (`MAX_LIVES`). Ogni urto contro un muro toglie una barra; tenere
+premuto contro il muro conta una volta sola (`hero_bumped`). A zero barre si perde una vita: energia
+piena e si riparte dalla stanza iniziale del livello. Finite le vite si torna al titolo. Da fare: contatto con i
+nemici, animazione della morte.
+
 ## Attributi dei caratteri
 
 `char_attr` (256 byte in `variables.asm`): flag `ATTR_SOLID_ENEMY`, `ATTR_SOLID_HERO`,
@@ -125,18 +156,22 @@ cd build && acme --msvc --maxerrors 99 -DDEBUG=1 -f cbm --cpu 6510 \
 
 ## Test senza interazione (VICE)
 
+**Una sola istanza di VICE alla volta** (richiesta di Tex): mai prove in parallelo. Più stanze si
+provano in sequenza, e prima di aprirne una nuova si chiude quella aperta da Claude (mai quelle
+aperte da Tex).
+
 ```sh
 x64sc -default -silent -sounddev dummy -warp -autostartprgmode 1 \
   -autostart Hero.prg -limitcycles 15000000 -exitscreenshot shot.png
 ```
 
-Exit code 1 è normale. Per provare una stanza: compilare una copia con `current_room`
+Exit code 1 è normale. Per provare una stanza: compilare una copia con `start_room`
 (in `variables.asm`) impostato alla stanza voluta (`tools/perf/bench.py` lo fa da solo).
-Partenza normale: livello 1, stanza 8 (`current_level` `$01`, `current_room` `$08`); se si
+Partenza normale: livello 1 (`current_level` `$01`, `start_room` `$00`); se si
 cambiano per una prova, rimetterli prima del commit. All'avvio la stanza di partenza mostra
 "LEVEL n" per 3 secondi (`.f_level_text_*` in `title.asm`, posizione `LEVEL_TEXT_ROW/COL`).
-Stanze con nemici nel livello 1: 1 (generator), 2 (reaver, hunter), 3 (drone, summoner),
-4 (2 drone, reaver), 5 (drone, crusher), 7 (3 drone), 9 (2 drone, reaver).
+Stanze con nemici nel livello 1: 1 (generator), 2 (reaver, hunter), 3 (drone, reaver, summoner),
+4 (drone, reaver), 5 (drone, crusher), 7 (3 drone), 9 (2 drone, reaver).
 
 ## Materiale originale
 
@@ -163,8 +198,9 @@ Note, analisi e appunti di Claude che non stanno in questo file vanno in `docs/c
 
 1. Formato di livello generico: fatto il blocco con intestazione, griglia X×Y e nemici come
    dati, tutti i livelli compressi in memoria, decompressa solo la stanza corrente. Mancano gli
-   oggetti per stanza come dati (sostituire `.f_customize_room_level_1`), stanza e posizione di
-   partenza nell'intestazione, il passaggio al livello successivo.
+   oggetti per stanza come dati (sostituire `.f_customize_room_level_1`; **deciso con Tex**: stesso
+   meccanismo per tutti i livelli, la mappa contiene solo i muri e gli oggetti si mettono sullo
+   schermo dopo il disegno della stanza), il passaggio al livello successivo.
 2. ~~Movimento nemici come nell'originale~~ (fatto). Mancano i proiettili nemici: colpo
    mirato dell'hunter, generator.
 3. Spawner/summoner: ogni 50 frame spara in direzione casuale, ogni 150 frame genera un drone

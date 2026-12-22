@@ -36,12 +36,18 @@
     LDA $D000, x ; sprite X coordinate
     SEC
     SBC border_width_x    
+    BCC ++++
     LSR
     LSR
     LSR
-    JMP ++++
-    LDA #$00 ; force 0
+    TAY
+    JMP +++++
 ++++
+    ; sprite partly under the left border: negative column ($FF = -1, $FE = -2)
+    LSR
+    LSR
+    LSR
+    ORA #%11100000
     TAY ; comlum
 
 ; calculate row

@@ -7,7 +7,7 @@ w = os.path.dirname(out)
 shutil.rmtree(w + '/b', ignore_errors=True)
 shutil.copytree(src + '/src', w + '/b/src'); shutil.copytree(src + '/resources', w + '/b/resources')
 p = w + '/b/src/variables.asm'; s = open(p).read()
-s, n = re.subn(r'(current_room\s*\n\s*!byte )\$[0-9A-Fa-f]+', lambda m: m.group(1) + '$' + room, s); assert n; open(p, 'w').write(s)
+s, n = re.subn(r'(start_room\s*\n\s*!byte )\$[0-9A-Fa-f]+', lambda m: m.group(1) + '$' + room, s); assert n; open(p, 'w').write(s)
 s, n = re.subn(r'(current_level[^\n]*\n\s*!byte )\$[0-9A-Fa-f]+', lambda m: m.group(1) + '$%02X' % int(level), s); assert n; open(p, 'w').write(s)
 p = w + '/b/src/title.asm'; s = open(p).read()   # skip title: start immediately
 s = s.replace('game_state\n    !byte STATE_TITLE', 'game_state\n    !byte STATE_PLAYING'); open(p, 'w').write(s)

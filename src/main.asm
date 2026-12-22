@@ -6,7 +6,9 @@
 !bin "../resources/Chubby_Chubby_SID_Chip.sid",,126
 
 *= $2000
-!bin "../resources/sprites.bin"
+!bin "../resources/sprites.bin", $14 * 64
+!source "src/hud_sprites.asm"
+!bin "../resources/sprites.bin", , $17 * 64
 
 *= $2800
 !bin "../resources/hero_charset.bin"
@@ -24,7 +26,9 @@ MAP_Q = $99
 ; Levels: all packed in memory, one after the other (src/levels/level_N.asm,
 ; format described there).
 ; The current one is current_level (variables.asm), read by .f_load_level.
-LEVELS      = $3000             ; packed levels, up to $7FFF
+LEVELS      = $3000             ; packed levels, up to CODE
+CODE        = $8600             ; game code, up to $BFFF
+LEVEL_HEADER = 8                ; bytes before the rooms
 ROOM_PACKED = 125               ; 1000 cells, 1 bit each
 *= LEVELS
 level_1
@@ -37,9 +41,11 @@ level_4
     !source "src/levels/level_4.asm"
 level_5
     !source "src/levels/level_5.asm"
+level_6
+    !source "src/levels/level_6.asm"
 levels_end
-!if levels_end > $8000 { !error "levels overlap the code at $8000" }
-LEVEL_COUNT = 5
+!if levels_end > CODE { !error "levels overlap the code: move CODE" }
+LEVEL_COUNT = 6
 
 
 *=$0801
@@ -47,8 +53,10 @@ LEVEL_COUNT = 5
 jmp main
 
 !set debug = $00
+; debug: $01 = F3 / F5 / F7 change or reload the level (level_keys.asm), $00 = off
+LEVEL_KEYS = $01
 
-*=$8000
+*=CODE
 
 border_width_x
     !byte $18
@@ -162,6 +170,14 @@ main
     rts
 
 .f_game_irq
+    JSR .f_mux_show         ; enemies on the sprites, next raster interrupt
+    ASL $d019
+    LDA logic_busy
+    BEQ +
+    JMP $ea7e               ; the logic of the last frame is still running
++
+    INC logic_busy
+    CLI                     ; from here on raster interrupts can stop the logic
 
     ; imposta la modalità 40 colonne, azzerando i registri di scroll
 
@@ -192,6 +208,9 @@ main
     JSR .f_title_step
     JMP game_irq_end
 game_playing
+    !if LEVEL_KEYS {
+        JSR .f_level_keys   ; debug: F3 / F5 / F7 change or reload the level
+    }
     JSR .f_map_key_check    ; F1 opens the map
     BEQ +
     JSR .f_map_open
@@ -201,6 +220,7 @@ game_playing
     CPX #$00
     BEQ no_refres_needed
     DEC refresh_room
+    JSR .f_clear_all_bullets
     JSR .f_draw_room
     JSR .f_customize_room
     JSR .f_position_enemies
@@ -211,6 +231,11 @@ no_refres_needed
     ; check the better order to do that
     
     JSR .f_move_hero
+    LDA game_state          ; game over: back to the title
+    CMP #STATE_PLAYING
+    BEQ +
+    JMP game_irq_end
++
     JSR .f_move_bullets
 
      ; hero shoot any two cycles to reduce number of bullents on the screen
@@ -233,61 +258,46 @@ no_refres_needed
     ; JSR .f_check_bullets_collision
 
 game_irq_end
+    LDA game_state
+    CMP #STATE_PLAYING
+    BNE +
+    JSR .f_mux_build        ; where the enemies are, for the next frame
++
     !ifdef debug {
-        LDY $d012
-        CPY $d012
-        BEQ *-3
         LDA #border_color
         STA $d020
     }
-
-    ; set next interrupt
-    LDA #$f8
-    STA $d012
-    LDA #<.f_boder_irq
-    LDX #>.f_boder_irq
-    STA $0314
-    STX $0315
-
-    ; reset interrupt
-    ASL $d019
-
+    SEI
+    DEC logic_busy
     JMP $ea7e
 
-.f_boder_irq
+logic_busy                  ; $01 = game logic running
+    !byte $00
 
-    !ifdef debug {
-        LDY $d012
-        CPY $d012
-        BEQ *-3
-        LDA #1
-        STA $d020
-    }
-    
+.f_boder_irq
+    ; first of all: the border opens only if this is written by line $FA
     LDA $d011
     AND #$77  ; set 24 rows mode
     STA $d011 
 
-    !ifdef debug {
-        LDY $d012
-        CPY $d012
-        BEQ *-3
-        LDA #border_color
-        STA $d020
-    }
-
-    ; set next interrupt
+    ; next interrupt: set it before the HUD, that is over just before line $FF
+    ; (setting it on line $FF would lose it, and a whole frame with it)
     LDA #$ff
     STA $d012
     LDA #<.f_end_irq
     LDX #>.f_end_irq
     STA $0314
     STX $0315
-
     ; reset interrupt
     ASL $d019
 
-  JMP $ea7e
+    JSR .f_hud_show         ; sprites 3..7 become energy and lives in the border
+
+    !ifdef debug {
+        LDA #border_color
+        STA $d020
+    }
+    JMP $ea7e
 
 .f_end_irq
     ; JSR .f_draw_bar
@@ -305,7 +315,20 @@ game_irq_end
     ORA #$08  ; set 25 rows mode
     STA $d011  
 
+    LDX #$03                ; the game logic may be using $FB-$FE
+-
+    LDA $FB, x
+    PHA
+    DEX
+    BPL -
     jsr $1003	; play
+    LDX #$00
+-
+    PLA
+    STA $FB, x
+    INX
+    CPX #$04
+    BNE -
 
     !ifdef debug {
         LDY $d012
@@ -437,9 +460,21 @@ draw_room_bit
     LDA ($FB), y
     ADC $FC
     STA level_enemies+1
+    LDX #$00                ; start room and position of the hero
+-
+    INY
+    LDA ($FB), y
+    STA level_start, x
+    INX
+    CPX #$04
+    BNE -
+    LDA start_room          ; test: start from another room
+    BEQ +
+    STA level_start
++
     LDA $FB
     CLC
-    ADC #$04
+    ADC #LEVEL_HEADER
     STA level_rooms
     LDA $FC
     ADC #$00
@@ -447,9 +482,9 @@ draw_room_bit
     RTS
 
 level_table_lo
-    !byte <level_1, <level_2, <level_3, <level_4, <level_5
+    !byte <level_1, <level_2, <level_3, <level_4, <level_5, <level_6
 level_table_hi
-    !byte >level_1, >level_2, >level_3, >level_4, >level_5
+    !byte >level_1, >level_2, >level_3, >level_4, >level_5, >level_6
 
 .f_customize_room
     LDA current_level
@@ -467,8 +502,8 @@ level_table_hi
     LDA hero_powerup
     CMP #$01
     BEQ +++    
-    LDX #$09 ; row
-    LDY #$12 ; column
+    LDX #$0A ; row (over the pedestal)
+    LDY #$13 ; column
     LDA #powerup
     JSR .f_put_char
     JMP +++
@@ -835,5 +870,8 @@ f_check_backgroud_collision_end
 !source "src/variables.asm"
 !source "src/title.asm"
 !source "src/map.asm"
+!source "src/mux.asm"
+!source "src/hud.asm"
+!source "src/level_keys.asm"
 
 !if * > $C000 { !error "the code overlaps the map buffer at $C000 (src/map.asm)" }

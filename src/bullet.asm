@@ -78,16 +78,14 @@
     ; bullet right
     INY
 ++
+    CPY #$28                ; out of the screen (column 40, or $FF on the left)
+    BCS +
     JSR .f_get_char
     CMP #wall
     BEQ +
     CMP #barrier
     BEQ +
     CMP #powerup
-    BEQ +
-    CPY #$FF
-    BEQ +
-    CPY #$27
     BEQ +
     LDA bullet_char
     JSR .f_put_char
@@ -103,6 +101,23 @@
     RTS
 +
     JSR .f_clear_bullet
+    RTS
+
+; All bullets off (new room: they would erase its walls)
+.f_clear_all_bullets
+    LDX #$00
+-
+    LDA bullets, x
+    CMP #$FF
+    BEQ +
+    LDA #free_bullet
+    STA bullets, x
+    TXA
+    CLC
+    ADC #$05
+    TAX
+    BNE -                   ; always
++
     RTS
 
 .f_clear_bullet
@@ -127,7 +142,9 @@
     CMP #$01
     BEQ +
     CMP #$FF ; end of array
-    BNE +++
+    BEQ hero_bullets_end
+    JMP +++
+hero_bullets_end
     RTS
 +
     ; init bullet data
@@ -144,6 +161,17 @@
     LDA bullets, x
     STA bullet_direction
 
+    ; lowest enemy Y that can still touch the bullet row: row * 8 + 50 + 8
+    LDA bullet_x
+    ASL
+    ASL
+    ASL
+    CLC
+    ADC #58
+    STA bullet_max_y
+    LDA #$00
+    STA bullet_spent
+
     ; loop enemies
     LDY #$00
     STY enemy_index
@@ -155,15 +183,16 @@
     CMP #$00
     BEQ +++
     CMP #sprite_exposion_frame_1
-    BEQ ++
-    CMP #sprite_exposion_frame_2
-    BEQ ++
-    CMP #sprite_exposion_frame_3
-    BEQ ++
-    CMP #sprite_enemy_killed
-    BEQ ++
+    BCS ++                  ; exploding / dead
 
     STA enemy_sprite
+    ; quick reject: the bullet row is above or below the enemy (7 rows for the
+    ; biggest one), so the full check runs only for a few enemies
+    LDA bullet_max_y
+    SEC
+    SBC enemies+2, y
+    CMP #72
+    BCS ++
     INY
     LDA enemies, y
     STA enemy_x
@@ -177,6 +206,8 @@
     LDA enemies, y
     STA enemy_hits
     JSR .f_check_enemy_bullet_collision
+    LDA bullet_spent
+    BNE +++                 ; a bullet hits one enemy only
 
 ++
     LDY tmp_Y ; <-- start of enememies matrix line
@@ -223,6 +254,7 @@
 
 ++
     ; Hit
+    INC bullet_spent
     LDA enemy_hits
     LDX hero_powerup
     CPX #$01
@@ -320,6 +352,11 @@
 ++
     LDA #$01 ; hit
     RTS
+
+bullet_max_y
+    !byte $00
+bullet_spent                ; $01 = the bullet has hit an enemy
+    !byte $00
 
 initial_x
     !byte $00

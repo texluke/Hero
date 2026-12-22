@@ -49,18 +49,20 @@
 .f_start_game
     LDA #STATE_PLAYING
     STA game_state
+    JSR .f_hero_new_game    ; room and enemies are drawn on the next frame
     LDA #$01
-    STA refresh_room        ; draw room and place enemies on the next frame
-    STA level_text_pending  ; and show "LEVEL n" in it
+    STA level_text_pending  ; show "LEVEL n" in it
+    SEI
     LDA $D015
     ORA #%00000001          ; enable hero sprite
     STA $D015
+    CLI
     RTS
 
 ; "LEVEL n" written in the start room when the game starts, removed after
 ; LEVEL_TEXT_FRAMES or when the hero leaves the room. Letters go only on
 ; empty cells (they are not solid), at LEVEL_TEXT_ROW / LEVEL_TEXT_COL.
-LEVEL_TEXT_ROW = 7
+LEVEL_TEXT_ROW = 8
 LEVEL_TEXT_COL = 16
 LEVEL_TEXT_FRAMES = 150     ; 3 seconds
 LEVEL_TEXT_POS = SCRN + LEVEL_TEXT_ROW * 40 + LEVEL_TEXT_COL

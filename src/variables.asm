@@ -14,8 +14,12 @@ tmp_Y
     !byte $00
 
 ; Room
-current_room 
-    !byte $08 ; start room
+current_room
+    !byte $00
+
+; test: $00 = start from the room in the level header, or a room number
+start_room
+    !byte $00
 
 refresh_room  ; set to $01 if screen need to be refreshed
     !byte $01
@@ -88,7 +92,7 @@ bullet_direction
     !byte $00
 
 ; Symbols
-current_level               ; start level (1..LEVEL_COUNT), with current_room
+current_level               ; start level (1..LEVEL_COUNT)
     !byte $01
 
 ; current level, from its header (.f_load_level)
@@ -100,6 +104,8 @@ level_enemies
     !word $0000
 level_rooms
     !word $0000
+level_start                 ; room, X, X msb, Y
+    !byte $00, $00, $00, $00
 room_bits
     !byte $00
 
@@ -141,7 +147,8 @@ enemies
     !byte   $00,    $00,    $00,    $00,    $00
     !byte   $00,    $00,    $00,    $00,    $00
     !byte   $00,    $00,    $00,    $00,    $00
-    !byte   $00,    $00,    $00,    $00,    $00    
+    !byte   $00,    $00,    $00,    $00,    $00
+    !byte   $00,    $00,    $00,    $00,    $00    ; MAX_ENEMIES rows
     !byte   $FF
 
 enemy_sprite

@@ -9,7 +9,7 @@ def sub(f, a, b, cnt=None):
     assert a in s, a
     s = s.replace(a, b) if cnt is None else s.replace(a, b, cnt); open(p, 'w').write(s)
 p0 = w + '/p/src/variables.asm'; t0 = open(p0).read()
-t0, n0 = re.subn(r'(current_room\s*\n\s*!byte )\$[0-9A-Fa-f]+', lambda m: m.group(1) + '$' + room, t0); assert n0; open(p0, 'w').write(t0)
+t0, n0 = re.subn(r'(start_room\s*\n\s*!byte )\$[0-9A-Fa-f]+', lambda m: m.group(1) + '$' + room, t0); assert n0; open(p0, 'w').write(t0)
 sub('title.asm', 'game_state\n    !byte STATE_TITLE', 'game_state\n    !byte STATE_PLAYING')
 sub('main.asm', '    JSR .f_show_title\n', '    JSR .f_start_game\n')
 import re

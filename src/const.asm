@@ -13,6 +13,10 @@ hunter_left = $10
 hunter_right = $11
 generator = $12
 summoner = $13
+sprite_energy_1 = $14        ; HUD (src/hud_sprites.asm)
+sprite_energy_2 = $15
+sprite_energy_3 = $16
+sprite_life = $05            ; helmet
 sprite_exposion_frame_1 = $18
 sprite_exposion_frame_2 = $19
 sprite_exposion_frame_3 = $1A
@@ -25,7 +29,7 @@ STATE_MAP     = 2
 
 ; enemies array: SPRITE, X, Y, MSB, HITS
 ENEMY_ROW_SIZE = 5
-MAX_ENEMIES = 6
+MAX_ENEMIES = 7              ; 6 hardware sprites, see src/mux.asm
 
 ; char attributes (flags in char_attr, one byte per char)
 ATTR_SOLID_ENEMY = %00000001   ; enemies cannot cross it
