@@ -148,6 +148,7 @@ main
     ; Title screen
     JSR .f_load_level
     JSR .f_map_init
+    JSR .f_eshots_init
     JSR .f_show_title
 
     lda #$00
@@ -958,6 +959,7 @@ touch_columns
 !source "src/hero.asm"
 !source "src/variables.asm"
 !source "src/title.asm"
+!source "src/info.asm"
 !source "src/map.asm"
 !source "src/mux.asm"
 !source "src/tetron.asm"

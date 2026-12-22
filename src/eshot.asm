@@ -9,6 +9,7 @@
 ; ** Who shoots, how often and how: kind_fire_xx at the end.
 ; *****************************************************************************
 MAX_ESHOTS = 16
+MAX_MINES  = 5
 
 ; all off (new room, new game)
 .f_eshots_clear
@@ -190,9 +191,16 @@ eshot_next_2
 ; New shot from eshot_x0 / eshot_y0. A = angle (0..63), eshot_speed = ESPEED_xxx.
 ; No free slot: no shot
 .f_eshot_new
+    LDX #MAX_ESHOTS - 1
+    BNE +                   ; always
+; The same for a mine: very slow, so they can take only some of the slots
+.f_eshot_mine
+    LDX #ESPEED_MINE
+    STX eshot_speed
+    LDX #MAX_MINES - 1
++
     AND #63
     STA eshot_t
-    LDX #MAX_ESHOTS - 1
 -
     LDA es_on, x
     BEQ +
@@ -214,23 +222,118 @@ eshot_next_2
     LSR
     LSR
     STA es_row, x
-    LDA eshot_t
-    ORA eshot_speed
-    TAY
-    LDA es_vel_lo, y
+    LDA eshot_speed
+    JSR .f_eshot_vel_ptr
+    LDY eshot_t
+    LDA ($FD), y
     STA es_vxl, x
-    LDA es_vel_hi, y
-    STA es_vxh, x
-    LDA eshot_t             ; vy(angle) = vx(angle - 16)
-    SEC
+    TYA
+    SEC                     ; vy(angle) = vx(angle - 16)
     SBC #16
     AND #63
-    ORA eshot_speed
     TAY
-    LDA es_vel_lo, y
+    LDA ($FD), y
     STA es_vyl, x
-    LDA es_vel_hi, y
+    TYA
+    ORA #64                 ; high bytes
+    TAY
+    LDA ($FD), y
     STA es_vyh, x
+    LDA eshot_t
+    ORA #64
+    TAY
+    LDA ($FD), y
+    STA es_vxh, x
+    RTS
+
+; A = ESPEED_xxx -> $FD/$FE = its table: vx for 64 angles, low then high bytes
+.f_eshot_vel_ptr
+    LSR
+    STA $FE
+    LDA #$00
+    ROR
+    STA $FD                 ; (carry clear)
+    LDA $FE
+    ADC #>ESHOT_VEL
+    STA $FE
+    RTS
+
+; At startup: build the tables in ESHOT_VEL, vx = speed * cos(angle)
+.f_eshots_init
+    LDX #NUM_ESPEEDS - 1
+eshots_init_speed
+    STX eshot_n
+    TXA
+    JSR .f_eshot_vel_ptr
+    LDY #63
+eshots_init_angle
+    ; |cos|: angles 0..16 of the table, sign in eshot_t
+    LDA #$00
+    STA eshot_t
+    TYA
+    CMP #33
+    BCC +
+    EOR #63                 ; 64 - angle (carry set)
+    ADC #$00
++
+    CMP #17
+    BCC +
+    INC eshot_t
+    EOR #$FF                ; 32 - angle (carry set)
+    ADC #32
++
+    TAX
+    LDA eshot_cos, x
+    STA eshot_row
+    LDX eshot_n
+    LDA eshot_speeds, x
+    STA eshot_col
+    ; A:eshot_row = eshot_row * eshot_col
+    LDA #$00
+    LDX #$08
+    LSR eshot_row
+-
+    BCC +
+    CLC
+    ADC eshot_col
++
+    ROR
+    ROR eshot_row
+    DEX
+    BNE -
+    ASL eshot_row           ; / 128 -> 8.8
+    ROL
+    STA eshot_row
+    LDA #$00
+    ROL
+    STA eshot_col
+    LDA eshot_t
+    BEQ +
+    LDA #$00
+    SEC
+    SBC eshot_row
+    STA eshot_row
+    LDA #$00
+    SBC eshot_col
+    STA eshot_col
++
+    LDA eshot_row
+    STA ($FD), y
+    TYA
+    ORA #64
+    TAY
+    LDA eshot_col
+    STA ($FD), y
+    TYA
+    AND #63
+    TAY
+    DEY
+    BPL eshots_init_angle
+    LDX eshot_n
+    DEX
+    BMI +
+    JMP eshots_init_speed
++
     RTS
 
 ; *****************************************************************************
@@ -323,6 +426,101 @@ fire_fan
     BNE -
     RTS
 
+; HUNTER: an aimed shot every time it aims
+.f_fire_hunter
+    LDA #ESPEED_HUNTER
+    STA eshot_speed
+    JSR .f_aim_angle
+    JMP .f_eshot_new
+
+; ANNIHILATOR: called every frame, enemy_fire_n = its timeline. It moves; a cross of 4
+; and a mine; it stops and aims; 3 shots in a row, each one faster, and a mine; it moves
+; again, once to the hero and once anywhere
+.f_fire_annihilator
+    LDA #T_MOVE + 1         ; the re-aim of .f_update_enemy is not used
+    STA enemy_timer, x
+    INC enemy_fire_n, x
+    LDA enemy_fire_n, x
+    CMP #ANNI_CROSS
+    BEQ anni_cross
+    CMP #ANNI_STOP
+    BEQ anni_stop
+    CMP #ANNI_SHOT_1
+    BEQ anni_shot_1
+    CMP #ANNI_SHOT_2
+    BEQ anni_shot_2
+    CMP #ANNI_SHOT_3
+    BEQ anni_shot_3
+    CMP #ANNI_END
+    BEQ anni_end
+    RTS
+anni_cross
+    LDA #ESPEED_ANNI
+    STA eshot_speed
+    LDA enemy_pattern, x    ; once diagonal, once straight
+    EOR #$01
+    ASL
+    ASL
+    ASL
+    STA eshot_angle
+    LDA #$04
+    STA eshot_n
+-
+    LDA eshot_angle
+    JSR .f_eshot_new
+    LDA eshot_angle
+    CLC
+    ADC #16
+    STA eshot_angle
+    DEC eshot_n
+    BNE -
+anni_mine
+    JSR .f_random
+    JMP .f_eshot_mine
+anni_stop
+    JSR .f_enemy_aim
+    LDX enemy_index
+    LDA #$00
+    STA en_vxl, x
+    STA en_vxh, x
+    STA en_vyl, x
+    STA en_vyh, x
+    RTS
+anni_shot_1
+    LDA #ESPEED_ANNI
+    JSR anni_shot
+    JMP anni_mine
+anni_shot_2
+    LDA #ESPEED_ANNI_2
+    BNE anni_shot           ; always
+anni_shot_3
+    LDA #ESPEED_ANNI_3
+anni_shot
+    STA eshot_speed
+    LDA enemy_angle, x
+    JMP .f_eshot_new
+anni_end
+    LDA #$00
+    STA enemy_fire_n, x
+    LDA enemy_pattern, x
+    EOR #$01
+    STA enemy_pattern, x
+    BEQ +
+    JMP .f_enemy_aim
++
+    JSR .f_random
+    AND #63
+    STA enemy_angle, x
+    JMP .f_enemy_set_velocity
+
+; frames (original steps * 1.25)
+ANNI_CROSS  = 50
+ANNI_STOP   = 100
+ANNI_SHOT_1 = 104
+ANNI_SHOT_2 = 108
+ANNI_SHOT_3 = 111
+ANNI_END    = 150
+
 GEN_FAN_EVERY = 5
 GEN_FAN_SHOTS = 9
 GEN_FAN_HALF  = 8               ; 45 degrees (64 = 360), 2 steps between the shots
@@ -330,22 +528,34 @@ GEN_FAN_HALF  = 8               ; 45 degrees (64 = 360), 2 steps between the sho
 ;                     DRONE  REAVER  CRUSHER  HUNTER  GENERATOR  SUMMONER  ANNIHILATOR
 ; frames between two shots (original steps * 1.25), 0 = it does not shoot
 kind_fire_every
-    !byte             0,     0,      0,       0,      100,       0,        0
+    !byte             0,     0,      0,       85,     100,       0,        1
 kind_fire_lo
-    !byte             0,     0,      0,       0,      <.f_fire_generator, 0, 0
+    !byte             0,     0,      0,       <.f_fire_hunter, <.f_fire_generator, 0, <.f_fire_annihilator
 kind_fire_hi
-    !byte             0,     0,      0,       0,      >.f_fire_generator, 0, 0
+    !byte             0,     0,      0,       >.f_fire_hunter, >.f_fire_generator, 0, >.f_fire_annihilator
 
-; speeds: start in es_vel (max 4), pixels per frame / 2 (our unit). Not * 0.8 as the
-; enemies: our hero is 25% faster than the original one, and so are the shots
-ESPEED_WILD  = 0
-ESPEED_AIMED = 64
-es_vel_lo
-    +vel_part 1.90 / 2, 0
-    +vel_part 1.70 / 2, 0
-es_vel_hi
-    +vel_part 1.90 / 2, 1
-    +vel_part 1.70 / 2, 1
+; speeds: pixels per frame = original pixels per step. Not * 0.8 as the enemies: our
+; hero is 25% faster than the original one, and so are the shots
+!macro espeed .s { !byte int(.s * 64.0 + 0.5) }     ; / 2 (our unit) * 128
+ESPEED_WILD   = 0
+ESPEED_AIMED  = 1
+ESPEED_HUNTER = 2
+ESPEED_ANNI   = 3
+ESPEED_ANNI_2 = 4
+ESPEED_ANNI_3 = 5
+ESPEED_MINE   = 6
+NUM_ESPEEDS   = 7
+eshot_speeds
+    +espeed 1.9
+    +espeed 1.7
+    +espeed 3.0
+    +espeed 2.6
+    +espeed 3.2
+    +espeed 3.8
+    +espeed 0.5
+eshot_cos
+    !for .a, 0, 16 { !byte int(255.0 * cos(float(.a) * 2.0 * PI / 64.0) + 0.5) }
+ESHOT_VEL = $C700           ; 128 bytes per speed, made by .f_eshots_init (max 8)
 
 ; position inside the cell (y & 3, x & 3) -> char: the last one cannot go further
 eshot_pos
@@ -379,6 +589,8 @@ es_col
 enemy_fire_t                ; per enemy slot: frames since the last shot, shots
     !fill MAX_ENEMIES, $00
 enemy_fire_n
+    !fill MAX_ENEMIES, $00
+enemy_pattern
     !fill MAX_ENEMIES, $00
 eshot_hit                   ; <> 0: a shot has hit the hero in this frame
     !byte $00

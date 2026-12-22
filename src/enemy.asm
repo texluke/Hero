@@ -139,6 +139,7 @@ enemies_positioning_completed
     STA enemy_timer, x
     STA enemy_fire_t, x
     STA enemy_fire_n, x
+    STA enemy_pattern, x
     STA enemy_angle, x
     STA en_xf, x
     STA en_yf, x
@@ -336,23 +337,13 @@ update_moving
     ; time to re-aim
     LDA #T_MOVE
     STA enemy_timer, x
-    LDY enemy_type
-    LDA kind_wander, y
-    BEQ +
-    JSR .f_random           ; half of the times: any direction
-    BPL +
-    AND #63
-    LDX enemy_index
-    STA enemy_angle, x
-    JSR .f_enemy_set_velocity
-    JMP update_tick
-+
     JSR .f_enemy_aim
     JSR .f_enemy_unclump
 update_tick
     LDX enemy_index
     INC enemy_timer, x
 update_move_only
+    JSR .f_enemy_fire
     JMP .f_enemy_move
 update_enemy_end
     RTS
@@ -1201,9 +1192,6 @@ kind_box_y0
 kind_box_y1
     !byte             $12,             $12,             $12,              $14,             $14,        $14,  $23
 
-; $01 = half of the times it does not aim at the hero but goes anywhere
-kind_wander
-    !byte             0,               0,               0,                0,               0,          0,  1
 ; from the corner of the sprite to the point that aims: its center for the big ones
 kind_aim_x
     !byte             0,               0,               0,                0,               12,          0,  12

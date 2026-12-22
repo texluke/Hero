@@ -10,6 +10,7 @@
     STA game_state
     LDA #$00
     STA title_fire_released ; wait for a release before accepting fire
+    STA info_page
     STA $D015               ; no sprites on the title
 
     LDX #$00
@@ -27,9 +28,12 @@
 +
     INX
     BNE -
-    RTS
+    LDA #<info_text_title   ; "press i for instructions"
+    LDX #>info_text_title
+    JMP .f_info_text
 
-; Called by the game IRQ every frame while on the title screen
+; Called by the game IRQ every frame while on the title screen (and on the pages
+; of the instructions, src/info.asm)
 ; Fire (joystick port 2, bit 4 of $DC00, 0 = pressed) starts the game,
 ; but only after it has been released once.
 .f_title_step
@@ -39,7 +43,7 @@
     ; fire not pressed
     LDA #$01
     STA title_fire_released
-    RTS
+    JMP .f_info_step
 +
     LDA title_fire_released
     BNE .f_start_game
@@ -47,6 +51,7 @@
 
 ; Leave the title screen and start playing from the current room
 .f_start_game
+    JSR .f_info_sprites_off
     LDA #STATE_PLAYING
     STA game_state
     JSR .f_hero_new_game    ; room and enemies are drawn on the next frame

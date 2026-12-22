@@ -19,6 +19,7 @@ L'utente scrive in italiano: rispondere in italiano.
 |---|---|
 | `src/main.asm` | entry point, layout memoria, IRQ raster e game loop (`.f_game_irq`), disegno stanza |
 | `src/enemy.asm` | setup nemici della stanza, movimento, **tabelle dei tipi di nemico** |
+| `src/info.asm` | istruzioni: tasto I nel titolo, 2 pagine (come si gioca, nemici con i colpi da `kind_hits`) |
 | `src/eshot.asm` | colpi dei nemici: chi spara e come (`kind_fire_xx`), movimento, danno |
 | `src/bullet.asm` | proiettili dell'eroe e collisioni con i nemici |
 | `src/hero.asm` | movimento eroe, collisione eroe/nemico (in lavorazione) |
@@ -42,7 +43,7 @@ Tetron). Dopo ogni modifica: `python3 tools/sprites/pack_sprites.py`, che scrive
 Memoria: Tetron `$0840`–`$0E3F` (24 sprite), musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
 livelli compressi `$3000`–`$85FF` (`LEVELS`), codice `$8600`–`$BFFF` (`CODE`) (la ROM del BASIC è spenta
 all'avvio, `$01=$36`: il gioco usa solo il KERNAL), mappa F1 a `$C000` (copia dello schermo),
-`$C400` (tabelle conteggio muri, generate all'avvio), `$C600` (variabili, `visited`).
+`$C400` (tabelle conteggio muri, generate all'avvio), `$C600` (variabili, `visited`), `$C700` (velocità dei colpi).
 
 **Livelli**: tutti compressi in memoria insieme, elencati in `level_table` (`main.asm`); il
 corrente è `current_level` e `.f_load_level` copia la sua intestazione in `level_w`, `level_h`,
@@ -113,17 +114,20 @@ Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintill
 - **Colpi dei nemici** (`src/eshot.asm`): caratteri, non sprite. Pallino 4×4 in 9 posizioni dentro la cella (passi di
   2 pixel, caratteri `$AB`–`$BC`), massimo `MAX_ESHOTS` = 16, angolo libero, unità di 2 pixel. Passano sotto a scritte,
   scintille e cuori, si fermano sui muri; colpito l'eroe (`eshot_hit`) il danno lo dà `.f_check_hero_enemy_collision`.
-  Per far sparare un tipo: `kind_fire_every` + una routine in `kind_fire_lo/hi`. Fatto il generator (un colpo a caso + uno
-  mirato ogni 100 frame, la quinta volta ventaglio di 9). Misurato: circa 5 linee raster a colpo, 79 con 16.
+  Per far sparare un tipo: `kind_fire_every` + una routine in `kind_fire_lo/hi`. Generator: un colpo a caso + uno
+  mirato ogni 100 frame, la quinta volta ventaglio di 9. Hunter: un colpo mirato ogni 85 frame. Annihilator: ciclo di 150
+  frame (`ANNI_xxx`): croce di 4 + mina, si ferma e mira, raffica di 3 + mina, riparte verso l'eroe o a caso. Le mine
+  usano al massimo `MAX_MINES` posti. Velocità (`ESPEED_xxx`) = valori originali senza ×0,8, perché il nostro eroe è più
+  veloce del 25%; tabelle generate all'avvio in `$C700`–`$CA7F` (128 byte per velocità). Misurato: circa 5 linee raster a colpo, 79 con 16.
 - **Budget per frame**: al massimo un nemico mira per frame (`aim_token`); i muri si
   controllano solo quando il bordo del riquadro entra in una nuova cella; solidità da
   `char_attr`. Misurato: `.f_move_enemies` ≤ ~47 linee raster con 3 nemici (prima 103–110).
   Strumenti in `tools/perf/`.
 - **Annihilator** (mini-boss, livelli 3–5): uno sprite ingrandito
-  (slot `$14`–`$17`; le barre dell'HUD sono a `$0E40`), 64 colpi; metà delle volte va in direzione casuale
-  (`kind_wander`). Mancano i suoi colpi.
+  (slot `$14`–`$17`; le barre dell'HUD sono a `$0E40`), 64 colpi; si muove e spara con `.f_fire_annihilator`
+  (`eshot.asm`).
 - La posizione dei nemici in `hero.gmd` è il **centro** dello sprite.
-- Da fare: colpo mirato dell'hunter, spawner (spara e genera nemici),
+- Da fare: spawner (spara e genera nemici),
   difficoltà Easy.
 
 ## Mappa (F1, `src/map.asm`)
@@ -235,8 +239,8 @@ Note, analisi e appunti di Claude che non stanno in questo file vanno in `docs/c
    dati, tutti i livelli compressi in memoria, decompressa solo la stanza corrente. Oggetti per stanza
    come dati: fatti barriere e supergun, stesso meccanismo per tutti i livelli (la mappa contiene solo
    i muri, scelta di Tex); anche porte e uscite; mancano i checkpoint.
-2. ~~Movimento nemici come nell'originale~~ (fatto). Proiettili nemici: fatto il generator, manca il
-   colpo mirato dell'hunter.
+2. ~~Movimento nemici come nell'originale~~ (fatto). Proiettili nemici: fatti generator, hunter e
+   annihilator.
 3. Spawner/summoner: ogni 50 frame spara in direzione casuale, ogni 150 frame genera un drone
    o un reaver negli slot liberi (max 3 per tipo). Valori da v6, difficoltà Normal.
 4. ~~Eroe e proiettili su `char_attr`~~ (fatto).
