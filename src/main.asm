@@ -32,6 +32,21 @@ MAP_Q = $99
 !byte %01100110, %11111111, %11111111, %11111111, %01111110, %00111100, %00011000, 0
 ; char $AA: door
 !fill 8, %01011010
+; chars $AB-$BC: enemy shots, 4x4 pixels at 0, 2, 4 (rows, then columns), big and small
+!for .s, 0, 1 {
+    !for .y, 0, 2 {
+        !for .x, 0, 2 {
+            !fill .y * 2, 0
+            !if .s = 0 {
+                !byte %01100000 >> (.x * 2), %11110000 >> (.x * 2), %11110000 >> (.x * 2), %01100000 >> (.x * 2)
+            } else {
+                !byte 0, %01100000 >> (.x * 2), %01100000 >> (.x * 2), 0
+            }
+            !fill 4 - .y * 2, 0
+        }
+    }
+}
+!if * > $3000 { !error "the charset overlaps the levels" }
 
 ; Levels: all packed in memory, one after the other (src/levels/level_N.asm,
 ; format described there).
@@ -231,6 +246,7 @@ game_playing
     BEQ no_refres_needed
     DEC refresh_room
     JSR .f_clear_all_bullets
+    JSR .f_eshots_clear
     JSR .f_draw_room
     JSR .f_place_objects
     JSR .f_position_enemies
@@ -264,6 +280,7 @@ no_refres_needed
     JSR .f_check_hero_bullets_collision    
     JSR .f_move_enemies    
     JSR .f_tetron_move
+    JSR .f_move_eshots
     JSR .f_check_hero_enemy_collision ; last: it may end the game or change room
             
     ; JSR .f_check_bullets_collision
@@ -937,6 +954,7 @@ touch_columns
 !source "src/common.asm"
 !source "src/const.asm"
 !source "src/enemy.asm"
+!source "src/eshot.asm"
 !source "src/hero.asm"
 !source "src/variables.asm"
 !source "src/title.asm"

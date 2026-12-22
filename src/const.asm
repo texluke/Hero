@@ -78,6 +78,11 @@ wall = $40
 ; level customization
 powerup = $53
 barrier = $54
+; enemy shots (src/eshot.asm, drawn in main.asm): 9 positions, big and small ball
+ESHOT_BIG   = $AB
+ESHOT_SMALL = ESHOT_BIG + 9
+ESHOT_FIRST = ESHOT_BIG
+ESHOT_END   = ESHOT_BIG + 18
 door = $AA                   ; opened by the boss of the level
 heart = $A9                  ; after the map chars (main.asm)
 obj_tetron = $FF             ; objects table: not a char, the boss (tetron.asm)

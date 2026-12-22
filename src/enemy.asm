@@ -137,6 +137,8 @@ enemies_positioning_completed
     STA enemy_kind, x
     LDA #$00
     STA enemy_timer, x
+    STA enemy_fire_t, x
+    STA enemy_fire_n, x
     STA enemy_angle, x
     STA en_xf, x
     STA en_yf, x
@@ -285,6 +287,7 @@ move_enemies_end
 +
     CMP #BEH_PULSE
     BNE +
+    JSR .f_enemy_fire
     JMP .f_enemy_pulse
 +
     LDA enemy_timer, x
@@ -355,9 +358,16 @@ update_enemy_end
     RTS
 
 ; *****************************************************************************
-; ** AIM: angle (0..63, 0 = right, 16 = down) from the enemy to the hero
+; ** AIM: turn the enemy to the hero, at the speed of its kind
 ; *****************************************************************************
 .f_enemy_aim
+    JSR .f_aim_angle
+    LDX enemy_index
+    STA enemy_angle, x
+    JMP .f_enemy_set_velocity
+
+; A = angle (0..63, 0 = right, 16 = down) from the enemy to the hero
+.f_aim_angle
     LDA #$00
     STA aim_oct
     ; dx = hero x - enemy x (9 bit, signed result)
@@ -477,9 +487,7 @@ aim_angle_ready
 +
     LDA aim_t
     AND #63
-    LDX enemy_index
-    STA enemy_angle, x
-    ; fall through
+    RTS
 
 ; Velocity from enemy_angle[slot] and the kind speed (vel_lo / vel_hi tables),
 ; then face the sprite. vy(angle) = vx(angle - 16)
@@ -626,10 +634,8 @@ unclump_3_4
     RTS
 
 ; *****************************************************************************
-; ** PULSE (generator): every GEN_PULSE_FRAMES toggle the 2x expansion.
-; ** The normal size sprite is moved by +PULSE_DX/+PULSE_DY so it stays centered
-; ** on the expanded one. The base position in "enemies" never changes, so the
-; ** bullet collision stays the same (see .f_enemy_base_row_column).
+; ** PULSE (generator): still, its two pictures alternate and the lightning around
+; ** it changes. Its shots: .f_fire_generator (src/eshot.asm)
 ; *****************************************************************************
 .f_enemy_pulse
     LDX enemy_index
@@ -1200,9 +1206,9 @@ kind_wander
     !byte             0,               0,               0,                0,               0,          0,  1
 ; from the corner of the sprite to the point that aims: its center for the big ones
 kind_aim_x
-    !byte             0,               0,               0,                0,               0,          0,  12
+    !byte             0,               0,               0,                0,               12,          0,  12
 kind_aim_y
-    !byte             0,               0,               0,                0,               0,          0,  10
+    !byte             0,               0,               0,                0,               10,          0,  10
 
 BOSS_FLASH = 7              ; frames of flashing after a hit (odd: it ends visible)
 

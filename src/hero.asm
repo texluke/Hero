@@ -419,6 +419,12 @@ HERO_SAFE   = 50                ; frames (1 second)
     CLI
     RTS
 check_enemies
+    LDA eshot_hit               ; hit by a shot (src/eshot.asm)
+    BEQ +
+    LDA #$00
+    STA eshot_hit
+    JMP .f_hero_hurt
++
     LDA tet_on
     BEQ +
     LDA tet_x
