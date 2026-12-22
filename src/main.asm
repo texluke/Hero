@@ -46,6 +46,8 @@ MAP_Q = $99
         }
     }
 }
+; chars $BD-$DC: lasers
+!bin "../resources/laser_chars.bin"
 !if * > $3000 { !error "the charset overlaps the levels" }
 
 ; Levels: all packed in memory, one after the other (src/levels/level_N.asm,
@@ -68,6 +70,7 @@ level_5
     !source "src/levels/level_5.asm"
 level_6
     !source "src/levels/level_6.asm"
+!source "src/ending.asm"
 levels_end
 !if levels_end > CODE { !error "levels overlap the code: move CODE" }
 LEVEL_COUNT = 6
@@ -257,7 +260,10 @@ no_refres_needed
     JSR .f_level_text_step
     ; check the better order to do that
     
+    LDA tet_dying           ; the last boss is exploding: nobody moves
+    BNE hero_waits
     JSR .f_move_hero
+hero_waits
     LDA game_state          ; game over: back to the title
     CMP #STATE_PLAYING
     BEQ +
@@ -275,16 +281,20 @@ no_refres_needed
 +
     LDX #$00
     STX hero_shoot_wait    
+    LDA tet_dying
+    BNE ++
     JSR .f_hero_shooting
 ++   
     
     JSR .f_check_hero_bullets_collision    
     JSR .f_move_enemies    
     JSR .f_tetron_move
+    LDA game_state          ; the ending has begun
+    CMP #STATE_PLAYING
+    BNE game_irq_end
     JSR .f_move_eshots
     JSR .f_check_hero_enemy_collision ; last: it may end the game or change room
             
-    ; JSR .f_check_bullets_collision
 
 game_irq_end
     LDA game_state
@@ -542,6 +552,7 @@ level_table_hi
 .f_place_objects
     LDA #$00
     STA tet_on
+    STA tet_dying
     LDA #$00
 .f_place_objects_only
     STA object_only
@@ -765,59 +776,6 @@ get_shooting_char_end
     RTS
 +
     LDA #bullet_low_right_powerup
-    RTS
-
-.f_check_bullets_collision
-    ; loop on all enemies
-
-    LDA $D01F
-    CMP #$00
-    BEQ nob_collision
-    ; sprite to backgroup collision
-    LDA #$01
-nob_collision
-    ; LDA #$04
-    ; JSR .f_get_sprite_row_column
-    ; LDA #04
-    ; JSR .f_put_char
-    ; LDA #$03
-    ; JSR .f_get_sprite_row_column
-    ; LDA #$03
-    ; JSR .f_put_char
-    ; LDA #$02
-    ; JSR .f_get_sprite_row_column
-    ; LDA #$02
-    ; JSR .f_put_char
-
-
-
-;     LDX #$02
-; check_next_enemy
-;     LDA enemy_sprites, x
-;     CMP #$FF
-;     BEQ bullets_collision_end
-;     CMP #$00
-;     BEQ go_next_enemy
-
-;     STX tmp_X
-;     STA tmp_A
-;     TXA
-;     JSR .f_get_sprite_row_column
-;     LDA #$01
-;     JSR .f_put_char
-
-;     LDA tmp_A
-;     LDX tmp_X
-; go_next_enemy
-;     TXA
-;     CLC
-;     ADC #$05
-;     TAX
-;     JMP check_next_enemy
-; bullets_collision_end
-    RTS
-
-.f_check_enemies_collision
     RTS
 
 .f_check_backgroud_collision

@@ -83,6 +83,9 @@ ESHOT_BIG   = $AB
 ESHOT_SMALL = ESHOT_BIG + 9
 ESHOT_FIRST = ESHOT_BIG
 ESHOT_END   = ESHOT_BIG + 18
+; Tetron's lasers (resources/laser_chars.bin): 8 directions x 2x2 chars
+LASER_FIRST = ESHOT_END
+LASER_END   = LASER_FIRST + 32
 door = $AA                   ; opened by the boss of the level
 heart = $A9                  ; after the map chars (main.asm)
 obj_tetron = $FF             ; objects table: not a char, the boss (tetron.asm)

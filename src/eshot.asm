@@ -22,6 +22,18 @@ MAX_MINES  = 5
     BPL -
     RTS
 
+; The same, taking them away from the screen too
+.f_eshots_remove
+    LDX #MAX_ESHOTS - 1
+-
+    LDA es_on, x
+    BEQ +
+    JSR .f_eshot_erase
++
+    DEX
+    BPL -
+    BMI .f_eshots_clear     ; always
+
 ; Called every frame. A shot on the hero only sets eshot_hit: the damage is given
 ; by .f_check_hero_enemy_collision, last of the frame
 .f_move_eshots
@@ -103,6 +115,13 @@ eshot_next
     LSR
     LSR
     STA eshot_col
+    LDA #$00
+    STA eshot_core
+    LDA es_look, x
+    BEQ +
+    JMP eshot_laser
++
+    LDA eshot_col
     CMP es_col, x
     BNE eshot_new_cell
     LDA eshot_row
@@ -148,11 +167,15 @@ eshot_check_hero
     LDA hero_safe
     BNE eshot_next_2
     LDA es_x, x
+    CLC
+    ADC eshot_core
     SEC
     SBC eshot_hero_x
     CMP #(HERO_BOX_X1 - HERO_BOX_X0 + 3) / 2 + 1
     BCS eshot_next_2
     LDA es_y, x
+    CLC
+    ADC eshot_core
     SEC
     SBC eshot_hero_y
     CMP #(HERO_BOX_Y1 - HERO_BOX_Y0 + 3) / 2 + 1
@@ -170,8 +193,106 @@ eshot_over
 eshot_next_2
     JMP eshot_next
 
+; ---------- laser: 2x2 chars, its position is the top left corner. It moves by whole
+; ---------- cells: it is fast. Only the middle hits and is stopped by the walls
+eshot_laser
+    LDA es_x, x
+    CMP #156                ; it needs 2 columns and 2 rows
+    BCS eshot_laser_off
+    LDA es_y, x
+    CMP #96
+    BCS eshot_laser_off
+    CLC
+    ADC #$02
+    STA eshot_core          ; ($02 later)
+    LSR
+    LSR
+    TAY
+    LDA ScreenRAMRowTableLow, y
+    STA $FD
+    LDA ScreenRAMRowTableHigh, y
+    STA $FE
+    LDA es_x, x
+    CLC
+    ADC #$02
+    LSR
+    LSR
+    TAY
+    LDA ($FD), y
+    TAY
+    LDA char_attr, y
+    AND #ATTR_SOLID_ENEMY
+    BNE eshot_laser_off
+    LDA #$02
+    STA eshot_core
+    LDA eshot_row
+    CMP es_row, x
+    BNE +
+    LDA eshot_col
+    CMP es_col, x
+    BEQ ++
++
+    JSR .f_eshot_erase
+    LDA eshot_row
+    STA es_row, x
+    LDA eshot_col
+    STA es_col, x
+++
+    LDA #$01
+    JSR .f_laser_cells
+    JMP eshot_check_hero
+eshot_laser_off
+    JMP eshot_off
+
+; Draw (A = $01) or erase ($00) the 4 cells of laser X, only where there is nothing
+; else. Keeps X
+.f_laser_cells
+    STA laser_draw
+    LDA es_look, x
+    STA laser_char
+    LDY es_row, x
+    JSR laser_row
+    INY
+laser_row
+    LDA ScreenRAMRowTableLow, y
+    STA $FD
+    LDA ScreenRAMRowTableHigh, y
+    STA $FE
+    STY eshot_t
+    LDY es_col, x
+    JSR laser_cell
+    INY
+    JSR laser_cell
+    LDY eshot_t
+    RTS
+laser_cell
+    LDA ($FD), y
+    CMP #empty
+    BEQ +
+    CMP #LASER_FIRST
+    BCC ++
+    CMP #LASER_END
+    BCS ++
++
+    LDA laser_draw
+    BEQ +
+    LDA laser_char
+    BNE +++                 ; always
++
+    LDA #empty
++++
+    STA ($FD), y
+++
+    INC laser_char
+    RTS
+
 ; Take shot X away from its cell, if it is drawn there. Keeps X
 .f_eshot_erase
+    LDA es_look, x
+    BEQ +
+    LDA #$00
+    BEQ .f_laser_cells      ; always
++
     LDY es_row, x
     LDA ScreenRAMRowTableLow, y
     STA $FD
@@ -212,6 +333,7 @@ eshot_next_2
     LDA #$00
     STA es_xf, x
     STA es_yf, x
+    STA es_look, x
     LDA eshot_x0
     STA es_x, x
     LSR
@@ -244,6 +366,45 @@ eshot_next_2
     TAY
     LDA ($FD), y
     STA es_vxh, x
+    RTS
+
+; New laser: as .f_eshot_new, but A = angle also gives its picture
+.f_laser_new
+    AND #63
+    JSR .f_eshot_new
+    TXA
+    BMI +                   ; no free slot
+    LDA eshot_t             ; direction 0..7 -> first of its 4 chars
+    CLC
+    ADC #$04
+    LSR
+    AND #%00011100
+    CLC
+    ADC #LASER_FIRST
+    STA es_look, x
+    LDA es_x, x             ; from the ball to its top left corner
+    SEC
+    SBC #$02
+    STA es_x, x
+    CMP #156
+    BCS ++
+    LSR
+    LSR
+    STA es_col, x
+    LDA es_y, x
+    SEC
+    SBC #$02
+    STA es_y, x
+    CMP #96
+    BCS ++
+    LSR
+    LSR
+    STA es_row, x
++
+    RTS
+++
+    LDA #$00                ; out of the screen
+    STA es_on, x
     RTS
 
 ; A = ESPEED_xxx -> $FD/$FE = its table: vx for 64 angles, low then high bytes
@@ -353,7 +514,17 @@ eshots_init_angle
 ++
     LDA #$00
     STA enemy_fire_t, x
-    ; the shot starts in the point that aims, the center of the enemy
+    JSR .f_eshot_origin
+    LDA kind_fire_lo, y
+    STA eshot_jump + 1
+    LDA kind_fire_hi, y
+    STA eshot_jump + 2
+eshot_jump
+    JMP $0000
+
+; Y = kind: eshot_x0 / y0 = the point that aims, the center of the enemy at
+; enemy_x / msb / y. Keeps X and Y
+.f_eshot_origin
     LDA enemy_x
     CLC
     ADC kind_aim_x, y
@@ -376,12 +547,7 @@ eshots_init_angle
     SBC #50 - 10 + 2
     LSR
     STA eshot_y0
-    LDA kind_fire_lo, y
-    STA eshot_jump + 1
-    LDA kind_fire_hi, y
-    STA eshot_jump + 2
-eshot_jump
-    JMP $0000
+    RTS
 
 ; GENERATOR: a wild shot in the 90 degrees in front of it and an aimed one; every
 ; 5th time a fan of 9 instead. In front = towards the far side of the room
@@ -584,28 +750,27 @@ eshot_pos
     !byte 6, 7, 8, 8
     !byte 6, 7, 8, 8
 
-es_on
-    !fill MAX_ESHOTS, $00
-es_xf
-    !fill MAX_ESHOTS, $00
-es_x
-    !fill MAX_ESHOTS, $00
-es_yf
-    !fill MAX_ESHOTS, $00
-es_y
-    !fill MAX_ESHOTS, $00
-es_vxl
-    !fill MAX_ESHOTS, $00
-es_vxh
-    !fill MAX_ESHOTS, $00
-es_vyl
-    !fill MAX_ESHOTS, $00
-es_vyh
-    !fill MAX_ESHOTS, $00
-es_row                      ; cell where it is
-    !fill MAX_ESHOTS, $00
-es_col
-    !fill MAX_ESHOTS, $00
+; per shot, in the free RAM after the speed tables (es_on: .f_eshots_clear, the others
+; are written by .f_eshot_new)
+ES_VARS = $CA80
+es_on    = ES_VARS + 0 * MAX_ESHOTS
+es_xf    = ES_VARS + 1 * MAX_ESHOTS
+es_x     = ES_VARS + 2 * MAX_ESHOTS
+es_yf    = ES_VARS + 3 * MAX_ESHOTS
+es_y     = ES_VARS + 4 * MAX_ESHOTS
+es_vxl   = ES_VARS + 5 * MAX_ESHOTS
+es_vxh   = ES_VARS + 6 * MAX_ESHOTS
+es_vyl   = ES_VARS + 7 * MAX_ESHOTS
+es_vyh   = ES_VARS + 8 * MAX_ESHOTS
+es_row   = ES_VARS + 9 * MAX_ESHOTS                      ; cell where it is
+es_col   = ES_VARS + 10 * MAX_ESHOTS
+es_look  = ES_VARS + 11 * MAX_ESHOTS                     ; $00 = ball, or the first char of a laser
+laser_draw
+    !byte $00
+laser_char
+    !byte $00
+eshot_core                  ; from the position to the part that hits
+    !byte $00
 enemy_fire_t                ; per enemy slot: frames since the last shot, shots
     !fill MAX_ENEMIES, $00
 enemy_fire_n

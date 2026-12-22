@@ -25,7 +25,8 @@ L'utente scrive in italiano: rispondere in italiano.
 | `src/hero.asm` | movimento eroe, collisione eroe/nemico (in lavorazione) |
 | `src/common.asm` | utility: riga/colonna di uno sprite, `get_char`/`put_char`, joystick |
 | `src/mux.asm` | multiplexer: 7 nemici (sprite virtuali `vs_xxx`) sugli sprite hardware 2–7 |
-| `src/tetron.asm` | Tetron, il boss finale: 2×3 sprite, pose, movimento |
+| `src/tetron.asm` | Tetron, il boss finale: 2×3 sprite, pose, movimento, laser, colpi subiti, morte |
+| `src/ending.asm` | testo del finale (sta dopo i livelli, mostrato da `.f_show_ending` di `info.asm`) |
 | `src/hud.asm` | energia e vite nel bordo basso (sprite 3–7 riusati), urti, morte, nuova partita |
 | `src/hud_sprites.asm` | sprite dell'energia, messi negli slot liberi `$14`–`$16` |
 | `src/const.asm` | costanti: sprite, caratteri, `DIR_xxx`, `ATTR_xxx` |
@@ -59,7 +60,7 @@ schermo dopo i muri; `powerup` salta se già preso, `barrier` se il generator è
 **Boss, porte, uscite**: il boss del livello ha il bit 7 di STRETCHED nella tabella nemici (primo della sua
 stanza); quando muore `doors_open` = 1, le porte spariscono e non torna più fino a un nuovo livello. **Uscita** =
 qualsiasi varco nel bordo esterno del livello: attraversarlo chiama `.f_next_level` (`hero.asm`). Dopo il
-6 si torna all'1 (il 6 non ha uscite: finirà col Tetron). Verificato: tutti i livelli si completano.
+6 si torna all'1 (il 6 non ha uscite: finisce con la morte del Tetron). Verificato: tutti i livelli si completano.
 Stanza n (da 1) = `level_rooms + (n-1)*125`, decompressa direttamente sullo schermo al cambio
 stanza (`.f_draw_room`); destra/sinistra ±1, su/giù ±larghezza.
 Flusso: **sorgente** = un progetto CharPad per livello, tutti con lo stesso charset, con la
@@ -76,8 +77,8 @@ letti da `hero.gmd` con `tools/levels/make_from_original.py` (scrive `level_N.ct
 `src/levels/level_N.asm`; `--preview DIR` fa il confronto in PNG). Un blocco originale = 2 caratteri
 in larghezza; 5 righe su 20 vengono ripetute e i passaggi più bassi di 3 righe scavati, perché
 l'eroe del C64 è più alto. **Con `--force` sovrascrive i ritocchi fatti in CharPad.** Mancano perché
-il motore non li ha: laser e colpi del Tetron, checkpoint, parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
-Memoria: livelli fino a circa `$8490`; se non bastano si sposta `CODE`. Per provare un livello si cambia
+il motore non li ha: checkpoint, parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
+Memoria: livelli fino a `$8486`, poi il testo del finale fino a `$85E6` (limite `$8600`); se non bastano si sposta `CODE`. Per provare un livello si cambia
 `current_level` in `variables.asm`.
 
 Livello 1: partenza dell'eroe e posizione del generator sono scelte a mano (`HERO`, `GENERATOR` nello
@@ -118,7 +119,7 @@ Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintill
   mirato ogni 100 frame, la quinta volta ventaglio di 9. Hunter: un colpo mirato ogni 85 frame. Annihilator: ciclo di 150
   frame (`ANNI_xxx`): croce di 4 + mina, si ferma e mira, raffica di 3 + mina, riparte verso l'eroe o a caso. Le mine
   usano al massimo `MAX_MINES` posti. Velocità (`ESPEED_xxx`) = valori originali senza ×0,8, perché il nostro eroe è più
-  veloce del 25%; tabelle generate all'avvio in `$C700`–`$CA7F` (128 byte per velocità). Misurato: circa 5 linee raster a colpo, 79 con 16.
+  veloce del 25%; tabelle generate all'avvio in `$C700`–`$CA7F` (128 byte per velocità), variabili dei colpi (`ES_VARS`) da `$CA80`. Misurato: circa 5 linee raster a colpo, 79 con 16.
 - **Budget per frame**: al massimo un nemico mira per frame (`aim_token`); i muri si
   controllano solo quando il bordo del riquadro entra in una nuova cella; solidità da
   `char_attr`. Misurato: `.f_move_enemies` ≤ ~47 linee raster con 3 nemici (prima 103–110).
@@ -162,9 +163,15 @@ Sprite 0 = eroe, 1 = bolla (resta lì, scelta di Tex), 2–7 = nemici. Massimo 7
 48×63 pixel, 2×3 sprite in alta risoluzione, 4 pose. `tools/sprites/make_bosses.py` li ricava da
 `spr_tetron.bmp` (raddoppio lisciato, poi altezza da 80 a 63: "schiacciato", scelta di Tex) e mette
 in `hero.spd`. Sprite hardware 2–3 = fila 1 e poi fila 3 (`.f_tetron_irq`), 4–5 = fila 2; 6–7
-liberi per i laser. Nella sua stanza `.f_tetron_build` sostituisce la lista dei nemici. Si mette
-con la tabella oggetti (`obj_tetron`). Tempi e velocità dell'originale (`tet_event_do`). Mancano laser,
-colpi subiti (128 HP), contatto, morte.
+liberi. Nella sua stanza `.f_tetron_build` sostituisce la lista dei nemici. Si mette
+con la tabella oggetti (`obj_tetron`). Tempi e velocità dell'originale (`tet_event_do`).
+- **Laser**: sono colpi di `eshot.asm` (`.f_laser_new`) disegnati con 2×2 caratteri (`$BD`–`$DC`, 8 direzioni, da
+  `tools/sprites/make_laser.py` → `resources/laser_chars.bin`); si spostano a celle intere e colpisce solo il centro.
+  Quando e come spara: `tet_fire_at` / `tet_fire_what` (angolo fisso, mirato, ventaglio di 5), una voce per evento.
+- **Colpi subiti**: `.f_tetron_shot`, chiamata da `bullet.asm`; `TET_HITS` = 128, il supergun ne conta 2. Tornano pieni
+  quando si ridisegna la stanza.
+- **Morte**: `tet_dying` conta `TET_DYING` frame di esplosioni (eroe fermo e invulnerabile), poi `.f_show_ending`:
+  testo di Remar, fuoco, titolo, si riparte dal livello 1. Manca il finale animato dell'originale (`spr_end1..3`).
 
 ## Energia e vite (`src/hud.asm`)
 

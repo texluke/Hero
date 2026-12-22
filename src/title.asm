@@ -46,7 +46,12 @@
     JMP .f_info_step
 +
     LDA title_fire_released
+    BEQ +
+    LDA info_page
+    CMP #INFO_ENDING
     BNE .f_start_game
+    JMP .f_show_title
++
     RTS
 
 ; Leave the title screen and start playing from the current room

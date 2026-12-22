@@ -169,6 +169,14 @@ hero_bullets_end
     LDA #$00
     STA bullet_spent
 
+    LDA tet_on
+    BEQ +
+    JSR .f_tetron_shot      ; alone in his room
+    LDX tmp_X
+    LDA #$05
+    JSR .f_inc_X
+    JMP --
++
     ; loop enemies
     LDY #$00
     STY enemy_index

@@ -5,6 +5,7 @@
 ; ** says what is on the screen. Hits and sprites come from the tables of enemy.asm.
 ; *****************************************************************************
 INFO_PAGES = 2
+INFO_ENDING = 3             ; info_page: the final text
 INFO_SPRITE = 1             ; first hardware sprite: 7 enemies on 1..7, 0 is the hero
 
 ; Called every frame on the title, joystick button up
@@ -45,16 +46,7 @@ info_step_end
     JMP .f_show_title
 +
     STX info_page
-    ; clear the screen
-    LDX #250
-    LDA #$20
--
-    STA SCRN - 1, x
-    STA SCRN + 249, x
-    STA SCRN + 499, x
-    STA SCRN + 749, x
-    DEX
-    BNE -
+    JSR .f_info_clear
     LDA info_page
     CMP #2
     BEQ .f_info_enemies
@@ -66,6 +58,35 @@ info_step_end
     STA SCRN + INFO_HEART_ROW * 40 + 3
     LDA #powerup
     STA SCRN + (INFO_HEART_ROW + 2) * 40 + 3
+    RTS
+
+; The game is over, the hero has won. Fire: back to the title
+.f_show_ending
+    LDA #STATE_TITLE
+    STA game_state
+    LDA #INFO_ENDING
+    STA info_page
+    LDA #$01
+    STA current_level       ; the next game starts from the beginning
+    LDA #$00
+    STA title_fire_released
+    STA tet_dying
+    JSR .f_info_sprites_off
+    JSR .f_info_clear
+    LDA #<info_text_ending
+    LDX #>info_text_ending
+    JMP .f_info_text
+
+.f_info_clear
+    LDX #250
+    LDA #$20
+-
+    STA SCRN - 1, x
+    STA SCRN + 249, x
+    STA SCRN + 499, x
+    STA SCRN + 749, x
+    DEX
+    BNE -
     RTS
 
 ; Back to normal: the sprite of the bubble was used too
