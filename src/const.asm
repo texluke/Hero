@@ -90,6 +90,9 @@ LASER_END   = LASER_FIRST + 32
 CHECK_POST  = LASER_END
 CHECK_ICON  = CHECK_POST + 4
 CHECK_END   = CHECK_POST + 8
+; jetpack dots (flame.asm, drawn in main.asm): 16 positions
+FLAME_FIRST = CHECK_END
+FLAME_END   = FLAME_FIRST + 16
 door = $AA                   ; opened by the boss of the level
 heart = $A9                  ; after the map chars (main.asm)
 obj_checkpoint = $FE         ; not a char: ROW and COLUMN of the post (checkpoint.asm)

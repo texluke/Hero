@@ -27,6 +27,7 @@ L'utente scrive in italiano: rispondere in italiano.
 | `src/mux.asm` | multiplexer: 7 nemici (sprite virtuali `vs_xxx`) sugli sprite hardware 2–7 |
 | `src/tetron.asm` | Tetron, il boss finale: 2×3 sprite, pose, movimento, laser, colpi subiti, morte |
 | `src/checkpoint.asm` | checkpoint: disegno, tocco, punto di rinascita |
+| `src/flame.asm` | puntini del jetpack |
 | `src/ending.asm` | testo del finale (sta dopo i livelli, mostrato da `.f_show_ending` di `info.asm`) |
 | `src/hud.asm` | energia e vite nel bordo basso (sprite 3–7 riusati), urti, morte, nuova partita |
 | `src/hud_sprites.asm` | sprite dell'energia, messi negli slot liberi `$14`–`$16` |
@@ -112,7 +113,8 @@ Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintill
   dell'originale (sfera grande con cratere, sfera piccola con due riflessi): sprite `$12` e `$1C`
   (`generator_2`). Intorno, fulmini a caso negli
   8 punti `spark_dr`/`spark_dc` (solo celle vuote; liberi i lati a metà altezza: da lì sparerà).
-  La collisione dei proiettili usa `.f_enemy_base_row_column`.
+  La collisione dei proiettili usa `.f_enemy_base_row_column` e, riga per riga, `gen_first`/`gen_after`. (Prima un salto a
+  un'etichetta anonima `+` usciva dalla routine: attenzione, ACME la cerca anche oltre la fine della routine e del file.)
 - **Colpi dei nemici** (`src/eshot.asm`): caratteri, non sprite. Pallino 4×4 in 9 posizioni dentro la cella (passi di
   2 pixel, caratteri `$AB`–`$BC`), massimo `MAX_ESHOTS` = 16, angolo libero, unità di 2 pixel. Passano sotto a scritte,
   scintille e cuori, si fermano sui muri; colpito l'eroe (`eshot_hit`) il danno lo dà `.f_check_hero_enemy_collision`.
@@ -184,6 +186,8 @@ piena e si riparte dalla stanza iniziale del livello. Finite le vite si torna al
 (`hero.asm`), 8×16 come nell'originale, per muri, oggetti, nemici e colpi: `.f_check_backgroud_collision` guarda solo le
 celle che tocca. `HERO_BOX_Y0` deve restare dispari: con un valore pari l'eroe passa nelle fessure di 2 righe e nel
 livello 4 scavalca la porta. Lo sparo parte all'altezza della canna (2 pixel sotto quando è a cavallo di due righe).
+**Jetpack** (`src/flame.asm`, come `obj_flame` dell'originale): un puntino 2×2 ogni 12 pixel percorsi, fermo dove nasce,
+spento dopo `FLAME_LIFE` frame: 3 in scia. Caratteri `$E5`–`$F4` (16 posizioni nella cella), solo su celle vuote.
 **Contatto con un nemico** (`.f_check_hero_enemy_collision` in `hero.asm`, scelta di Tex: non uccide subito come
 nell'originale): una barra, poi `HERO_SAFE` frame (1 secondo) di invulnerabilità con lampeggio. Riquadri in software
 (`kind_touch_xx`), non `$D01E`; i nemici che stanno comparendo non fanno male.

@@ -50,6 +50,14 @@ MAP_Q = $99
 !bin "../resources/laser_chars.bin"
 ; chars $DD-$E4: checkpoint
 !bin "../resources/checkpoint_chars.bin"
+; chars $E5-$F4: jetpack dot, 2x2 pixels at 0, 2, 4, 6 (rows, then columns)
+!for .y, 0, 3 {
+    !for .x, 0, 3 {
+        !fill .y * 2, 0
+        !fill 2, %11000000 >> (.x * 2)
+        !fill 6 - .y * 2, 0
+    }
+}
 !if * > $3000 { !error "the charset overlaps the levels" }
 
 ; Levels: all packed in memory, one after the other (src/levels/level_N.asm,
@@ -253,6 +261,7 @@ game_playing
     DEC refresh_room
     JSR .f_clear_all_bullets
     JSR .f_eshots_clear
+    JSR .f_flames_reset
     JSR .f_draw_room
     JSR .f_place_objects
     JSR .f_position_enemies
@@ -265,12 +274,14 @@ no_refres_needed
     LDA tet_dying           ; the last boss is exploding: nobody moves
     BNE hero_waits
     JSR .f_move_hero
+    JSR .f_flame_new
 hero_waits
     LDA game_state          ; game over: back to the title
     CMP #STATE_PLAYING
     BEQ +
     JMP game_irq_end
 +
+    JSR .f_flame_step
     JSR .f_checkpoint_step
     JSR .f_move_bullets
 
@@ -907,6 +918,7 @@ touch_last_col
 !source "src/tetron.asm"
 !source "src/hud.asm"
 !source "src/checkpoint.asm"
+!source "src/flame.asm"
 !source "src/level_keys.asm"
 
 !if * > $C000 { !error "the code overlaps the map buffer at $C000 (src/map.asm)" }

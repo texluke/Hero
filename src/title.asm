@@ -116,6 +116,11 @@ LEVEL_TEXT_FRAMES = 150     ; 3 seconds
 ; Show the message at texts + Y, on the first row with room for all of it: from
 ; LEVEL_TEXT_ROW down, then from the top. No such row: LEVEL_TEXT_ROW, cut by the walls
 .f_text_show
+    TYA
+    PHA
+    JSR .f_flames_remove        ; or they would leave holes in the text
+    PLA
+    TAY
     LDX #$00
 -
     LDA texts, y

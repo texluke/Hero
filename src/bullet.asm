@@ -285,6 +285,8 @@ hero_bullets_end
 +
     SEC
     SBC #02
+    BCS ++
+    LDA #$00                ; it had only one left
 ++
     STA enemy_hits
     CMP #$00
@@ -428,102 +430,35 @@ big_row
 big_column
     !byte $00
 
+; Generator: a sphere in an expanded sprite, 6 rows from X; for every row the first
+; and the last column from Y
 .f_check_generator_bullet_collision
-
-    LDA #$00 ; no hit
-
-    ; left side (top)
-    INY    
-    INY
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BEQ ++
-+
-    DEY
-    INX
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BEQ ++
-+
-    DEY
-    INX
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BEQ ++
-+    
-    INX
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BEQ ++
-+
-    INX
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BEQ ++
-+
-    
-    INY
-    INY
-    INX
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BNE + ; jump to right side
-++  
-    ; collision detected
-    LDA #$01
+    STX big_row
+    STY big_column
+    LDA bullet_x
+    SEC
+    SBC big_row
+    CMP #GEN_ROWS
+    BCS +
+    TAX
+    LDA bullet_y
+    SEC
+    SBC big_column
+    BCC +
+    CMP gen_first, x
+    BCC +
+    CMP gen_after, x
+    BCS +
+    LDA #$01 ; hit
     RTS
-
 +
-    ; right side
-    INY
-    INY
-    INY
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BEQ ++
-+
-    DEX 
-    INY       
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BEQ ++    
-+
-    DEX     
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BEQ ++    
-+
-    DEX     
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BEQ ++    
-+
-    DEX         
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BEQ ++    
-+
-    DEX
-    DEY         
-    CPX bullet_x
-    BNE +
-    CPY bullet_y
-    BEQ ++
+    LDA #$00
     RTS
-++  
-    LDA #$01
-    RTS
+GEN_ROWS = 6
+gen_first
+    !byte 2, 1, 0, 0, 0, 2
+gen_after                       ; last column + 1
+    !byte 4, 5, 6, 6, 6, 4
 
 .f_check_summoner_bullet_collision
     INX                     ; 32 x 24 pixels in the lower part of the sprite
