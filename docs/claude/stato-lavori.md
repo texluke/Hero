@@ -22,7 +22,7 @@ Branch: `main` (il branch di sviluppo è stato unito e cancellato il 23/12/2026)
 - Checkpoint (`src/checkpoint.asm`), 12 in tutto, nelle stanze dell'originale.
 
 ## Prossimo passo: da scegliere con Tex
-Bonus mappa nei livelli 4 e 5 (branch `map-bonus`): provato in simulazione, Tex lo sta provando in VICE; poi va unito a `main`.
+Bonus mappa nei livelli 4 e 5: fatto, provato da Tex, in `main`. Tex ha in mente un'altra aggiunta: chiedere quale.
 Mancano: parti mobili, difficoltà Easy, finale animato.
 Memoria per il codice: circa 9790 byte liberi (stanze compresse meglio il 23/12/2026: solo i byte diversi da quelli sopra).
 
