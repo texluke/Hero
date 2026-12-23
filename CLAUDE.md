@@ -249,6 +249,8 @@ XM in `resources/original/music/`, effetti in `resources/original/sound/`.
 Analisi del comportamento originale (velocità, cicli, HP dei nemici) in
 `docs/claude/original-gml-analysis.md`. **Crediti obbligatori**: "Game design, script, code,
 graphics, SFX, music: Daniel Remar".
+**Musica attuale del port**: "Chubby Chubby SID Chip" di **Richard Bayliss** (2014 The New Dimension),
+`resources/Chubby_Chubby_SID_Chip.sid`, accreditata nel titolo (`info_text_title`): se si cambia brano, cambiare anche il nome.
 
 Sprite dump ufficiale Remar copiato in `resources/original/hero/` (84 bmp: mappe
 `spr_map_level1..6` e `levelx` — minimappa in 3 frame affiancati —, sprite di eroe e nemici,

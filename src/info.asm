@@ -241,6 +241,8 @@ info_text_end
 
 INFO_HEART_ROW = 15
 info_text_title
+    !byte 20, 1                 ; the SID tune included in main.asm
+    !scr "music richard bayliss", 0
     !byte 24, 8
     !scr "press i for instructions", 0
     !byte $FF
