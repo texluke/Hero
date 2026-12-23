@@ -40,6 +40,11 @@ reset_enemy_array_completed
     STA boss_slot
     LDA #$00
     STA boss_flash
+    LDA current_room        ; the room of the active checkpoint is safe
+    CMP checkpoint_room
+    BNE +
+    RTS
++
     ; use zero page accordingly to the currenet level
     LDA level_enemies       ; enemies table of the current level
     STA $FB

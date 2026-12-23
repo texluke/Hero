@@ -17,8 +17,11 @@ Branch: `hud-multiplexer-original-levels`.
 - Istruzioni nel titolo (tasto I, `src/info.asm`).
 - Porte aperte dal boss e uscite verso il livello successivo.
 
-## Prossimo passo: checkpoint
-Mancano anche: animazione della morte dell'eroe, parti mobili, difficoltà Easy, finale animato. Memoria per il codice: circa 750 byte liberi.
+- Checkpoint (`src/checkpoint.asm`), 12 in tutto, nelle stanze dell'originale.
+
+## Prossimo passo: da scegliere con Tex
+Mancano: animazione della morte dell'eroe, parti mobili, difficoltà Easy, finale animato.
+Memoria per il codice: circa 840 byte liberi.
 
 Stanze nei dati originali:
 

@@ -13,21 +13,43 @@
     STA info_page
     STA $D015               ; no sprites on the title
 
-    LDX #$00
+    LDA #<title_screen      ; packed: pairs of length and char, $00 = end
+    STA $FB
+    LDA #>title_screen
+    STA $FC
+    LDA #<SCRN
+    STA $FD
+    LDA #>SCRN
+    STA $FE
+title_run
+    LDY #$00
+    LDA ($FB), y
+    BEQ title_done
+    STA text_n
+    TAX
+    INY
+    LDA ($FB), y
+    DEY
 -
-    LDA title_screen, x
-    STA $0400, x
-    LDA title_screen + $100, x
-    STA $0500, x
-    LDA title_screen + $200, x
-    STA $0600, x
-    CPX #$E8                ; last page: 1000 - 768 = 232 bytes
-    BCS +
-    LDA title_screen + $300, x
-    STA $0700, x
-+
-    INX
+    STA ($FD), y
+    INY
+    DEX
     BNE -
+    LDA $FD
+    CLC
+    ADC text_n
+    STA $FD
+    BCC +
+    INC $FE
++
+    LDA $FB
+    CLC
+    ADC #$02
+    STA $FB
+    BCC title_run
+    INC $FC
+    BNE title_run           ; always
+title_done
     LDA #<info_text_title   ; "press i for instructions"
     LDX #>info_text_title
     JMP .f_info_text
@@ -187,10 +209,7 @@ text_n
 
 ; The boss is dead: "DOOR OPENED", or "DOORS OPENED" if the level has more than one
 .f_doors_text
-    LDA level_text_t
-    BEQ +
-    JSR .f_text_clear
-+
+    JSR .f_text_remove
     LDA level_objects
     STA $FB
     LDA level_objects + 1
@@ -222,6 +241,19 @@ doors_count
 +
     JMP .f_text_show
 
+.f_checkpoint_text
+    JSR .f_text_remove
+    LDY #text_checkpoint - texts
+    JMP .f_text_show
+
+; Another message is coming: take away the old one, if any
+.f_text_remove
+    LDA level_text_t
+    BEQ +
+    JMP .f_text_clear
++
+    RTS
+
 ; screen codes, LEVEL_TEXT_LEN each
 texts
 text_level
@@ -230,6 +262,8 @@ text_door
     !byte 4, 15, 15, 18, empty, 15, 16, 5, 14, 5, 4, empty
 text_doors
     !byte 4, 15, 15, 18, 19, empty, 15, 16, 5, 14, 5, 4
+text_checkpoint
+    !byte empty, 3, 8, 5, 3, 11, 16, 15, 9, 14, 20, empty
 level_text
     !fill LEVEL_TEXT_LEN, empty
 level_text_pending
@@ -244,4 +278,4 @@ title_fire_released
     !byte $00
 
 title_screen
-    !bin "../resources/hero_title.bin"
+    !bin "../resources/hero_title.rle"      ; from hero_title.bin (tools/levels/pack_all.py)

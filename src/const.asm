@@ -86,8 +86,13 @@ ESHOT_END   = ESHOT_BIG + 18
 ; Tetron's lasers (resources/laser_chars.bin): 8 directions x 2x2 chars
 LASER_FIRST = ESHOT_END
 LASER_END   = LASER_FIRST + 32
+; checkpoint (resources/checkpoint_chars.bin): post and floating C, 2x2 chars each
+CHECK_POST  = LASER_END
+CHECK_ICON  = CHECK_POST + 4
+CHECK_END   = CHECK_POST + 8
 door = $AA                   ; opened by the boss of the level
 heart = $A9                  ; after the map chars (main.asm)
+obj_checkpoint = $FE         ; not a char: ROW and COLUMN of the post (checkpoint.asm)
 obj_tetron = $FF             ; objects table: not a char, the boss (tetron.asm)
 
 ; generator sparks (lightning bolt, normal and mirrored)

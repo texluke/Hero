@@ -71,7 +71,20 @@ def pack(name, rooms, gw, gh, src):
     open(dst, 'wb').write(out)
     print(f'{os.path.relpath(dst, ROOT)}: {gw}x{gh} rooms, {len(out)} bytes')
 
+def pack_title():
+    """resources/hero_title.bin (exported from title.ctm) -> .rle: pairs of length and char, 0 = end"""
+    d = open(os.path.join(ROOT, 'resources', 'hero_title.bin'), 'rb').read()
+    out, i = bytearray(), 0
+    while i < len(d):
+        n = 1
+        while i + n < len(d) and n < 255 and d[i + n] == d[i]: n += 1
+        out += bytes([n, d[i]]); i += n
+    dst = os.path.join(ROOT, 'resources', 'hero_title.rle')
+    open(dst, 'wb').write(out + b'\0')
+    print(f'{os.path.relpath(dst, ROOT)}: {len(out) + 1} bytes')
+
 def main():
+    pack_title()
     for name, src in LEVELS.items():
         if src[0] == 'ctm':
             w, h, cells = read_ctm_map(src[1])

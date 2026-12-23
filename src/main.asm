@@ -48,13 +48,15 @@ MAP_Q = $99
 }
 ; chars $BD-$DC: lasers
 !bin "../resources/laser_chars.bin"
+; chars $DD-$E4: checkpoint
+!bin "../resources/checkpoint_chars.bin"
 !if * > $3000 { !error "the charset overlaps the levels" }
 
 ; Levels: all packed in memory, one after the other (src/levels/level_N.asm,
 ; format described there).
 ; The current one is current_level (variables.asm), read by .f_load_level.
 LEVELS      = $3000             ; packed levels, up to CODE
-CODE        = $8600             ; game code, up to $BFFF
+CODE        = $8700             ; game code, up to $BFFF
 LEVEL_HEADER = 10               ; bytes before the rooms
 ROOM_PACKED = 125               ; 1000 cells, 1 bit each
 *= LEVELS
@@ -269,6 +271,7 @@ hero_waits
     BEQ +
     JMP game_irq_end
 +
+    JSR .f_checkpoint_step
     JSR .f_move_bullets
 
      ; hero shoot any two cycles to reduce number of bullents on the screen
@@ -525,6 +528,9 @@ draw_room_bit
     LDA ($FB), y
     ADC $FC
     STA level_objects+1
+    LDA #$00
+    STA checkpoint_room
+    STA checkpoint_touched
     LDA start_room          ; test: start from another room
     BEQ +
     STA level_start
@@ -564,7 +570,9 @@ place_object
     LDY #$00
     LDA ($FB), y
     CMP #$FF
-    BEQ place_objects_end
+    BNE +
+    RTS
++
     CMP current_room
     BNE place_object_next
     INY
@@ -614,6 +622,11 @@ place_object
     BNE +
     JMP .f_tetron_init      ; alone in his room: no other objects
 +
+    CMP #obj_checkpoint
+    BNE +
+    JSR .f_checkpoint_draw
+    JMP place_object_next
++
 -
     LDA object_char
     JSR .f_put_char         ; keeps X and Y
@@ -629,8 +642,6 @@ place_object_next
     INC $FC
 +
     JMP place_object
-place_objects_end
-    RTS
 
 OBJECT_SIZE = 5
 object_char
@@ -868,6 +879,13 @@ touch_cell
     INC hero_powerup
     BNE touch_take          ; always
 +
+    CMP #CHECK_POST
+    BCC +
+    CMP #CHECK_END
+    BCS touch_next
+    STA checkpoint_touched  ; (<> 0) see .f_checkpoint_step
+    BCC touch_next          ; always
++
     CMP #heart
     BNE touch_next
     LDA hero_energy
@@ -922,6 +940,7 @@ touch_columns
 !source "src/mux.asm"
 !source "src/tetron.asm"
 !source "src/hud.asm"
+!source "src/checkpoint.asm"
 !source "src/level_keys.asm"
 
 !if * > $C000 { !error "the code overlaps the map buffer at $C000 (src/map.asm)" }

@@ -116,7 +116,7 @@ level_objects
     !word $0000
 level_rooms
     !word $0000
-level_start                 ; room, X, X msb, Y
+level_start                 ; room, X, X msb, Y (a checkpoint changes them)
     !byte $00, $00, $00, $00
 room_bits
     !byte $00
@@ -335,6 +335,8 @@ char_attr
         !byte ATTR_SOLID_ENEMY | ATTR_SOLID_HERO | ATTR_SOLID_SHOT
     } else if c = powerup {
         !byte ATTR_SOLID_SHOT       ; or the shots would erase it
+    } else if c >= CHECK_POST & c < CHECK_END {
+        !byte ATTR_SOLID_SHOT
     } else if c = heart {
         !byte ATTR_SOLID_SHOT
     } else {

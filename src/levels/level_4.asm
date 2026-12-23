@@ -157,16 +157,19 @@ level_4_enemies
     !byte $FF               ; end of table
 
 level_4_objects
-    ;       ROOM   CHAR        ROW  COLUMN  HEIGHT
-    !byte   11,    heart,      11,  16,     1
-    !byte   14,    barrier,    11,  11,     5
-    !byte   15,    barrier,    7,   33,     8
-    !byte   15,    heart,      21,  23,     1
-    !byte   16,    powerup,    4,   15,     1
-    !byte   19,    heart,      20,  19,     1
-    !byte   21,    barrier,    16,  19,     5
-    !byte   21,    door,       17,  31,     3
-    !byte   27,    barrier,    11,  33,     5
-    !byte   34,    door,       11,  27,     3
-    !byte   36,    heart,      18,  15,     1
+    ;       ROOM   CHAR            ROW  COLUMN  HEIGHT
+    !byte   11,    heart,          11,  16,     1
+    !byte   14,    barrier,        11,  11,     5
+    !byte   15,    barrier,        7,   33,     8
+    !byte   15,    heart,          21,  23,     1
+    !byte   15,    obj_checkpoint, 17,  12,     1
+    !byte   16,    powerup,        4,   15,     1
+    !byte   18,    obj_checkpoint, 15,  30,     1
+    !byte   19,    heart,          20,  19,     1
+    !byte   21,    barrier,        16,  19,     5
+    !byte   21,    door,           17,  31,     3
+    !byte   27,    barrier,        11,  33,     5
+    !byte   33,    obj_checkpoint, 17,  32,     1
+    !byte   34,    door,           11,  27,     3
+    !byte   36,    heart,          18,  15,     1
     !byte $FF               ; end of table

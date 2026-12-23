@@ -233,9 +233,22 @@ def build(level, names):
         _, r, c = min((abs(r * 8 - want[0]) + abs(c * 8 - want[1]), r, c) for r in range(1, RH - 9) for c in range(1, RW - 7)
                       if not any(out[ey * RH + r + i][ex * RW + c + j] for i in range(8) for j in range(6)))
         objects.append((ey * w + ex + 1, 'obj_tetron', r, c, 1))
+    for x, y, n in inst:            # checkpoints: a post of 2x2 chars on the floor, the C 3 rows above it
+        if n != 'checkpoint' or not (0 <= x < w * 320 and 0 <= y < h * 320): continue
+        ex, ey = x // 320, y // 320
+        k, r, c = ey * w + ex + 1, first[y // 16] - ey * RH, x % 320 // 8
+        free = lambda r: 0 <= r < RH and not (out[ey * RH + r][ex * RW + c] or out[ey * RH + r][ex * RW + c + 1])
+        while not free(r): r -= 1
+        while free(r + 1): r += 1
+        r -= 1
+        if not all(free(r + i) for i in (-3, -2, 0, 1)): print(f'  room {k}: checkpoint inside a wall')
+        if (ey * RH + r, ex * RW + c) not in touched: print(f'  room {k}: checkpoint not reachable')
+        objects.append((k, 'obj_checkpoint', r, c, 1))
     for k in HEARTS.get(level, ()):
         ey, ex = (k - 1) // w * RH, (k - 1) % w * RW
         taken = {(r + i, c) for kk, _, r, c, size in objects if kk == k for i in range(size)}
+        taken |= {(r + i, c + j) for kk, n, r, c, size in objects if kk == k and n == 'obj_checkpoint'
+                  for i in range(-3, 2) for j in range(-1, 3)}
         for spr, px, py, exp, _ in rooms.get(k, []):   # not beside an enemy that does not move
             if spr in ('summoner', 'generator'):
                 taken |= {(r, c) for r in range((py - 50) // 8 - 3, (py - 50) // 8 + 9) for c in range((px - 24) // 8 - 4, (px - 24) // 8 + 10)}
@@ -290,9 +303,9 @@ def write_asm(level, w, h, room, hx, hy, rooms, objects):
         for spr, x, y, e, boss in rooms[k]:
             s += f'        !byte   {spr + ",":<21} ${x & 255:02X},    ${y:02X},    ${x >> 8:02X},     ${e | boss << 7:02X}{"   ; boss" if boss else ""}\n'
     s += '    !byte $FF               ; end of table\n'
-    s += f'\n{n}_objects\n    ;       ROOM   CHAR        ROW  COLUMN  HEIGHT\n'
+    s += f'\n{n}_objects\n    ;       ROOM   CHAR            ROW  COLUMN  HEIGHT\n'
     for k, char, r, c, size in objects:
-        s += f'    !byte   {str(k) + ",":<6} {char + ",":<11} {str(r) + ",":<4} {str(c) + ",":<7} {size}\n'
+        s += f'    !byte   {str(k) + ",":<6} {char + ",":<15} {str(r) + ",":<4} {str(c) + ",":<7} {size}\n'
     s += '    !byte $FF               ; end of table\n'
     open(dst, 'w').write(s)
 

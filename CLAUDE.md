@@ -26,6 +26,7 @@ L'utente scrive in italiano: rispondere in italiano.
 | `src/common.asm` | utility: riga/colonna di uno sprite, `get_char`/`put_char`, joystick |
 | `src/mux.asm` | multiplexer: 7 nemici (sprite virtuali `vs_xxx`) sugli sprite hardware 2–7 |
 | `src/tetron.asm` | Tetron, il boss finale: 2×3 sprite, pose, movimento, laser, colpi subiti, morte |
+| `src/checkpoint.asm` | checkpoint: disegno, tocco, punto di rinascita |
 | `src/ending.asm` | testo del finale (sta dopo i livelli, mostrato da `.f_show_ending` di `info.asm`) |
 | `src/hud.asm` | energia e vite nel bordo basso (sprite 3–7 riusati), urti, morte, nuova partita |
 | `src/hud_sprites.asm` | sprite dell'energia, messi negli slot liberi `$14`–`$16` |
@@ -42,7 +43,7 @@ Tetron). Dopo ogni modifica: `python3 tools/sprites/pack_sprites.py`, che scrive
 `make_bosses.py --force` ridisegna boss e generator dall'originale **sopra** i ritocchi fatti in SpritePad.
 
 Memoria: Tetron `$0840`–`$0E3F` (24 sprite), musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
-livelli compressi `$3000`–`$85FF` (`LEVELS`), codice `$8600`–`$BFFF` (`CODE`) (la ROM del BASIC è spenta
+livelli compressi `$3000`–`$86FF` (`LEVELS`), codice `$8700`–`$BFFF` (`CODE`) (la ROM del BASIC è spenta
 all'avvio, `$01=$36`: il gioco usa solo il KERNAL), mappa F1 a `$C000` (copia dello schermo),
 `$C400` (tabelle conteggio muri, generate all'avvio), `$C600` (variabili, `visited`), `$C700` (velocità dei colpi).
 
@@ -77,8 +78,8 @@ letti da `hero.gmd` con `tools/levels/make_from_original.py` (scrive `level_N.ct
 `src/levels/level_N.asm`; `--preview DIR` fa il confronto in PNG). Un blocco originale = 2 caratteri
 in larghezza; 5 righe su 20 vengono ripetute e i passaggi più bassi di 3 righe scavati, perché
 l'eroe del C64 è più alto. **Con `--force` sovrascrive i ritocchi fatti in CharPad.** Mancano perché
-il motore non li ha: checkpoint, parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
-Memoria: livelli fino a `$8486`, poi il testo del finale fino a `$85E6` (limite `$8600`); se non bastano si sposta `CODE`. Per provare un livello si cambia
+il motore non li ha: parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
+Memoria: livelli e testo del finale fino a `$8622` (limite `$8700`); se non bastano si sposta `CODE`. Per provare un livello si cambia
 `current_level` in `variables.asm`.
 
 Livello 1: partenza dell'eroe e posizione del generator sono scelte a mano (`HERO`, `GENERATOR` nello
@@ -185,6 +186,14 @@ nell'originale): una barra, poi `HERO_SAFE` frame (1 secondo) di invulnerabilit�
 ridà tutte le barre, a energia piena resta lì, preso non torna fino al ricaricamento del livello
 (`ROOM_HEART_TAKEN` in `visited`). Stanze scelte in `HEARTS` di `make_from_original.py`. Da fare: animazione della morte.
 
+**Checkpoint** (`obj_checkpoint` nella tabella oggetti, riga e colonna della colonnina; caratteri `$DD`–`$E4` da
+`tools/sprites/make_checkpoint.py`): toccarlo riscrive `level_start` (la copia in RAM), quindi lì si rinasce fino al
+prossimo checkpoint o livello; i nemici della stanza esplodono (non boss e generator) e non tornano finché è quello
+attivo (`checkpoint_room`). La mappa automatica dell'originale (secondo tocco) non serve: c'è F1.
+
+**Titolo**: `hero_title.bin` (esportato da `title.ctm`) viene compresso in `hero_title.rle` da `pack_all.py`:
+dopo un ritocco al titolo va rilanciato.
+
 ## Attributi dei caratteri
 
 `char_attr` (256 byte in `variables.asm`): flag `ATTR_SOLID_ENEMY`, `ATTR_SOLID_HERO`,
@@ -248,7 +257,7 @@ Note, analisi e appunti di Claude che non stanno in questo file vanno in `docs/c
 1. Formato di livello generico: fatto il blocco con intestazione, griglia X×Y e nemici come
    dati, tutti i livelli compressi in memoria, decompressa solo la stanza corrente. Oggetti per stanza
    come dati: fatti barriere e supergun, stesso meccanismo per tutti i livelli (la mappa contiene solo
-   i muri, scelta di Tex); anche porte e uscite; mancano i checkpoint.
+   i muri, scelta di Tex); anche porte, uscite e checkpoint.
 2. ~~Movimento nemici come nell'originale~~ (fatto). Proiettili nemici: fatti generator, hunter e
    annihilator.
 3. ~~Spawner/summoner~~ (fatto).
