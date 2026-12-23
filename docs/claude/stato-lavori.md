@@ -22,8 +22,8 @@ Branch: `hud-multiplexer-original-levels`.
 - Checkpoint (`src/checkpoint.asm`), 12 in tutto, nelle stanze dell'originale.
 
 ## Prossimo passo: da scegliere con Tex
-Mancano: animazione della morte dell'eroe, parti mobili, difficoltà Easy, finale animato.
-Memoria per il codice: circa 720 byte liberi.
+Mancano: parti mobili, difficoltà Easy, finale animato.
+Memoria per il codice: circa 570 byte liberi.
 
 Stanze nei dati originali:
 

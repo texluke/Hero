@@ -117,6 +117,10 @@ hud_show_end
     STA refresh_room        ; draw the room and place the enemies
     LDA #$00
     STA hero_bumped
+    STA hero_dying
+    LDA hero_facing
+    ORA #$80
+    STA $07F8               ; his sprite again, after the explosion
     LDA #$01
     STA hero_safe           ; no more blinking (and the sprite is on again)
     LDA level_start + 1
@@ -153,15 +157,68 @@ hud_show_end
 hero_bump_end
     RTS
 
+; As in the original: one life less at once, he explodes where he is and the room
+; goes on without him for a while; then .f_hero_dying_step puts him back
 .f_hero_dies
     DEC hero_lives
+    LDA #HERO_DYING
+    STA hero_dying
+    LDA #$01
+    STA hero_safe           ; shots go through him
+    LDA #$80 + sprite_exposion_frame_1
+    STA $07F8
+    SEI
+    LDA $D015
+    AND #%11111100          ; no bubble
+    ORA #%00000001          ; he may have been blinking
+    STA $D015
+    CLI
+    JMP .f_hud_update
+
+; Every frame while hero_dying <> 0, instead of .f_move_hero
+.f_hero_dying_step
+    LDA hero_dying
+    CMP #$01
+    BEQ hero_dying_end
+    DEC hero_dying
+    LDX #$80 + sprite_exposion_frame_2
+    CMP #HERO_DYING - DYING_FRAME + 1
+    BEQ +
+    INX
+    CMP #HERO_DYING - DYING_FRAME * 2 + 1
+    BEQ +
+    CMP #HERO_DYING - DYING_FRAME * 3 + 1
+    BNE ++
+    SEI                     ; the explosion is over: nothing to see
+    LDA $D015
+    AND #%11111110
+    STA $D015
+    CLI
+    RTS
++
+    STX $07F8
+++
+    RTS
+hero_dying_end
+    LDA tet_dying           ; his last shot has killed the last boss: he has won,
+    BNE ++                  ; wait for the ending
+    LDA hero_lives
     BEQ +
     JSR .f_hero_restart
     LDA #HERO_SAFE
     STA hero_safe
+    SEI
+    LDA $D015
+    ORA #%00000001
+    STA $D015
+    CLI
+++
     RTS
 +
+    STA hero_dying          ; ($00)
     JMP .f_show_title       ; game over
+HERO_DYING  = 50            ; frames from the death to the new life (1 second)
+DYING_FRAME = 5             ; frames for each picture of the explosion
 
 ; first / second energy sprite for 0..6 bars (off when they have none)
 hud_energy_ptr_1
@@ -181,6 +238,8 @@ hero_energy
     !byte MAX_ENERGY
 hero_lives
     !byte MAX_LIVES
+hero_dying                  ; <> 0: exploded, frames left before the new life
+    !byte $00
 hero_bumped                 ; $01 = still touching the wall of the last bump
     !byte $00
 hud_ptr

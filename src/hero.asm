@@ -408,6 +408,10 @@ HERO_BOX_Y1 = 18
 HERO_SAFE   = 50                ; frames (1 second)
 
 .f_check_hero_enemy_collision
+    LDA hero_dying
+    BEQ +
+    RTS
++
     LDA hero_safe
     BEQ check_enemies
     DEC hero_safe

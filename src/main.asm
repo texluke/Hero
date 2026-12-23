@@ -250,6 +250,8 @@ game_playing
     !if LEVEL_KEYS {
         JSR .f_level_keys   ; debug: F3 / F5 / F7 change or reload the level
     }
+    LDA hero_dying          ; no map while he explodes
+    BNE +
     JSR .f_map_key_check    ; F1 opens the map
     BEQ +
     JSR .f_map_open
@@ -271,6 +273,11 @@ no_refres_needed
     JSR .f_level_text_step
     ; check the better order to do that
     
+    LDA hero_dying
+    BEQ +
+    JSR .f_hero_dying_step
+    JMP hero_waits
++
     LDA tet_dying           ; the last boss is exploding: nobody moves
     BNE hero_waits
     JSR .f_move_hero
@@ -296,6 +303,7 @@ hero_waits
     LDX #$00
     STX hero_shoot_wait    
     LDA tet_dying
+    ORA hero_dying
     BNE ++
     JSR .f_hero_shooting
 ++   

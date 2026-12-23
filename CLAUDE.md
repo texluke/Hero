@@ -193,7 +193,11 @@ nell'originale): una barra, poi `HERO_SAFE` frame (1 secondo) di invulnerabilit�
 (`kind_touch_xx`), non `$D01E`; i nemici che stanno comparendo non fanno male.
 **Cuori** (idea di Tex, non nell'originale): carattere `heart` (`$A9`) nella tabella oggetti, uno per stanza al massimo;
 ridà tutte le barre, a energia piena resta lì, preso non torna fino al ricaricamento del livello
-(`ROOM_HEART_TAKEN` in `visited`). Stanze scelte in `HEARTS` di `make_from_original.py`. Da fare: animazione della morte.
+(`ROOM_HEART_TAKEN` in `visited`). Stanze scelte in `HEARTS` di `make_from_original.py`.
+
+**Morte** (`.f_hero_dies`, `.f_hero_dying_step` in `hud.asm`, come `scr_death` dell'originale): la vita si toglie subito,
+l'eroe diventa l'esplosione dei nemici (sprite `$18`–`$1A`), poi sparisce; la stanza continua a muoversi e dopo
+`HERO_DYING` frame (1 secondo) si rinasce o si torna al titolo. Intanto niente comandi, niente F1, nessun danno.
 
 **Checkpoint** (`obj_checkpoint` nella tabella oggetti, riga e colonna della colonnina; caratteri `$DD`–`$E4` da
 `tools/sprites/make_checkpoint.py`): toccarlo riscrive `level_start` (la copia in RAM), quindi lì si rinasce fino al
