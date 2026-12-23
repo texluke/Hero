@@ -17,11 +17,12 @@ Branch: `hud-multiplexer-original-levels`.
 - Istruzioni nel titolo (tasto I, `src/info.asm`).
 - Porte aperte dal boss e uscite verso il livello successivo.
 
+- Eroe ridisegnato dall'originale, riquadro di collisione 8×16 unico per tutto, sparo all'altezza della canna.
 - Checkpoint (`src/checkpoint.asm`), 12 in tutto, nelle stanze dell'originale.
 
 ## Prossimo passo: da scegliere con Tex
 Mancano: animazione della morte dell'eroe, parti mobili, difficoltà Easy, finale animato.
-Memoria per il codice: circa 840 byte liberi.
+Memoria per il codice: circa 895 byte liberi.
 
 Stanze nei dati originali:
 

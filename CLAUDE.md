@@ -179,6 +179,11 @@ con la tabella oggetti (`obj_tetron`). Tempi e velocità dell'originale (`tet_ev
 5 barre (`MAX_ENERGY`), 3 vite (`MAX_LIVES`). Ogni urto contro un muro toglie una barra; tenere
 premuto contro il muro conta una volta sola (`hero_bumped`). A zero barre si perde una vita: energia
 piena e si riparte dalla stanza iniziale del livello. Finite le vite si torna al titolo.
+**Eroe**: sprite `$00` (sinistra) e `$01` (destra) ricavati da `spr_hero.bmp` con `tools/sprites/make_hero.py --force`
+(12×16 pixel, il disegno di Tex con la cresta è in git, commit `f41e4b3`). **Un solo riquadro solido** `HERO_BOX_xx`
+(`hero.asm`), 8×16 come nell'originale, per muri, oggetti, nemici e colpi: `.f_check_backgroud_collision` guarda solo le
+celle che tocca. `HERO_BOX_Y0` deve restare dispari: con un valore pari l'eroe passa nelle fessure di 2 righe e nel
+livello 4 scavalca la porta. Lo sparo parte all'altezza della canna (2 pixel sotto quando è a cavallo di due righe).
 **Contatto con un nemico** (`.f_check_hero_enemy_collision` in `hero.asm`, scelta di Tex: non uccide subito come
 nell'originale): una barra, poi `HERO_SAFE` frame (1 secondo) di invulnerabilità con lampeggio. Riquadri in software
 (`kind_touch_xx`), non `$D01E`; i nemici che stanno comparendo non fanno male.

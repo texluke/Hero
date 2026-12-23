@@ -714,14 +714,8 @@ color_loop
 set_low_bullet
     JSR .f_get_shooting_char_low
     JMP get_y
-add_another_one
+add_another_one             ; the gun is across two rows, or at the top of this one
     INX
-    CMP #$06
-    BPL set_upper_bullet
-    ; middle
-    JSR .f_get_shooting_char_middle
-    JMP get_y
-set_upper_bullet
     JSR .f_get_shooting_char_high
     JMP get_y
 get_y
@@ -754,7 +748,7 @@ get_shooting_char_end
     LDA #bullet_high_left_powerup
     RTS
 +
-    LDA #bullet_low_right_powerup
+    LDA #bullet_high_right_powerup
     RTS
 
 .f_get_shooting_char_middle
@@ -789,85 +783,58 @@ get_shooting_char_end
     LDA #bullet_low_right_powerup
     RTS
 
+; The hero at hero_new_x / msb / y: A = $01 if his box (HERO_BOX_xx) is in a solid
+; cell. It also takes the objects he touches
 .f_check_backgroud_collision
-
-check_exit_left
-    LDA hero_new_x_msb
-    CMP #$00
-    BNE get_column
+    ; last column: the right side of the box, never outside the screen
     LDA hero_new_x
     SEC
-    SBC border_width_x
-    BMI check_carry
-    JMP get_column_msb
-check_carry
-    BCS get_column_msb
-    JMP y_0x00
-get_column
-    ; check coming from
-
-    ; hero msb = 1
-    ; LDA hero_facing
-    ; CMP #$00 ; facing left
-    ; BEQ contine_get_column
-    LDA hero_new_x
-    CMP #$40 ; why 0x40 (64)??
-    BCS y_0x40 ; branch if major than
-contine_get_column
-    LDA hero_new_x
-    SEC
-    SBC border_width_x
-get_column_msb
-    STA tmp_A
+    SBC #24 - HERO_BOX_X1
+    TAY
     LDA hero_new_x_msb
     AND #$01
     SBC #$00
     LSR
-    LDA tmp_A
+    TYA
     ROR
     LSR
     LSR
-    TAY ; column
-    INY ; check collision at sprite middle
-    JMP get_row
-y_0x00
-    LDY #$00
-    JMP get_row
-y_0x40
+    STA touch_last_col
+    ; first column: column 0 while he goes out on the left
+    LDA hero_new_x
+    SEC
+    SBC #24 - HERO_BOX_X0
+    TAY
     LDA hero_new_x_msb
-    LDY #$27 ; set last column (39)
-
-get_row
-    LDA hero_new_y
-    BMI get_row_positive
-    SEC
-    SBC border_width_y
-    BMI x_0x00
-    LSR
-    LSR
-    LSR
-    JMP set_row
-get_row_positive
-    SEC
-    SBC border_width_y
-    LSR
-    LSR
-    LSR
-    JMP set_row
-x_0x00
+    AND #$01
+    SBC #$00
+    BPL +
     LDA #$00
-set_row
-    TAX ; row
-    ; and now check for collision: 3 rows, 2 columns (1 at the last column)
-    LDA #$02
-    CPY #$27
-    BNE +
-    LDA #$01
+    TAY
 +
-    STA touch_columns
+    LSR
+    TYA
+    ROR
+    LSR
+    LSR
+    TAY
+    ; rows
+    LDA hero_new_y
+    SEC
+    SBC #50 - HERO_BOX_Y0
+    LSR
+    LSR
+    LSR
+    STA touch_first_row
+    LDA hero_new_y
+    SEC
+    SBC #50 - HERO_BOX_Y1
+    LSR
+    LSR
+    LSR
+    STA touch_last_row
 touch_column
-    LDA #$03
-    STA touch_rows
+    LDX touch_first_row
 touch_cell
     JSR .f_get_char
     JSR .f_char_attr
@@ -906,24 +873,23 @@ touch_take
     LDA #empty
     JSR .f_put_char
 touch_next
-    INX
-    DEC touch_rows
-    BNE touch_cell
-    DEX
-    DEX
-    DEX
+    CPX touch_last_row
+    INX                     ; (keeps the carry)
+    BCC touch_cell
+    CPY touch_last_col
     INY
-    DEC touch_columns
-    BNE touch_column
+    BCC touch_column
     ; no collision
     LDA #$00
     RTS
 hit
     LDA #$01
     RTS
-touch_rows
+touch_first_row
     !byte $00
-touch_columns
+touch_last_row
+    !byte $00
+touch_last_col
     !byte $00
 
 ; Include sources

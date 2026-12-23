@@ -395,12 +395,16 @@ f_update_facing_end
 ; *****************************************************************************
 ; ** The hero touches an enemy: one bar less, then he is safe for a while and
 ; ** blinks. Boxes in software: the VIC collisions do not know who hit whom
-; ** (multiplexer, HUD). HERO_BOX_xx = his solid part inside the sprite.
+; ** (multiplexer, HUD).
 ; *****************************************************************************
+; His solid part inside the sprite, for everything: walls, objects, enemies, shots.
+; 8x16 pixels as in the original: the gun and the jetpack do not count. Y0 is odd and
+; he moves by 2 pixels: he does not fit in openings of only 2 rows (one of them would
+; go around a door of level 4)
 HERO_BOX_X0 = 8
-HERO_BOX_X1 = 16
-HERO_BOX_Y0 = 2
-HERO_BOX_Y1 = 17
+HERO_BOX_X1 = 15
+HERO_BOX_Y0 = 3
+HERO_BOX_Y1 = 18
 HERO_SAFE   = 50                ; frames (1 second)
 
 .f_check_hero_enemy_collision
@@ -530,19 +534,21 @@ touch_no
     RTS
 
 ; solid part of every kind (x0, x1, y0, y1 inside the sprite), a little smaller
-; than the drawing; the tables give the distances at which the hero touches it
+; than the drawing -> the distances at which the hero touches it
 KIND_TETRON_BOX = NUM_ENEMY_KINDS
-; drone (5, 18, 4, 17), reaver (4, 19, 4, 17), crusher (5, 18, 4, 17), hunter (4, 19, 2, 18)
-; generator (6, 41, 4, 37), summoner (12, 38, 17, 40), annihilator (10, 37, 6, 33), Tetron (8, 39, 6, 60)
-; dx = HERO_BOX_X1 - x0, w = x1 - x0 + HERO_BOX_X1 - HERO_BOX_X0 + 1; the same for y
-kind_touch_dx
-    !byte 11, 12, 11, 12, 10,  4,  6,  8
-kind_touch_w
-    !byte 22, 24, 22, 24, 44, 35, 36, 40
+;            drone, reaver, crusher, hunter, generator, summoner, annihilator, Tetron
+TOUCH_X0 = [ 5,  4,  5,  4,  6, 12, 10,  8]
+TOUCH_X1 = [18, 19, 18, 19, 41, 38, 37, 39]
+TOUCH_Y0 = [ 4,  4,  4,  2,  4, 17,  6,  6]
+TOUCH_Y1 = [17, 17, 17, 18, 37, 40, 33, 60]
+kind_touch_dx                   ; HERO_BOX_X1 - x0
+    !for .i, 0, NUM_ENEMY_KINDS { !byte HERO_BOX_X1 - TOUCH_X0[.i] }
+kind_touch_w                    ; x1 - x0 + width of the hero
+    !for .i, 0, NUM_ENEMY_KINDS { !byte TOUCH_X1[.i] - TOUCH_X0[.i] + HERO_BOX_X1 - HERO_BOX_X0 + 1 }
 kind_touch_dy
-    !byte 13, 13, 13, 15, 13,  0, 11, 11
+    !for .i, 0, NUM_ENEMY_KINDS { !byte HERO_BOX_Y1 - TOUCH_Y0[.i] }
 kind_touch_h
-    !byte 29, 29, 29, 32, 49, 39, 43, 70
+    !for .i, 0, NUM_ENEMY_KINDS { !byte TOUCH_Y1[.i] - TOUCH_Y0[.i] + HERO_BOX_Y1 - HERO_BOX_Y0 + 1 }
 hero_safe                       ; frames left without damage
     !byte $00
 touch_lo
