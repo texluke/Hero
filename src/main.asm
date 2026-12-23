@@ -64,9 +64,12 @@ MAP_Q = $99
 ; format described there).
 ; The current one is current_level (variables.asm), read by .f_load_level.
 LEVELS      = $3000             ; packed levels, up to CODE
-CODE        = $8700             ; game code, up to $BFFF
+CODE        = $6000             ; game code, up to $BFFF
 LEVEL_HEADER = 10               ; bytes before the rooms
-ROOM_PACKED = 125               ; 1000 cells, 1 bit each
+ROOM_PACKED = 125               ; 1000 cells, 1 bit each (unpacked: see .f_room_ptr)
+ROOM_ROW    = 5                 ; bytes per row
+ROOM_FLAGS  = (ROOM_PACKED + 7) / 8
+ROOM_BUF    = $CD05             ; the room unpacked last (and the 5 bytes before it)
 *= LEVELS
 level_1
     !source "src/levels/level_1.asm"
@@ -471,26 +474,77 @@ draw_room_bit
     RTS
 
 ; A = room (1-based) -> $FB/$FC = its packed data in the current level
+; unpacked in ROOM_BUF (format: tools/levels/pack_all.py)
 .f_room_ptr
     TAX
-    LDA level_rooms
+    LDA level_rooms         ; one length per room, then the rooms
+    STA $FD
+    CLC
+    ADC level_last
     STA $FB
     LDA level_rooms+1
+    STA $FE
+    ADC #$00
     STA $FC
-    DEX
-    BEQ ++
+    LDY #$00                ; skip the rooms before this one
 -
-    LDA $FB
-    CLC
-    ADC #ROOM_PACKED
-    STA $FB
-    BCC +
-    INC $FC
-+
     DEX
-    BNE -
+    BEQ +
+    LDA ($FD), y
+    INY
+    CLC
+    ADC $FB
+    STA $FB
+    BCC -
+    INC $FC
+    BNE -                   ; always
++
+    LDA $FB                 ; $FB = flags, $FD = bytes different from the one above
+    CLC
+    ADC #ROOM_FLAGS
+    STA $FD
+    LDA $FC
+    ADC #$00
+    STA $FE
+    LDX #ROOM_ROW - 1       ; above the first row: walls
+    LDA #$FF
+-
+    STA ROOM_BUF - ROOM_ROW, x
+    DEX
+    BPL -
+    INX                     ; ($00)
+    STX room_flag
+room_byte
+    TXA
+    AND #$07
+    BNE +
+    LDY room_flag
+    LDA ($FB), y
+    STA room_bits
+    INC room_flag
++
+    ASL room_bits
+    BCS +
+    LDA ROOM_BUF - ROOM_ROW, x
+    BCC ++                  ; always
++
+    LDY #$00
+    LDA ($FD), y
+    INC $FD
+    BNE ++
+    INC $FE
 ++
+    STA ROOM_BUF, x
+    INX
+    CPX #ROOM_PACKED
+    BNE room_byte
+    LDA #<ROOM_BUF
+    STA $FB
+    LDA #>ROOM_BUF
+    STA $FC
     RTS
+room_flag
+    !byte $00
 
 ; Read the header of level current_level (1-based) from level_table
 .f_load_level

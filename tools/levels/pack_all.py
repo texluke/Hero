@@ -7,8 +7,12 @@ map is the level drawn as a grid of rooms (e.g. 120x75 chars = 3x3 rooms of
 writes them one after the other, row by row (room n = 1 + gy*W + gx), which is
 what the engine wants (left/right = -/+1, up/down = -/+W).
 
-Output: W, H (rooms), then 125 bytes per room: 1 bit per cell, 1 = wall,
-0 = empty, 8 cells per byte with the first cell in bit 7.
+Output: W, H (rooms), one byte per room with its packed length, then the rooms.
+A room is 125 bytes, 1 bit per cell (1 = wall, 0 = empty, first cell in bit 7),
+5 bytes per row. Most of them are equal to the byte above, so it is packed as
+16 bytes of flags (1 bit per byte, bit 7 first, 1 = different from the byte
+above; above the first row there is a row of walls) and the different bytes.
+Unpacked by .f_room_ptr (src/main.asm).
 Run it after editing a level in CharPad; the .compressed.bin files are kept in
 git so the normal build (VS64 / acme) needs nothing else.
 Stops if a room uses chars other than empty / wall (they would be lost):
@@ -59,14 +63,24 @@ def rooms_from_grid(w, h, cells, path):
                           for y in range(RH) for x in range(RW)])
     return gw, gh, rooms
 
+ROW = RW // 8          # bytes per row
+
+def pack_room(raw):
+    above = b'\xff' * ROW + raw
+    new = [raw[i] != above[i] for i in range(len(raw))]
+    flags = bytes(sum(1 << (7 - j) for j in range(8) if i + j < len(new) and new[i + j])
+                  for i in range(0, len(new), 8))
+    return flags + bytes(b for b, n in zip(raw, new) if n)
+
 def pack(name, rooms, gw, gh, src):
-    out = bytearray([gw, gh])
+    packed = []
     for r, room in enumerate(rooms, 1):
         bad = [(i // RW, i % RW, hex(v)) for i, v in enumerate(room) if v not in (EMPTY, WALL)]
         if bad:
             sys.exit(f'{src}: room {r} uses chars other than empty/wall (row, col, char): {bad[:5]}')
-        out += bytes(sum(1 << (7 - j) for j in range(8) if room[i + j] == WALL)
-                     for i in range(0, RW * RH, 8))
+        packed.append(pack_room(bytes(sum(1 << (7 - j) for j in range(8) if room[i + j] == WALL)
+                                      for i in range(0, RW * RH, 8))))
+    out = bytes([gw, gh]) + bytes(len(p) for p in packed) + b''.join(packed)
     dst = os.path.join(OUT_DIR, name + '.compressed.bin')
     open(dst, 'wb').write(out)
     print(f'{os.path.relpath(dst, ROOT)}: {gw}x{gh} rooms, {len(out)} bytes')

@@ -44,9 +44,9 @@ Tetron). Dopo ogni modifica: `python3 tools/sprites/pack_sprites.py`, che scrive
 `make_bosses.py --force` ridisegna boss e generator dall'originale **sopra** i ritocchi fatti in SpritePad.
 
 Memoria: Tetron `$0840`–`$0E3F` (24 sprite), musica SID `$1000`, sprite `$2000` (puntatore sprite = `$80 + n`), charset `$2800`,
-livelli compressi `$3000`–`$86FF` (`LEVELS`), codice `$8700`–`$BFFF` (`CODE`) (la ROM del BASIC è spenta
+livelli compressi `$3000`–`$5FFF` (`LEVELS`), codice `$6000`–`$BFFF` (`CODE`) (la ROM del BASIC è spenta
 all'avvio, `$01=$36`: il gioco usa solo il KERNAL), mappa F1 a `$C000` (copia dello schermo),
-`$C400` (tabelle conteggio muri, generate all'avvio), `$C600` (variabili, `visited`), `$C700` (velocità dei colpi).
+`$C400` (tabelle conteggio muri, generate all'avvio), `$C600` (variabili, `visited`), `$C700` (velocità dei colpi), `$CD00`–`$CD81` (stanza scompattata, `ROOM_BUF`).
 
 **Livelli**: tutti compressi in memoria insieme, elencati in `level_table` (`main.asm`); il
 corrente è `current_level` e `.f_load_level` copia la sua intestazione in `level_w`, `level_h`,
@@ -54,8 +54,8 @@ corrente è `current_level` e `.f_load_level` copia la sua intestazione in `leve
 `current_level` in `variables.asm`; `start_room` = `$00` usa la stanza dell'intestazione, un
 altro valore forza la stanza (solo per prove).
 Blocco livello (`src/levels/level_N.asm`): `+0` larghezza in stanze, `+1` altezza, `+2/+3`
-tabella nemici, `+4` stanza di partenza, `+5` X, `+6` MSB, `+7` Y dell'eroe, `+8/+9` tabella oggetti, `+10` stanze compresse a **1 bit per cella** (1 = muro, 0 = vuoto, bit 7 per
-primo), 125 byte a stanza, **riga per riga, da sinistra a destra**; poi i nemici (stanza, numero,
+tabella nemici, `+4` stanza di partenza, `+5` X, `+6` MSB, `+7` Y dell'eroe, `+8/+9` tabella oggetti, `+10` lunghezza di ogni stanza compressa (1 byte), poi le stanze
+**riga per riga, da sinistra a destra**; poi i nemici (stanza, numero,
 voci SPRITE X Y MSB STRETCHED; stanze in ordine crescente, `$FF` in fondo) e gli **oggetti**
 (voci STANZA CARATTERE RIGA COLONNA ALTEZZA, `$FF` in fondo): `.f_place_objects` li mette sullo
 schermo dopo i muri; `powerup` salta se già preso, `barrier` se il generator è distrutto, `door` se il boss è morto.
@@ -63,8 +63,9 @@ schermo dopo i muri; `powerup` salta se già preso, `barrier` se il generator è
 stanza); quando muore `doors_open` = 1, le porte spariscono e non torna più fino a un nuovo livello. **Uscita** =
 qualsiasi varco nel bordo esterno del livello: attraversarlo chiama `.f_next_level` (`hero.asm`). Dopo il
 6 si torna all'1 (il 6 non ha uscite: finisce con la morte del Tetron). Verificato: tutti i livelli si completano.
-Stanza n (da 1) = `level_rooms + (n-1)*125`, decompressa direttamente sullo schermo al cambio
-stanza (`.f_draw_room`); destra/sinistra ±1, su/giù ±larghezza.
+**Stanza compressa**: 125 byte a 1 bit per cella (1 = muro, bit 7 per primo), 5 per riga; si salvano 16 byte di flag
+(1 = diverso dal byte sopra; sopra la prima riga ci sono muri) e solo i byte diversi. `.f_room_ptr` (A = stanza) la
+scompatta in `ROOM_BUF`, per disegno e mappa F1: al massimo 119 linee raster. Al cambio stanza la disegna `.f_draw_room`; destra/sinistra ±1, su/giù ±larghezza.
 Flusso: **sorgente** = un progetto CharPad per livello, tutti con lo stesso charset, con la
 **mappa disegnata a griglia** di stanze (livello 1: `level_1.ctm`, 120×75 = 3×3).
 `python3 tools/levels/pack_all.py` legge i `.ctm` (elenco `LEVELS` nello script), taglia la
@@ -78,9 +79,11 @@ Livelli 1–6 (3×3, 4×4, 5×5, 6×6, 8×8, 4×1 stanze): **sono quelli origina
 letti da `hero.gmd` con `tools/levels/make_from_original.py` (scrive `level_N.ctm` e
 `src/levels/level_N.asm`; `--preview DIR` fa il confronto in PNG). Un blocco originale = 2 caratteri
 in larghezza; 5 righe su 20 vengono ripetute e i passaggi più bassi di 3 righe scavati, perché
-l'eroe del C64 è più alto. **Con `--force` sovrascrive i ritocchi fatti in CharPad.** Mancano perché
+l'eroe del C64 è più alto. I passaggi in diagonale
+troppo bassi non li vede: sono aperti a mano con la tabella `DIG` (livello 4 stanza 16, livello 5 stanze 2 e 32). Nel livello 4
+l'uscita si raggiunge dalla stanza 16 anche senza uccidere il boss: è così anche nell'originale. **Con `--force` sovrascrive i ritocchi fatti in CharPad.** Mancano perché
 il motore non li ha: parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
-Memoria: livelli e testo del finale fino a `$8622` (limite `$8700`); se non bastano si sposta `CODE`. Per provare un livello si cambia
+Memoria: livelli e testo del finale fino a `$5948` (limite `$6000`); se non bastano si sposta `CODE`. Per provare un livello si cambia
 `current_level` in `variables.asm`.
 
 Livello 1: partenza dell'eroe e posizione del generator sono scelte a mano (`HERO`, `GENERATOR` nello
@@ -184,8 +187,7 @@ piena e si riparte dalla stanza iniziale del livello. Finite le vite si torna al
 **Eroe**: sprite `$00` (sinistra) e `$01` (destra) ricavati da `spr_hero.bmp` con `tools/sprites/make_hero.py --force`
 (12×16 pixel, il disegno di Tex con la cresta è in git, commit `f41e4b3`). **Un solo riquadro solido** `HERO_BOX_xx`
 (`hero.asm`), 8×16 come nell'originale, per muri, oggetti, nemici e colpi: `.f_check_backgroud_collision` guarda solo le
-celle che tocca. `HERO_BOX_Y0` deve restare dispari: con un valore pari l'eroe passa nelle fessure di 2 righe e nel
-livello 4 scavalca la porta. Lo sparo parte all'altezza della canna (2 pixel sotto quando è a cavallo di due righe).
+celle che tocca. `HERO_BOX_Y0` deve restare dispari: con un valore pari l'eroe passa nelle fessure di 2 righe. Lo sparo parte all'altezza della canna (2 pixel sotto quando è a cavallo di due righe).
 **Jetpack** (`src/flame.asm`, come `obj_flame` dell'originale): un puntino 2×2 ogni 12 pixel percorsi, fermo dove nasce,
 spento dopo `FLAME_LIFE` frame: 3 in scia. Caratteri `$E5`–`$F4` (16 posizioni nella cella), solo su celle vuote.
 **Contatto con un nemico** (`.f_check_hero_enemy_collision` in `hero.asm`, scelta di Tex: non uccide subito come

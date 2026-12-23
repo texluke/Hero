@@ -1,7 +1,7 @@
 # Stato dei lavori (22 dicembre 2026)
 
 Da leggere per riprendere. Il funzionamento del motore è in `CLAUDE.md`; qui solo il punto a cui siamo.
-Branch: `hud-multiplexer-original-levels`.
+Branch: `main` (il branch di sviluppo è stato unito e cancellato il 23/12/2026).
 
 ## Fatto
 - Livelli 1–6 dai dati di Remar (muri, nemici, barriere, supergun), partenza nell'intestazione.
@@ -23,7 +23,7 @@ Branch: `hud-multiplexer-original-levels`.
 
 ## Prossimo passo: da scegliere con Tex
 Mancano: parti mobili, difficoltà Easy, finale animato.
-Memoria per il codice: circa 570 byte liberi.
+Memoria per il codice: circa 10.400 byte liberi (stanze compresse meglio il 23/12/2026: solo i byte diversi da quelli sopra).
 
 Stanze nei dati originali:
 

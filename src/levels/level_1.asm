@@ -4,9 +4,9 @@
 ; **      (relative to the level start: the block can be loaded anywhere),
 ; **   +4 start room, +5 X, +6 X msb, +7 Y of the hero,
 ; **   +8/+9 objects table offset (relative, like the enemies),
-; **   +10 rooms packed 1 bit per cell (1 = wall, 0 = empty, bit 7 first),
-; **      125 bytes each, row by row, left to right (tools/levels/pack_all.py).
-; **   Room n (1-based) is at +10 + (n-1)*125; up/down = -/+ width.
+; **   +10 packed length of every room (1 byte each), then the packed rooms, row by
+; **      row, left to right (format: tools/levels/pack_all.py).
+; **   Room n (1-based) is unpacked by .f_room_ptr; up/down = -/+ width.
 ; ** Enemies table: room, count, then count * (SPRITE X Y MSB STRETCHED);
 ; ** rooms in increasing order, $FF at the end.
 ; ** Objects table: ROOM CHAR ROW COLUMN HEIGHT (chars put on the screen after the

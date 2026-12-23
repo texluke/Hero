@@ -32,6 +32,9 @@ HERO = {1: (160, 150)}      # C64 start position (sprite X, Y) chosen by hand
 GENERATOR = {1: (0x3F, 0x62)}   # C64 position in its case, by hand (the sparks need room on the left)
 # not in the original: rooms with a heart (full energy), on the floor
 HEARTS = {1: (4, 2), 2: (13, 12), 3: (14, 22, 4), 4: (15, 19, 36, 11), 5: (59, 51, 29, 4, 32), 6: (3,)}
+# passages on a slant, too low for the C64 hero and not seen by convert(): the wall is
+# 2 chars shorter. level: (room, row, first column)
+DIG = {4: ((16, 15, 16),), 5: ((2, 16, 36), (32, 7, 10))}
 BLOCKS = {'block': (1, 1), 'blockbig': (4, 4), 'blockhuge': (6, 6), 'blockmed': (2, 2),
           'blocktall': (1, 4), 'blocktall2': (3, 6), 'blocktall3': (1, 10),
           'blockwide': (4, 1), 'blockwide2': (6, 3), 'blockwide3': (10, 1)}   # (obj_black is only drawn, not solid)
@@ -150,6 +153,8 @@ def build(level, names):
             for c in range(x // 16, x // 16 + bw):
                 if 0 <= r < h * B and 0 <= c < w * B: g[r][c] = 1
     out, rowmap, dug = convert(g, w, h)
+    for k, r, c in DIG.get(level, ()):
+        for i in (0, 1): out[(k - 1) // w * RH + r][(k - 1) % w * RW + c + i] = 0
     # exits: openings in the outer wall
     for x, y, n in inst:
         if n != 'goal': continue
