@@ -169,6 +169,7 @@ level_4_objects
     !byte   21,    barrier,        16,  19,     5
     !byte   21,    door,           17,  31,     3
     !byte   27,    barrier,        11,  33,     5
+    !byte   29,    map_item,       20,  19,     1
     !byte   33,    obj_checkpoint, 17,  32,     1
     !byte   34,    door,           11,  27,     3
     !byte   36,    heart,          18,  15,     1

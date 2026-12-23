@@ -244,6 +244,7 @@ level_5_objects
     !byte   39,    obj_checkpoint, 20,  28,     1
     !byte   51,    heart,          18,  35,     1
     !byte   51,    obj_checkpoint, 19,  28,     1
+    !byte   55,    map_item,       11,  29,     1
     !byte   57,    powerup,        16,  7,      1
     !byte   59,    door,           11,  11,     3
     !byte   59,    heart,          16,  19,     1

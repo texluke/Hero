@@ -93,6 +93,11 @@ CHECK_END   = CHECK_POST + 8
 ; jetpack dots (flame.asm, drawn in main.asm): 16 positions
 FLAME_FIRST = CHECK_END
 FLAME_END   = FLAME_FIRST + 16
+; map bonus (resources/map_chars.bin): the map to take, marks of generator and boss
+MAP_CHARS   = FLAME_END
+map_item    = MAP_CHARS
+mark_generator = MAP_CHARS + 1
+mark_boss   = MAP_CHARS + 2
 door = $AA                   ; opened by the boss of the level
 heart = $A9                  ; after the map chars (main.asm)
 obj_checkpoint = $FE         ; not a char: ROW and COLUMN of the post (checkpoint.asm)

@@ -337,7 +337,7 @@ char_attr
         !byte ATTR_SOLID_SHOT       ; or the shots would erase it
     } else if c >= CHECK_POST & c < CHECK_END {
         !byte ATTR_SOLID_SHOT
-    } else if c = heart {
+    } else if c = heart | c = map_item {
         !byte ATTR_SOLID_SHOT
     } else {
         !byte $00

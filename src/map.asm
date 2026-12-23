@@ -7,6 +7,8 @@
 ; ** least 4 walls (a full line);
 ; ** border pixels follow only the border line, so the doors show. Only visited rooms are shown, one per
 ; ** frame (the music never stops), the current room blinks.
+; ** With the map bonus (map_full) the rooms not visited yet are shown too, darker, and
+; ** the objects still there, the generator and the boss blink over the walls (marks).
 ; ** The game is paused while the map is open; F1 again closes it.
 ; *****************************************************************************
 
@@ -163,6 +165,8 @@ map_key_none
     LDA #$00
     STA map_gx
     STA map_blink_t
+    STA map_marked
+    STA mark_n
     LDA map_x0
     STA map_col
     LDA map_y0
@@ -224,16 +228,39 @@ map_draw_next
     ; skip the rooms not visited yet, draw at most one room per frame
     LDA map_room
     CMP map_end
-    BEQ map_blink
+    BEQ map_marks
     TAX
     LDA visited-1, x
+    ORA map_full
     BEQ map_skip_room
     JSR .f_map_room
+    LDX map_room
+    LDA visited-1, x
+    BNE +
+    LDA #MAP_DIM
+    LDX map_col
+    LDY map_row
+    JSR .f_map_color
++
     JSR .f_map_advance
     JMP map_blink
 map_skip_room
     JSR .f_map_advance
     JMP map_draw_next
+map_marks
+    ; all the rooms are there: one frame to find the objects, one for the enemies
+    LDA map_full
+    BEQ map_blink
+    LDA map_marked
+    CMP #$02
+    BEQ map_blink
+    INC map_marked
+    TAX
+    BNE +
+    JSR .f_mark_objects
+    JMP map_blink
++
+    JSR .f_mark_enemies
 map_blink
     ; the current room blinks (white / yellow)
     INC map_blink_t
@@ -244,10 +271,12 @@ map_blink
     AND #$10
     BEQ +
     LDA #$07
-    JMP .f_map_color_current
+    JSR .f_map_color_current
+    JMP .f_marks_blink
 +
     LDA #$01
-    JMP .f_map_color_current
+    JSR .f_map_color_current
+    JMP .f_marks_blink
 map_step_end
     RTS
 
@@ -256,6 +285,10 @@ map_step_end
 .f_map_close
     LDA #$01                ; the whole colour RAM is white in the game
     JSR .f_map_color_current
+    LDA map_full
+    BEQ +
+    JSR .f_set_color
++
     LDX #249
 -
     LDA MAP_SAVE, x
@@ -483,17 +516,23 @@ map_chr
 
 ; A = colour of the current room on the map (colour RAM = screen + $D400)
 .f_map_color_current
+    LDX map_cur_col
+    LDY map_cur_row
+; the same for the room drawn at column X, row Y
+.f_map_color
+    STX map_color_col
+    STY map_color_row
     STA map_tmp
     LDA #$00
     STA map_r
 -
-    LDA map_cur_row
+    LDA map_color_row
     CLC
     ADC map_r
     TAX
     LDA ScreenRAMRowTableLow, x
     CLC
-    ADC map_cur_col
+    ADC map_color_col
     STA $FD
     LDA ScreenRAMRowTableHigh, x
     ADC #$D4
@@ -509,6 +548,275 @@ map_chr
     CMP #MAP_RH
     BNE -
     RTS
+
+; --- marks (map bonus) ---------------------------------------------------------
+; A mark is one char on the map, that blinks over the walls: 8 columns and 8 rows of
+; the room (the last ones 9). If two of them meet, the second one moves aside.
+
+; Objects of the level that are still there
+.f_mark_objects
+    LDA level_objects
+    STA $FB
+    LDA level_objects+1
+    STA $FC
+mark_object
+    LDY #$00
+    LDA ($FB), y
+    CMP #$FF
+    BEQ mark_end
+    STA object_room
+    INY
+    LDA ($FB), y
+    STA object_char
+    JSR .f_object_there
+    BNE mark_object_next
+    LDX #MARK_KINDS - 1
+-
+    LDA mark_object_kind, x
+    CMP object_char
+    BEQ +
+    DEX
+    BPL -
+    BMI mark_object_next    ; always: no mark for it
++
+    LDA mark_object_char, x
+    STA mark_char
+    LDY #$04
+    LDA ($FB), y            ; middle row
+    LSR
+    LDY #$02
+    CLC
+    ADC ($FB), y
+    LSR
+    LSR
+    LSR
+    STA mark_row
+    INY
+    LDA ($FB), y
+    LSR
+    LSR
+    LSR
+    STA mark_col
+    JSR .f_mark_add
+mark_object_next
+    LDA $FB
+    CLC
+    ADC #OBJECT_SIZE
+    STA $FB
+    BCC mark_object
+    INC $FC
+    BNE mark_object         ; always
+mark_end
+    RTS
+
+; Generator and boss, from the enemies of the level
+.f_mark_enemies
+    LDA level_enemies
+    STA $FB
+    LDA level_enemies+1
+    STA $FC
+mark_room
+    LDY #$00
+    LDA ($FB), y
+    CMP #$FF
+    BEQ mark_end
+    STA object_room
+    INY
+    LDA ($FB), y
+    STA mark_left
+    LDA #$02
+mark_enemy_next
+    CLC
+    ADC $FB
+    STA $FB
+    BCC +
+    INC $FC
++
+    LDA mark_left
+    BEQ mark_room
+    DEC mark_left
+    LDX doors_open
+    LDY #$04
+    LDA ($FB), y
+    BMI +                   ; the boss of the level
+    LDY #$00
+    LDA ($FB), y
+    CMP #generator
+    BNE mark_enemy_no
+    LDX generator_destroyed
+    LDA #mark_generator
+    BNE ++                  ; always
++
+    LDA #mark_boss
+++
+    CPX #$00
+    BNE mark_enemy_no       ; dead
+    STA mark_char
+    LDY #$01                ; middle of an expanded sprite: X = X - 24 + 24
+    LDA ($FB), y
+    ASL
+    ROL
+    ROL
+    AND #$03                ; X / 64
+    STA mark_col
+    LDY #$03
+    LDA ($FB), y
+    BEQ +
+    LDA mark_col
+    ORA #$04
+    STA mark_col
++
+    LDY #$02                ; Y - 50 + 21
+    LDA ($FB), y
+    SEC
+    SBC #50 - 21
+    ASL
+    ROL
+    ROL
+    AND #$03
+    STA mark_row
+    JSR .f_mark_add
+mark_enemy_no
+    LDA #ENEMY_ENTRY
+    JMP mark_enemy_next
+
+; One more mark: mark_char at mark_col, mark_row of room object_room. Keeps $FB / $FC
+.f_mark_add
+    LDX mark_n
+    CPX #MARK_MAX
+    BCC +
+    RTS
++
+    LDA mark_col
+    CMP #MAP_RW
+    BCC +
+    LDA #MAP_RW - 1
+    STA mark_col
++
+    LDA mark_row
+    CMP #MAP_RH
+    BCC +
+    LDA #MAP_RH - 1
++
+    CLC
+    ADC map_y0
+    STA mark_row
+    LDA object_room         ; position of the room
+    SEC
+    SBC #$01
+-
+    CMP level_w
+    BCC +
+    SBC level_w
+    TAX
+    LDA mark_row
+    CLC
+    ADC #MAP_RH
+    STA mark_row
+    TXA
+    JMP -
++
+    STA mark_left_col
+    ASL
+    ASL
+    ADC mark_left_col       ; (carry clear) MAP_RW = 5
+    ADC map_x0
+    STA mark_left_col
+    LDA #MAP_RW             ; places to try
+    STA mark_try
+mark_place
+    LDX mark_row
+    LDA mark_left_col
+    CLC
+    ADC mark_col
+    ADC ScreenRAMRowTableLow, x
+    STA $FD
+    LDA ScreenRAMRowTableHigh, x
+    ADC #$00
+    STA $FE
+    LDX mark_n
+-
+    DEX
+    BMI mark_free
+    LDA mark_lo, x
+    CMP $FD
+    BNE -
+    LDA mark_hi, x
+    CMP $FE
+    BNE -
+    LDX mark_col            ; there is another one here: next column
+    INX
+    CPX #MAP_RW
+    BNE +
+    LDX #$00
++
+    STX mark_col
+    DEC mark_try
+    BNE mark_place
+    RTS                     ; no room for it
+mark_free
+    LDX mark_n
+    LDA $FD
+    STA mark_lo, x
+    LDA $FE
+    STA mark_hi, x
+    LDA mark_char
+    STA mark_chars, x
+    LDY #$00
+    LDA ($FD), y
+    STA mark_walls, x
+    LDY object_room
+    LDA visited-1, y
+    BEQ +
+    LDA #$01
+    BNE ++                  ; always
++
+    LDA #MAP_DIM
+++
+    STA mark_colors, x
+    INC mark_n
+    RTS
+
+; Marks (white) or walls, following the blink of the current room
+.f_marks_blink
+    LDX mark_n
+marks_next
+    DEX
+    BMI marks_end
+    LDA mark_lo, x
+    STA $FD
+    LDA mark_hi, x
+    STA $FE
+    LDA map_blink_t
+    AND #$10
+    BEQ +
+    LDA #$01
+    STA map_tmp
+    LDA mark_chars, x
+    JMP ++
++
+    LDA mark_colors, x
+    STA map_tmp
+    LDA mark_walls, x
+++
+    LDY #$00
+    STA ($FD), y
+    LDA $FE
+    CLC
+    ADC #$D4                ; colour RAM
+    STA $FE
+    LDA map_tmp
+    STA ($FD), y
+    JMP marks_next
+marks_end
+    RTS
+
+ENEMY_ENTRY = 5             ; bytes per enemy in the level block
+MARK_KINDS = 5
+mark_object_kind
+    !byte powerup, barrier, door, heart, obj_checkpoint
+mark_object_char            ; the same chars as in the rooms, C for the checkpoint
+    !byte powerup, barrier, door, heart, $03
 
 ; --- tables ------------------------------------------------------------------
 map_title                   ; "LEVEL "
@@ -548,3 +856,21 @@ map_r        = $C69D
 map_b        = $C69E
 map_py       = $C69F
 map_phase    = $C6A0
+map_full     = $C6A1        ; $01 = the map bonus of this level is taken (cleared by .f_load_level)
+map_marked   = $C6A2        ; steps done to find the marks (2 = all)
+map_color_col = $C6A3
+map_color_row = $C6A4
+mark_n       = $C6A5        ; marks on the map
+mark_char    = $C6A6        ; the one being added
+mark_col     = $C6A7
+mark_row     = $C6A8
+mark_left    = $C6A9
+mark_left_col = $C6AA
+mark_try     = $C6AB
+MARK_MAX     = 32
+mark_lo      = $CD90        ; per mark, after ROOM_BUF: screen address
+mark_hi      = mark_lo + MARK_MAX
+mark_chars   = mark_lo + MARK_MAX * 2
+mark_walls   = mark_lo + MARK_MAX * 3   ; what is under it, and its colour
+mark_colors  = mark_lo + MARK_MAX * 4
+MAP_DIM      = $0C          ; colour of the rooms not visited yet (grey)

@@ -58,6 +58,8 @@ MAP_Q = $99
         !fill 6 - .y * 2, 0
     }
 }
+; chars $F5-$F7: map bonus
+!bin "../resources/map_chars.bin"
 !if * > $3000 { !error "the charset overlaps the levels" }
 
 ; Levels: all packed in memory, one after the other (src/levels/level_N.asm,
@@ -548,6 +550,8 @@ room_flag
 
 ; Read the header of level current_level (1-based) from level_table
 .f_load_level
+    LDA #$00
+    STA map_full            ; the map bonus is for one level
     ; no room visited yet
     LDX #63
     LDA #$00
@@ -626,7 +630,7 @@ level_table_hi
 ; entries of 5 bytes (ROOM CHAR ROW COLUMN HEIGHT), $FF at the end.
 ; CHAR is also the kind of object: powerup is skipped when the hero has it,
 ; barrier when the generator of the level is destroyed, door when the boss of the
-; level is dead, heart when it was taken in
+; level is dead, map_item when it was taken in this level, heart when it was taken in
 ; that room (one heart per room).
 .f_place_objects
     LDA #$00
@@ -648,6 +652,7 @@ place_object
 +
     CMP current_room
     BNE place_object_next
+    STA object_room
     INY
     LDA ($FB), y
     STA object_char
@@ -659,27 +664,9 @@ place_object
     STA object_char
     BNE ++                  ; always
 +
-    LDX hero_powerup
-    CMP #powerup
-    BEQ +
-    LDX generator_destroyed
-    CMP #barrier
-    BEQ +
-    LDX doors_open
-    CMP #door
-    BEQ +
-    CMP #heart
-    BNE ++
-    LDX current_room
-    LDA visited-1, x
-    AND #ROOM_HEART_TAKEN
-    TAX
-    JMP +
-++
-    LDX #$00                ; the others: always
-+
-    CPX #$00
+    JSR .f_object_there
     BNE place_object_next   ; taken / open
+++
     INY
     LDA ($FB), y
     TAX                     ; row
@@ -716,7 +703,36 @@ place_object_next
 +
     JMP place_object
 
+; Object object_char of room object_room -> Z set = it is there, clear = taken / open.
+; Keeps Y
+.f_object_there
+    LDA object_char
+    LDX hero_powerup
+    CMP #powerup
+    BEQ +
+    LDX generator_destroyed
+    CMP #barrier
+    BEQ +
+    LDX doors_open
+    CMP #door
+    BEQ +
+    LDX map_full
+    CMP #map_item
+    BEQ +
+    LDX #$00                ; the others: always
+    CMP #heart
+    BNE +
+    LDX object_room
+    LDA visited-1, x
+    AND #ROOM_HEART_TAKEN
+    TAX
++
+    CPX #$00
+    RTS
+
 OBJECT_SIZE = 5
+object_room
+    !byte $00
 object_char
     !byte $00
 object_height
@@ -918,6 +934,16 @@ touch_cell
     BNE +
     INC hero_powerup
     BNE touch_take          ; always
++
+    CMP #map_item
+    BNE +
+    INC map_full            ; F1 shows the whole level
+    STX tmp_X
+    STY tmp_Y
+    JSR .f_map_text
+    LDX tmp_X
+    LDY tmp_Y
+    JMP touch_take
 +
     CMP #CHECK_POST
     BCC +

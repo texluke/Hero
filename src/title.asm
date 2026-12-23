@@ -246,6 +246,11 @@ doors_count
 +
     JMP .f_text_show
 
+.f_map_text
+    JSR .f_text_remove
+    LDY #text_map - texts
+    JMP .f_text_show
+
 .f_checkpoint_text
     JSR .f_text_remove
     LDY #text_checkpoint - texts
@@ -269,6 +274,8 @@ text_doors
     !byte 4, 15, 15, 18, 19, empty, 15, 16, 5, 14, 5, 4
 text_checkpoint
     !byte empty, 3, 8, 5, 3, 11, 16, 15, 9, 14, 20, empty
+text_map                    ; "map ready f1"
+    !byte 13, 1, 16, empty, 18, 5, 1, 4, 25, empty, 6, $31
 level_text
     !fill LEVEL_TEXT_LEN, empty
 level_text_pending

@@ -53,11 +53,13 @@ info_step_end
     LDA #<info_text_play
     LDX #>info_text_play
     JSR .f_info_text
-    ; the two objects, next to their lines
+    ; the objects, next to their lines
     LDA #heart
     STA SCRN + INFO_HEART_ROW * 40 + 3
     LDA #powerup
     STA SCRN + (INFO_HEART_ROW + 2) * 40 + 3
+    LDA #map_item
+    STA SCRN + (INFO_HEART_ROW + 4) * 40 + 3
     RTS
 
 ; The game is over, the hero has won. Fire: back to the title
@@ -239,7 +241,7 @@ info_text_skip              ; $FB/$FC += A
 info_text_end
     RTS
 
-INFO_HEART_ROW = 15
+INFO_HEART_ROW = 13
 info_text_title
     !byte 19, 1                 ; the SID tune included in main.asm
     !scr "music richard bayliss", 0
@@ -252,18 +254,20 @@ info_text_play
     !scr "how to play", 0
     !byte 3, 3
     !scr "joystick port 2       f1 map", 0
-    !byte 6, 3
+    !byte 5, 3
     !scr "break the generator for the barriers", 0
-    !byte 8, 3
+    !byte 7, 3
     !scr "kill the boss for the doors", 0
-    !byte 10, 3
+    !byte 9, 3
     !scr "then find the way out", 0
-    !byte 13, 3
+    !byte 11, 3
     !scr "walls enemies and shots hurt", 0
     !byte INFO_HEART_ROW, 6
     !scr "all the energy back", 0
     !byte INFO_HEART_ROW + 2, 6
     !scr "supergun  one shot hits twice", 0
+    !byte INFO_HEART_ROW + 4, 6
+    !scr "f1 shows the whole level", 0
     !byte 20, 3
     !scr "original game design script code", 0
     !byte 22, 3

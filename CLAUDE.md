@@ -147,6 +147,11 @@ almeno 4 muri, cioè una linea intera; i pixel del bordo seguono solo la riga/co
 con almeno 3 muri su 4-5 celle, così si vedono le porte). Gioco in pausa; apertura e chiusura salvano/ripristinano
 lo schermo in 3 + 2 frame, poi una stanza per frame (~150 linee raster), così la musica non salta.
 F1 si legge solo a joystick fermo.
+**Bonus mappa** (idea di Tex, non nell'originale): oggetto `map_item`, stanze in `MAPS` di `make_from_original.py` (livello 4
+stanza 29, livello 5 stanza 55). Preso (`map_full` = 1 fino al prossimo livello), F1 mostra tutte le stanze, quelle mai viste
+in grigio (`MAP_DIM`), e sopra i muri lampeggiano i simboli (`.f_mark_objects`, `.f_mark_enemies`, `.f_marks_blink`): gli oggetti
+ancora presenti (`.f_object_there`, la stessa regola del disegno delle stanze; tipi in `mark_object_kind`), generator e boss.
+Caratteri nuovi `$F5`–`$F7` in `resources/map_chars.bin`, disegnati in `tools/sprites/make_map_chars.py`.
 
 ## Multiplexing degli sprite (`src/mux.asm`, `src/hud.asm`)
 

@@ -35,6 +35,8 @@ HEARTS = {1: (4, 2), 2: (13, 12), 3: (14, 22, 4), 4: (15, 19, 36, 11), 5: (59, 5
 # passages on a slant, too low for the C64 hero and not seen by convert(): the wall is
 # 2 chars shorter. level: (room, row, first column)
 DIG = {4: ((16, 15, 16),), 5: ((2, 16, 36), (32, 7, 10))}
+# not in the original: room of the map bonus, away from the way to the generator but open from the start
+MAPS = {4: (29,), 5: (55,)}
 BLOCKS = {'block': (1, 1), 'blockbig': (4, 4), 'blockhuge': (6, 6), 'blockmed': (2, 2),
           'blocktall': (1, 4), 'blocktall2': (3, 6), 'blocktall3': (1, 10),
           'blockwide': (4, 1), 'blockwide2': (6, 3), 'blockwide3': (10, 1)}   # (obj_black is only drawn, not solid)
@@ -249,7 +251,7 @@ def build(level, names):
         if not all(free(r + i) for i in (-3, -2, 0, 1)): print(f'  room {k}: checkpoint inside a wall')
         if (ey * RH + r, ex * RW + c) not in touched: print(f'  room {k}: checkpoint not reachable')
         objects.append((k, 'obj_checkpoint', r, c, 1))
-    for k in HEARTS.get(level, ()):
+    for item, k in [('heart', k) for k in HEARTS.get(level, ())] + [('map_item', k) for k in MAPS.get(level, ())]:
         ey, ex = (k - 1) // w * RH, (k - 1) % w * RW
         taken = {(r + i, c) for kk, _, r, c, size in objects if kk == k for i in range(size)}
         taken |= {(r + i, c + j) for kk, n, r, c, size in objects if kk == k and n == 'obj_checkpoint'
@@ -260,7 +262,7 @@ def build(level, names):
         _, r, c = min((abs(c - 19.5) + (RH - r) * .5, r, c) for r in range(3, RH - 1) for c in range(4, RW - 4)
                       if (ey + r, ex + c) in touched and out[ey + r + 1][ex + c] and out[ey + r + 1][ex + c - 1] and out[ey + r + 1][ex + c + 1]
                       and not out[ey + r][ex + c - 1] and not out[ey + r][ex + c + 1] and (r, c) not in taken)
-        objects.append((k, 'heart', r, c, 1))
+        objects.append((k, item, r, c, 1))
     # check: every wide place of the original must be reachable
     lost = {}
     for r in range(h * B - 1):
