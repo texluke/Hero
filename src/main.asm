@@ -100,8 +100,18 @@ LEVEL_X     = 7             ; bonus level
 jmp main
 
 !set debug = $00
-; debug: $01 = F3 / F5 / F7 change or reload the level (level_keys.asm), $00 = off
-LEVEL_KEYS = $01
+; RELEASE (tools/make_release.sh): public build, without debug keys, room number and
+; the white stripes of the raster time. The stripes are still "drawn", in the color of
+; the border: the timing of the interrupts must stay the same
+!ifdef RELEASE {
+LEVEL_KEYS  = $00
+ROOM_NUMBER = $00
+TIME_COLOR  = border_color
+} else {
+LEVEL_KEYS  = $01           ; F3 / F5 / F7 change or reload the level (level_keys.asm)
+ROOM_NUMBER = $01           ; in the top left corner
+TIME_COLOR  = $01
+}
 
 *=CODE
 
@@ -240,7 +250,7 @@ main
         LDY $d012
         CPY $d012
         BEQ *-3
-        LDA #1
+        LDA #TIME_COLOR
         STA $d020
     }
 
@@ -391,7 +401,7 @@ logic_busy                  ; $01 = game logic running
         LDY $d012
         CPY $d012
         BEQ *-3
-        LDA #1
+        LDA #TIME_COLOR
         STA $d020
     }
 
@@ -479,6 +489,7 @@ draw_room_bit
 +
     DEX
     BNE draw_room_byte
+    !if ROOM_NUMBER {
     ; debug: room number (2 decimal digits) in the top left corner
     LDA current_room
     LDX #$30                ; tens digit
@@ -493,6 +504,7 @@ draw_room_bit
     CLC
     ADC #$30                ; units digit
     STA SCRN+1
+    }
     RTS
 
 ; A = room (1-based) -> $FB/$FC = its packed data in the current level

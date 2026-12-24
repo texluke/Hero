@@ -247,6 +247,9 @@ cd build && acme --msvc --maxerrors 99 -DDEBUG=1 -f cbm --cpu 6510 \
   -I .. -I . -r Hero.report -o Hero.prg ../src/main.asm
 ```
 
+**Build pubblica**: `tools/make_release.sh` scrive `release/hero-beta.prg` (in git, con `release/README.md`), con `-DRELEASE=1`:
+niente tasti F di debug, numero di stanza e strisce bianche dei tempi. Va rilanciato prima di ogni pubblicazione.
+
 ## Test senza interazione (VICE)
 
 **Una sola istanza di VICE alla volta** (richiesta di Tex): mai prove in parallelo. Più stanze si

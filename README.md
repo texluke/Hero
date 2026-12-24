@@ -1,2 +1,4 @@
 # Hero
-Hero for C64
+Hero for C64: a free port of the 2004 PC game by Daniel Remar (Remar Games).
+
+Beta to play, controls and credits: [release/](release/README.md)
