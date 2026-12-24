@@ -28,6 +28,7 @@ L'utente scrive in italiano: rispondere in italiano.
 | `src/tetron.asm` | Tetron, il boss finale: 2×3 sprite, pose, movimento, laser, colpi subiti, morte |
 | `src/checkpoint.asm` | checkpoint: disegno, tocco, punto di rinascita |
 | `src/flame.asm` | puntini del jetpack |
+| `src/cheats.asm` | trucchi scritti durante il gioco, pagine finali (bonus, elenco dei trucchi) |
 | `src/ending.asm` | testo del finale (sta dopo i livelli, mostrato da `.f_show_ending` di `info.asm`) |
 | `src/hud.asm` | energia e vite nel bordo basso (sprite 3–7 riusati), urti, morte, nuova partita |
 | `src/hud_sprites.asm` | sprite dell'energia, messi negli slot liberi `$14`–`$16` |
@@ -81,9 +82,9 @@ letti da `hero.gmd` con `tools/levels/make_from_original.py` (scrive `level_N.ct
 in larghezza; 5 righe su 20 vengono ripetute e i passaggi più bassi di 3 righe scavati, perché
 l'eroe del C64 è più alto. I passaggi in diagonale
 troppo bassi non li vede: sono aperti a mano con la tabella `DIG` (livello 4 stanza 16, livello 5 stanze 2 e 32). Nel livello 4
-l'uscita si raggiunge dalla stanza 16 anche senza uccidere il boss: è così anche nell'originale. **Con `--force` sovrascrive i ritocchi fatti in CharPad.** Mancano perché
-il motore non li ha: parti mobili. La stanza 49 del livello 5 ha 7 nemici invece di 9.
-Memoria: livelli e testo del finale fino a `$5948` (limite `$6000`); se non bastano si sposta `CODE`. Per provare un livello si cambia
+l'uscita si raggiunge dalla stanza 16 anche senza uccidere il boss: è così anche nell'originale. **Con `--force` sovrascrive i ritocchi fatti in CharPad.** Le parti
+mobili dell'originale non si fanno (scelta di Tex: troppo lavoro per poco), si sostituiscono in modo sensato. La stanza 49 del livello 5 ha 7 nemici invece di 9.
+Memoria: livelli e testo del finale fino a `$5C62` (limite `$6000`); se non bastano si sposta `CODE`. Per provare un livello si cambia
 `current_level` in `variables.asm`.
 
 Livello 1: partenza dell'eroe e posizione del generator sono scelte a mano (`HERO`, `GENERATOR` nello
@@ -140,6 +141,18 @@ Caratteri aggiunti da Claude: `$97`/`$98` fulmine (normale/specchiato), scintill
   l'evocazione ne risveglia uno; anche i posti dei morti si riusano.
 - Da fare: difficoltà Easy.
 
+## Livello X e trucchi (`src/cheats.asm`)
+
+- **Livello X** = livello 7 (`LEVEL_X`), il bonus segreto dell'originale (`rom_levelx`), fuori dalla sequenza: dopo il 6
+  (`LEVEL_LAST`) c'è il finale. Si apre battendo il Tetron (`bonus_open`: tasto X nel titolo, fino allo spegnimento) o con `RGXTRA`.
+- **Secondo boss**: bit 6 di STRETCHED = la sua morte apre l'uscita (`exit_open`), chiusa dal muro crepato `gate` (`$F8`,
+  tabella oggetti). Sostituisce `mov_51`. Le parti che chiudevano l'eroe nella stanza del boss non ci sono.
+  Nel convertitore: `GATE_BOSS`, e `KEEP` per scegliere quanti nemici di un tipo restano nelle stanze troppo piene.
+- **Trucchi**: ultime 6 lettere confrontate con `cheat_codes` (routine in `cheat_do_lo/hi`), lette solo a joystick fermo.
+  Sono gli 8 dell'originale più `RGXTRA`. Il titolo li spegne tutti.
+- **Pausa**: tasto P (`game_paused`), si ferma tutto tranne la musica; la P finale di `RGCLIP` non mette in pausa.
+- **Pagine**: finale del Tetron -> `info_text_bonus` -> titolo; uscita dal livello X -> `info_text_cheats` (elenco) -> titolo.
+
 ## Mappa (F1, `src/map.asm`)
 
 Ogni stanza visitata diventa 5×3 caratteri a quarti di blocco (10×6 "pixel"; pixel acceso con
@@ -163,6 +176,8 @@ Sprite 0 = eroe, 1 = bolla (resta lì, scelta di Tex), 2–7 = nemici. Massimo 7
   (fino a 3 barre l'uno), 3 per le vite (casco, sprite `$05`). Nessun nemico oltre la linea `$FB`.
   Il prossimo IRQ (linea `$FF`) va programmato **prima** di disegnare l'HUD: farlo dopo a volte
   perdeva un frame intero.
+- **Sprite nel bordo alto**: il VIC confronta la Y su 8 bit, quindi uno sprite con Y < 56 riparte alla riga 256 + Y e la sua
+  fine si vede nel bordo aperto. L'HUD spegne i nemici, `.f_hero_hide` eroe e bolla dalla linea `$FF` alla `$20`.
 - **La logica di gioco è interrompibile** (CLI in `.f_game_irq`, `logic_busy` evita il rientro):
   gli IRQ usano solo variabili proprie, la musica salva `$FB`–`$FE`, e chi modifica `$D010`/`$D015`
   dal gioco deve farlo tra SEI e CLI.

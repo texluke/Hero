@@ -20,7 +20,11 @@ MUX_MARGIN = 5              ; lines needed to reprogram a sprite
 
 ; ---------- line $20: show the display list ----------
 .f_mux_show
+    LDA $D015               ; hero and bubble back
+    ORA hero_hidden
+    STA $D015
     LDA #$00
+    STA hero_hidden
     STA mux_on
     STA mt_on
     LDA game_state
@@ -90,6 +94,26 @@ MUX_MARGIN = 5              ; lines needed to reprogram a sprite
     STA $0314
     STX $0315
     RTS
+
+; The VIC compares only 8 bits of the raster line: a sprite with Y < 56 starts again on
+; line 256 + Y, and its end would be seen in the open upper border. The enemies are
+; switched off by the HUD; hero and bubble here (line $FF), until .f_mux_show. Not while
+; the game logic is running: it may be changing $D015
+.f_hero_hide
+    LDA game_state
+    CMP #STATE_PLAYING
+    BNE +
+    LDA logic_busy
+    BNE +
+    LDA $D015
+    AND #%00000011
+    STA hero_hidden
+    EOR $D015
+    STA $D015
++
+    RTS
+hero_hidden                 ; bits of $D015 to be switched on again
+    !byte $00
 
 ; ---------- the 7th enemy on a sprite already drawn. It interrupts the game
 ; ---------- logic: only its own variables here ----------

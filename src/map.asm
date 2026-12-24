@@ -215,9 +215,8 @@ map_key_none
     STA SCRN+17, x
     DEX
     BPL -
-    LDA current_level
-    CLC
-    ADC #$30
+    LDX current_level
+    LDA level_name-1, x
     STA SCRN+23
     RTS
 map_step_keys
@@ -639,6 +638,9 @@ mark_enemy_next
     LDY #$04
     LDA ($FB), y
     BMI +                   ; the boss of the level
+    LDX exit_open
+    ASL
+    BMI +                   ; the one that opens the exit
     LDY #$00
     LDA ($FB), y
     CMP #generator

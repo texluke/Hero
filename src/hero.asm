@@ -267,11 +267,14 @@ hero_no_move
 ; energy and lives (as in the original)
 .f_next_level
     LDX current_level
-    INX
-    CPX #LEVEL_COUNT + 1
-    BNE +
-    LDX #$01
+    CPX #LEVEL_LAST
+    BCC +
+    BNE ++
+    JMP .f_show_ending
+++
+    JMP .f_show_cheats      ; bonus level completed
 +
+    INX
     STX current_level
 ; also from the debug keys
 .f_start_level
@@ -291,10 +294,12 @@ hero_no_move
     STA button_pressed
     RTS
 fire_pressed
+    LDA cheat_fire
+    BNE +
     LDA button_pressed
-    CMP #$01
-    BNE * + 3
+    BEQ +
     RTS
++
     ; set button pressed
     LDA #$01
     STA button_pressed
@@ -526,6 +531,7 @@ touch_no
 ; One bar less, unless he is safe
 .f_hero_hurt
     LDA hero_safe
+    ORA cheat_safe
     BNE +
     LDA #HERO_SAFE
     STA hero_safe

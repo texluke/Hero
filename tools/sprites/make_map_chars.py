@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Chars of the map bonus: resources/map_chars.bin (MAP_CHARS in src/const.asm)
+"""Chars of the map bonus and of the wall on the exit: resources/map_chars.bin (MAP_CHARS in src/const.asm)
 
 The map to take, and the marks of generator and boss on the map (F1). The other
 marks are the chars of the objects themselves.
@@ -40,6 +40,17 @@ CHARS = [
     .##..##.
     .######.
     .#.##.#.
+    """,
+    # gate: the cracked wall on the exit of the bonus level
+    """
+    ###.####
+    ##.#####
+    ###..###
+    .####.##
+    ##.##..#
+    ###.####
+    #####.##
+    ####.###
     """,
 ]
 data = b''

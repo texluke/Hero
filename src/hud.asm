@@ -36,7 +36,7 @@ HUD_LINE     = $FC          ; first line where no enemy is drawn any more
     BNE hud_show_end
     LDA $D012               ; too late (past line $FF): no HUD in this frame
     CMP #$F8
-    BCC hud_show_end
+    BCC hud_late
     ; Y first: enemies being drawn are not affected, Y only starts a sprite
     LDA #HUD_Y
     !for i, 0, HUD_SPRITES - 1 {
@@ -76,10 +76,15 @@ HUD_LINE     = $FC          ; first line where no enemy is drawn any more
     AND #HUD_KEEP
     STA $D01D
     LDA $D015
-    AND #HUD_KEEP
+    AND #%00000011          ; no enemy after this line (see .f_hero_hide)
     ORA hud_on
     STA $D015
 hud_show_end
+    RTS
+hud_late
+    LDA $D015
+    AND #%00000011
+    STA $D015
     RTS
 
 ; hero_energy / hero_lives -> what .f_hud_show has to show
@@ -103,6 +108,7 @@ hud_show_end
     STA hero_powerup
     STA generator_destroyed
     STA doors_open
+    STA exit_open
     JSR .f_load_level       ; also forgets the visited rooms
     ; fall through
 
@@ -150,6 +156,7 @@ hud_show_end
     BNE hero_bump_end
     INC hero_bumped
     LDA hero_safe
+    ORA cheat_safe
     BNE hero_bump_end       ; just hurt by an enemy
     DEC hero_energy
     BEQ .f_hero_dies

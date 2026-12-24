@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild levels 1-6 from the original game (Daniel Remar, see docs / LEGAL.txt).
+"""Rebuild levels 1-6 and the bonus level X (= 7) from the original game (Daniel Remar, see docs / LEGAL.txt).
 
 Usage: make_from_original.py [--force] [--preview DIR] [LEVEL ...]   (default: all)
 
@@ -26,12 +26,13 @@ EMPTY, WALL = 0x3F, 0x40
 MAX_ENEMIES = 7             # src/const.asm
 
 # level: width, height (rooms), y of the first row of rooms, start in its room
-LEVELS = {1: (3, 3, 0), 2: (4, 4, 0), 3: (5, 5, 0), 4: (6, 6, 0), 5: (8, 8, 320), 6: (4, 1, 0)}
+LEVELS = {1: (3, 3, 0), 2: (4, 4, 0), 3: (5, 5, 0), 4: (6, 6, 0), 5: (8, 8, 320), 6: (4, 1, 0),
+          7: (3, 3, 0)}     # 7 = level X
 START = {6: (110, 216)}     # others: center of the room (as in the original)
 HERO = {1: (160, 150)}      # C64 start position (sprite X, Y) chosen by hand
 GENERATOR = {1: (0x3F, 0x62)}   # C64 position in its case, by hand (the sparks need room on the left)
 # not in the original: rooms with a heart (full energy), on the floor
-HEARTS = {1: (4, 2), 2: (13, 12), 3: (14, 22, 4), 4: (15, 19, 36, 11), 5: (59, 51, 29, 4, 32), 6: (3,)}
+HEARTS = {1: (4, 2), 2: (13, 12), 3: (14, 22, 4), 4: (15, 19, 36, 11), 5: (59, 51, 29, 4, 32), 6: (3,), 7: (2, 8)}
 # passages on a slant, too low for the C64 hero and not seen by convert(): the wall is
 # 2 chars shorter. level: (room, row, first column)
 DIG = {4: ((16, 15, 16),), 5: ((2, 16, 36), (32, 7, 10))}
@@ -42,7 +43,11 @@ BLOCKS = {'block': (1, 1), 'blockbig': (4, 4), 'blockhuge': (6, 6), 'blockmed': 
           'blockwide': (4, 1), 'blockwide2': (6, 3), 'blockwide3': (10, 1)}   # (obj_black is only drawn, not solid)
 # original object: center of the sprite from its position, C64 sprite, expanded, solid part of the C64 sprite (x0, y0, x1, y1)
 BOSS = {1: ('spawner_s', 3), 2: ('hunter_s', 13), 3: ('annihilator_s', 3),    # its death opens the doors: (object, room),
-        4: ('annihilator_s', 22), 5: ('annihilator_s', 13)}                    # boss=1 in the original
+        4: ('annihilator_s', 22), 5: ('annihilator_s', 13),                    # boss=1 in the original
+        7: ('annihilator_s', 9)}
+GATE_BOSS = {7: ('annihilator_s', 3)}   # its death opens the exit, closed by a wall (pseudoboss=1 in the original)
+# too many enemies for a room: how many of a kind are kept, evenly spaced. (level, room): {object: number}
+KEEP = {(7, 6): {'summoner': 4}}
 ENEMIES = {'generator_s': (0, 0, 'generator', 1, (4, 2, 43, 39)),
            'spawner_s': (0, 4, 'summoner', 1, (10, 18, 40, 41)),
            'hunter_s': (0, 0, 'hunter_inactive', 0, (2, 0, 21, 20)),
@@ -64,7 +69,7 @@ def object_names():
     return names
 
 def instances(level):
-    name = b'rom_level%d' % level
+    name = b'rom_levelx' if level == 7 else b'rom_level%d' % level
     p = D.find(struct.pack('<i', len(name)) + name + struct.pack('<i', 520))
     for q in range(p + 14, p + 4000):                   # list: count, then x y object id code locked
         n, r, out = i32(q), q + 4, []
@@ -155,6 +160,9 @@ def build(level, names):
             for c in range(x // 16, x // 16 + bw):
                 if 0 <= r < h * B and 0 <= c < w * B: g[r][c] = 1
     out, rowmap, dug = convert(g, w, h)
+    gates = [(r // RH * w + c // RW + 1, 'gate', r % RH, c % RW, 1) for x, y, n in inst if n == 'goal' and level in GATE_BOSS
+             for r in range(h * RH) for c in range(w * RW)
+             if rowmap[r] == y // 16 and c // 2 == x // 16 and (r in (0, h * RH - 1) or c in (0, w * RW - 1))]
     for k, r, c in DIG.get(level, ()):
         for i in (0, 1): out[(k - 1) // w * RH + r][(k - 1) % w * RW + c + i] = 0
     # exits: openings in the outer wall
@@ -205,20 +213,26 @@ def build(level, names):
             _, dx, dy = min(found); pos = (px + dx, py + dy)
         sx_, sy_ = pos[0] + 24, pos[1] + 50
         if n == 'generator_s': sx_, sy_ = GENERATOR.get(level, (sx_, sy_))
-        rooms.setdefault(ey * w + ex + 1, []).append((spr, sx_, sy_, exp, BOSS.get(level) == (n, ey * w + ex + 1)))
+        rooms.setdefault(ey * w + ex + 1, []).append((spr, sx_, sy_, exp, 1 if BOSS.get(level) == (n, ey * w + ex + 1) else 2 if GATE_BOSS.get(level) == (n, ey * w + ex + 1) else 0))
     order = ['generator', 'summoner', 'annihilator_inactive', 'hunter_inactive', 'crusher_inactive', 'reaver_inactive', 'drone_inactive']
     for k, e in rooms.items():
         e.sort(key=lambda t: (not t[4], order.index(t[0])))         # generator first: last slot (see "Problemi noti")
+        for kind, m in KEEP.get((level, k), {}).items():
+            same = sorted((t for t in e if t[0] == kind), key=lambda t: t[1])
+            kept = [same[round(i * (len(same) - 1) / (m - 1))] for i in range(m)]
+            e[:] = [t for t in e if t[0] != kind or t in kept]
         if len(e) > MAX_ENEMIES:
             print(f'  room {k}: {len(e)} enemies, {MAX_ENEMIES} kept'); del e[MAX_ENEMIES:]
     # objects put on the screen by the engine: (room, char, row, column, height)
-    objects = []
+    objects = gates
     for x, y, n in inst:
         if n not in ('barrier_s', 'door_s', 'supergun') or not (0 <= x < w * 320 and 0 <= y < h * 320): continue
         ex, ey = x // 320, y // 320
         free = lambda r, c: 0 <= r < RH and not out[ey * RH + r][ex * RW + c]
         if n != 'supergun':         # from wall to wall
             c, r = x % 320 // 8 + 1, first[y // 16] - ey * RH
+            for i in range(1, 4 if n == 'barrier_s' else 2):     # 4 (2) blocks high, the first ones may be in the wall
+                if not free(r, c): r = first[y // 16 + i] - ey * RH
             if not free(r, c): sys.exit(f'room {ey * w + ex + 1}: {n} inside a wall')
             a = b = r
             while free(a - 1, c): a -= 1
@@ -308,7 +322,7 @@ def write_asm(level, w, h, room, hx, hy, rooms, objects):
     for k in sorted(rooms):
         s += f'    !byte ${k:02X},      ${len(rooms[k]):02X}                ; room {k}\n'
         for spr, x, y, e, boss in rooms[k]:
-            s += f'        !byte   {spr + ",":<21} ${x & 255:02X},    ${y:02X},    ${x >> 8:02X},     ${e | boss << 7:02X}{"   ; boss" if boss else ""}\n'
+            s += f'        !byte   {spr + ",":<21} ${x & 255:02X},    ${y:02X},    ${x >> 8:02X},     ${e | (0, 0x80, 0x40)[boss]:02X}{("", "   ; boss", "   ; opens the exit")[boss]}\n'
     s += '    !byte $FF               ; end of table\n'
     s += f'\n{n}_objects\n    ;       ROOM   CHAR            ROW  COLUMN  HEIGHT\n'
     for k, char, r, c, size in objects:

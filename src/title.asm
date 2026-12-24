@@ -12,6 +12,13 @@
     STA title_fire_released ; wait for a release before accepting fire
     STA info_page
     STA $D015               ; no sprites on the title
+    JSR .f_cheats_off
+    LDA current_level       ; the bonus level is started only with its key
+    CMP #LEVEL_X
+    BNE +
+    LDA #$01
+    STA current_level
++
 
     LDA #<title_screen      ; packed: pairs of length and char, $00 = end
     STA $FB
@@ -50,8 +57,16 @@ title_run
     INC $FC
     BNE title_run           ; always
 title_done
-    LDA #<info_text_title   ; "press i for instructions"
+    LDA #<info_text_title
     LDX #>info_text_title
+    JSR .f_info_text
+    LDA #<info_text_keys    ; "press i for instructions"
+    LDX #>info_text_keys
+    LDY bonus_open
+    BEQ +
+    LDA #<info_text_keys_x  ; also "x bonus level"
+    LDX #>info_text_keys_x
++
     JMP .f_info_text
 
 ; Called by the game IRQ every frame while on the title screen (and on the pages
@@ -71,7 +86,10 @@ title_done
     BEQ +
     LDA info_page
     CMP #INFO_ENDING
-    BNE .f_start_game
+    BCC .f_start_game
+    BNE ++
+    JMP .f_show_bonus       ; after the final text
+++
     JMP .f_show_title
 +
     RTS
@@ -108,9 +126,8 @@ LEVEL_TEXT_FRAMES = 150     ; 3 seconds
 +
     LDA #$00
     STA level_text_pending
-    LDA current_level
-    CLC
-    ADC #$30
+    LDX current_level
+    LDA level_name-1, x
     STA text_level + 8
     LDY #text_level - texts
 ; Show the message at texts + Y, on the first row with room for all of it: from
@@ -124,6 +141,10 @@ LEVEL_TEXT_FRAMES = 150     ; 3 seconds
     LDX #$00
 -
     LDA texts, y
+    CMP #$20
+    BNE +
+    LDA #empty
++
     STA level_text, x
     INY
     INX
@@ -251,6 +272,11 @@ doors_count
     LDY #text_map - texts
     JMP .f_text_show
 
+.f_exit_text
+    JSR .f_text_remove
+    LDY #text_exit - texts
+    JMP .f_text_show
+
 .f_checkpoint_text
     JSR .f_text_remove
     LDY #text_checkpoint - texts
@@ -276,6 +302,34 @@ text_checkpoint
     !byte empty, 3, 8, 5, 3, 11, 16, 15, 9, 14, 20, empty
 text_map                    ; "map ready f1"
     !byte 13, 1, 16, empty, 18, 5, 1, 4, 25, empty, 6, $31
+; (here a space is written as an empty cell)
+text_exit
+    !scr "exit opened "
+text_safe_on                ; cheat codes
+    !scr " invincible "
+text_safe_off
+    !scr "mortal again"
+text_map_off
+    !scr "  map off   "
+text_lives
+    !scr " max lives  "
+text_gun_on
+    !scr "  supergun  "
+text_gun_off
+    !scr "no supergun "
+text_fire_on
+    !scr " rapid fire "
+text_fire_off
+    !scr "single shot "
+text_walls_on
+    !scr " walls  off "
+text_walls_off
+    !scr "  walls on  "
+text_pause
+    !scr "   pause    "
+text_explode
+    !scr "  explode   "
+!if * - texts > 256 { !error "too many texts for an 8 bit index" }
 level_text
     !fill LEVEL_TEXT_LEN, empty
 level_text_pending

@@ -111,11 +111,22 @@ enemies_positioning_completed
     INY
     INY
     LDA ($FB), y
-    BPL ++
-    LDA doors_open
+    AND #%11000000
+    BEQ ++
+    AND #%01000000          ; or the one that opens the exit (bit 6)
+    PHA
     BEQ +
+    LDA exit_open
+    JMP init_boss
++
+    LDA doors_open
+init_boss
+    BEQ +
+    PLA
     RTS
 +
+    PLA
+    STA boss_gate
     STX boss_slot
 ++
     LDY init_enemy_y
@@ -1220,9 +1231,17 @@ box_out2
     LDA enemy_y
     SEC
     SBC border_width_y
+    BCC +
     LSR
     LSR
     LSR
+    TAX
+    RTS
++
+    LSR                     ; partly above the screen: negative row ($FF = -1)
+    LSR
+    LSR
+    ORA #%11100000
     TAX
     RTS
 

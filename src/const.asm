@@ -98,6 +98,7 @@ MAP_CHARS   = FLAME_END
 map_item    = MAP_CHARS
 mark_generator = MAP_CHARS + 1
 mark_boss   = MAP_CHARS + 2
+gate        = MAP_CHARS + 3   ; wall on the exit, opened by the enemy with bit 6 of STRETCHED
 door = $AA                   ; opened by the boss of the level
 heart = $A9                  ; after the map chars (main.asm)
 obj_checkpoint = $FE         ; not a char: ROW and COLUMN of the post (checkpoint.asm)

@@ -33,6 +33,7 @@ LEVELS = {
     'level_4': ('ctm', os.path.join(CTM_DIR, 'level_4.ctm')),
     'level_5': ('ctm', os.path.join(CTM_DIR, 'level_5.ctm')),
     'level_6': ('ctm', os.path.join(CTM_DIR, 'level_6.ctm')),
+    'level_7': ('ctm', os.path.join(CTM_DIR, 'level_7.ctm')),       # bonus level X
 }
 
 EMPTY, WALL = 0x3F, 0x40

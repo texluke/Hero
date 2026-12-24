@@ -22,9 +22,11 @@ Branch: `main` (il branch di sviluppo è stato unito e cancellato il 23/12/2026)
 - Checkpoint (`src/checkpoint.asm`), 12 in tutto, nelle stanze dell'originale.
 
 ## Prossimo passo: da scegliere con Tex
-Bonus mappa nei livelli 4 e 5: fatto, provato da Tex, in `main`. Tex ha in mente un'altra aggiunta: chiedere quale.
-Mancano: parti mobili, difficoltà Easy, finale animato.
-Memoria per il codice: circa 9790 byte liberi (stanze compresse meglio il 23/12/2026: solo i byte diversi da quelli sopra).
+Bonus mappa nei livelli 4 e 5: fatto, provato da Tex, in `main`.
+Livello X e trucchi (branch `level-x`, 24/12/2026): fatti; Tex ha finito il livello X in una copia con 3 soli
+nemici, con tutti e 42 è ancora da finire. Pausa con P. Idea proposta: modalità "Original" (un colpo = una vita persa).
+Mancano: difficoltà Easy, finale animato. Parti mobili: non si fanno (scelta di Tex), si sostituiscono in modo sensato.
+Memoria per il codice: circa 8201 byte liberi (stanze compresse meglio il 23/12/2026: solo i byte diversi da quelli sopra).
 
 Stanze nei dati originali:
 

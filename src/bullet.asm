@@ -335,13 +335,22 @@ hero_bullets_end
     LDX enemy_index
     CPX boss_slot
     BNE ++
-    LDA #$01                ; the boss: all the doors of the level are open
-    STA doors_open
+    LDA #$01
     STA vs_on, x
     LDA #$00
     STA boss_flash
     LDA #$FF
     STA boss_slot
+    LDA boss_gate
+    BEQ +
+    LDA #$01                ; this one opens the exit
+    STA exit_open
+    LDA #gate
+    JSR .f_erase_objects
+    JMP .f_exit_text
++
+    LDA #$01                ; the boss: all the doors of the level are open
+    STA doors_open
     LDA #door
     JSR .f_erase_objects
     JMP .f_doors_text

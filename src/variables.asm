@@ -30,6 +30,11 @@ generator_destroyed
 doors_open                  ; $01 = the boss of the level is dead
     !byte $00
 
+exit_open                   ; $01 = the wall on the exit (gate) is down
+    !byte $00
+boss_gate                   ; <> 0: the boss of this room opens the exit, not the doors
+    !byte $00
+
 boss_slot                   ; enemy slot of the boss in this room, $FF = none
     !byte $FF
 boss_flash                  ; frames of flashing left after a hit
@@ -331,7 +336,7 @@ char_attr
         !byte ATTR_SOLID_ENEMY | ATTR_SOLID_HERO | ATTR_SOLID_SHOT
     } else if c = barrier {
         !byte ATTR_SOLID_ENEMY | ATTR_SOLID_HERO | ATTR_SOLID_SHOT
-    } else if c = door {
+    } else if c = door | c = gate {
         !byte ATTR_SOLID_ENEMY | ATTR_SOLID_HERO | ATTR_SOLID_SHOT
     } else if c = powerup {
         !byte ATTR_SOLID_SHOT       ; or the shots would erase it

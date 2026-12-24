@@ -6,6 +6,8 @@
 ; *****************************************************************************
 INFO_PAGES = 2
 INFO_ENDING = 3             ; info_page: the final text
+INFO_BONUS  = 4             ; the bonus level is open (texts in cheats.asm)
+INFO_CHEATS = 5             ; bonus level completed: the cheat codes
 INFO_SPRITE = 1             ; first hardware sprite: 7 enemies on 1..7, 0 is the hero
 
 ; Called every frame on the title, joystick button up
@@ -21,7 +23,23 @@ INFO_SPRITE = 1             ; first hardware sprite: 7 enemies on 1..7, 0 is the
     TAX
     AND #%00011111
     CMP #%00011111
-    BNE info_step_end
+    BEQ +
+    RTS
++
+    ; X on the title: bonus level, once it is open. Port A bit 2 low, $DC01 bit 7
+    LDA bonus_open
+    BEQ +
+    LDA info_page
+    BNE +
+    LDA #%11111011
+    STA $DC00
+    LDA $DC01
+    STX $DC00
+    BMI +
+    LDA #LEVEL_X
+    STA current_level
+    JMP .f_start_game
++
     LDA #%11101111
     STA $DC00
     LDA $DC01
@@ -49,7 +67,9 @@ info_step_end
     JSR .f_info_clear
     LDA info_page
     CMP #2
-    BEQ .f_info_enemies
+    BNE +
+    JMP .f_info_enemies
++
     LDA #<info_text_play
     LDX #>info_text_play
     JSR .f_info_text
@@ -62,22 +82,41 @@ info_step_end
     STA SCRN + (INFO_HEART_ROW + 4) * 40 + 3
     RTS
 
-; The game is over, the hero has won. Fire: back to the title
+; The game is over, the hero has won. Fire: the bonus level is open, then the title
 .f_show_ending
+    LDA #$01
+    STA bonus_open
+    LDA #INFO_ENDING
+    JSR .f_show_page
+    LDA #<info_text_ending
+    LDX #>info_text_ending
+    JMP .f_info_text
+.f_show_bonus
+    LDA #INFO_BONUS
+    JSR .f_show_page
+    LDA #<info_text_bonus
+    LDX #>info_text_bonus
+    JMP .f_info_text
+; Bonus level completed
+.f_show_cheats
+    LDA #INFO_CHEATS
+    JSR .f_show_page
+    LDA #<info_text_cheats
+    LDX #>info_text_cheats
+    JMP .f_info_text
+
+; Empty page A, out of the game: fire has to be pressed again
+.f_show_page
+    STA info_page
     LDA #STATE_TITLE
     STA game_state
-    LDA #INFO_ENDING
-    STA info_page
     LDA #$01
     STA current_level       ; the next game starts from the beginning
     LDA #$00
     STA title_fire_released
     STA tet_dying
     JSR .f_info_sprites_off
-    JSR .f_info_clear
-    LDA #<info_text_ending
-    LDX #>info_text_ending
-    JMP .f_info_text
+    JMP .f_info_clear
 
 .f_info_clear
     LDX #250
@@ -245,6 +284,12 @@ INFO_HEART_ROW = 13
 info_text_title
     !byte 19, 1                 ; the SID tune included in main.asm
     !scr "music richard bayliss", 0
+    !byte $FF
+info_text_keys_x
+    !byte 24, 3
+    !scr "i instructions     x bonus level x", 0
+    !byte $FF
+info_text_keys
     !byte 24, 8
     !scr "press i for instructions", 0
     !byte $FF
@@ -253,7 +298,7 @@ info_text_play
     !byte 0, 14
     !scr "how to play", 0
     !byte 3, 3
-    !scr "joystick port 2       f1 map", 0
+    !scr "joystick port 2   f1 map   p pause", 0
     !byte 5, 3
     !scr "break the generator for the barriers", 0
     !byte 7, 3

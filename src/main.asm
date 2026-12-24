@@ -58,7 +58,7 @@ MAP_Q = $99
         !fill 6 - .y * 2, 0
     }
 }
-; chars $F5-$F7: map bonus
+; chars $F5-$F8: map bonus, wall on the exit
 !bin "../resources/map_chars.bin"
 !if * > $3000 { !error "the charset overlaps the levels" }
 
@@ -85,10 +85,14 @@ level_5
     !source "src/levels/level_5.asm"
 level_6
     !source "src/levels/level_6.asm"
+level_7                     ; bonus level X
+    !source "src/levels/level_7.asm"
 !source "src/ending.asm"
 levels_end
 !if levels_end > CODE { !error "levels overlap the code: move CODE" }
-LEVEL_COUNT = 6
+LEVEL_COUNT = 7
+LEVEL_LAST  = 6             ; the last one of the story: it ends with the final text
+LEVEL_X     = 7             ; bonus level
 
 
 *=$0801
@@ -252,9 +256,24 @@ main
     JSR .f_title_step
     JMP game_irq_end
 game_playing
+    LDA game_paused
+    BEQ +
+    JSR .f_cheat_step       ; P again: go on
+    JMP game_irq_end
++
     !if LEVEL_KEYS {
         JSR .f_level_keys   ; debug: F3 / F5 / F7 change or reload the level
     }
+    JSR .f_cheat_step
+    LDA game_state          ; a code may end the game
+    CMP #STATE_PLAYING
+    BEQ +
+    JMP game_irq_end
++
+    LDA game_paused
+    BEQ +
+    JMP game_irq_end
++
     LDA hero_dying          ; no map while he explodes
     BNE +
     JSR .f_map_key_check    ; F1 opens the map
@@ -380,6 +399,7 @@ logic_busy                  ; $01 = game logic running
     AND #$7f
     ORA #$08  ; set 25 rows mode
     STA $d011  
+    JSR .f_hero_hide
 
     LDX #$03                ; the game logic may be using $FB-$FE
 -
@@ -550,7 +570,7 @@ room_flag
 
 ; Read the header of level current_level (1-based) from level_table
 .f_load_level
-    LDA #$00
+    LDA cheat_map
     STA map_full            ; the map bonus is for one level
     ; no room visited yet
     LDX #63
@@ -622,15 +642,17 @@ room_flag
     RTS
 
 level_table_lo
-    !byte <level_1, <level_2, <level_3, <level_4, <level_5, <level_6
+    !byte <level_1, <level_2, <level_3, <level_4, <level_5, <level_6, <level_7
 level_table_hi
-    !byte >level_1, >level_2, >level_3, >level_4, >level_5, >level_6
+    !byte >level_1, >level_2, >level_3, >level_4, >level_5, >level_6, >level_7
+level_name                  ; screen code shown after "LEVEL"
+    !scr "123456x"
 
 ; Put the objects of the current room on the screen, over the walls just drawn:
 ; entries of 5 bytes (ROOM CHAR ROW COLUMN HEIGHT), $FF at the end.
 ; CHAR is also the kind of object: powerup is skipped when the hero has it,
 ; barrier when the generator of the level is destroyed, door when the boss of the
-; level is dead, map_item when it was taken in this level, heart when it was taken in
+; level is dead, gate when the exit is open, map_item when it was taken in this level, heart when it was taken in
 ; that room (one heart per room).
 .f_place_objects
     LDA #$00
@@ -715,6 +737,9 @@ place_object_next
     BEQ +
     LDX doors_open
     CMP #door
+    BEQ +
+    LDX exit_open
+    CMP #gate
     BEQ +
     LDX map_full
     CMP #map_item
@@ -928,11 +953,12 @@ touch_cell
     JSR .f_get_char
     JSR .f_char_attr
     AND #ATTR_SOLID_HERO
-    BNE hit
+    BNE touch_solid
     JSR .f_get_char
     CMP #powerup
     BNE +
-    INC hero_powerup
+    LDA #$01
+    STA hero_powerup
     BNE touch_take          ; always
 +
     CMP #map_item
@@ -981,6 +1007,9 @@ touch_next
     ; no collision
     LDA #$00
     RTS
+touch_solid
+    LDA cheat_walls
+    BNE touch_next
 hit
     LDA #$01
     RTS
@@ -1002,6 +1031,7 @@ touch_last_col
 !source "src/title.asm"
 !source "src/info.asm"
 !source "src/map.asm"
+!source "src/cheats.asm"
 !source "src/mux.asm"
 !source "src/tetron.asm"
 !source "src/hud.asm"
