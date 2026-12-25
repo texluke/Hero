@@ -1,4 +1,4 @@
-# Stato dei lavori (22 dicembre 2026)
+# Stato dei lavori (25 dicembre 2026)
 
 Da leggere per riprendere. Il funzionamento del motore è in `CLAUDE.md`; qui solo il punto a cui siamo.
 Branch: `main` (il branch di sviluppo è stato unito e cancellato il 23/12/2026).
@@ -20,6 +20,14 @@ Branch: `main` (il branch di sviluppo è stato unito e cancellato il 23/12/2026)
 - Eroe ridisegnato dall'originale, riquadro di collisione 8×16 unico per tutto, sparo all'altezza della canna.
 - Puntini del jetpack (`src/flame.asm`).
 - Checkpoint (`src/checkpoint.asm`), 12 in tutto, nelle stanze dell'originale.
+
+- NTSC (25/12/2026): rilevato all'avvio, 1 frame su 6 senza logica e musica, stessa velocità del PAL; provato da Tex fino al livello 4.
+- Giocatore automatico (`tools/bot/`, 25/12/2026): gioca la build pubblica in VICE senza toccare il codice
+  (joystick da `$DC00`, invincibilità RGIOSA). Risultato: livelli 1–6 (Tetron compreso) e livello X finiti,
+  generator → barriere, boss → porte, boss del muro crepato → uscita; nessun passaggio largo una sola
+  colonna, 4 urti in tutto. Tempi di gioco: 25, 51, 59, 58, 149, 28 s; X 78 s.
+  Trovato solo nella build di sviluppo: il numero della stanza copre due muri in alto a sinistra e lì si
+  passa (nelle stanze in alto si esce dal livello); la build pubblica non lo scrive.
 
 ## Prossimo passo: da scegliere con Tex
 Bonus mappa nei livelli 4 e 5: fatto, provato da Tex, in `main`.
@@ -44,7 +52,6 @@ Le parti mobili sono gli oggetti `mov_NN`.
 - (fatto) Un nemico o un suo colpo toglie una barra, poi un secondo di invulnerabilità. Cuori per ricaricare.
 
 ## Non ancora provato
-- Giro completo: distruggere il generator sparando e trovare poi la barriera aperta.
 - Seconda partita dopo un game over; F5 dal livello 6 al livello 1.
 - Colpo in volo durante il cambio stanza.
 - `tools/perf/bench.py` e `prof.py` dopo le modifiche al motore.

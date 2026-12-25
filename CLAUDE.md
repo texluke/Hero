@@ -39,6 +39,7 @@ L'utente scrive in italiano: rispondere in italiano.
 | `src/level_keys.asm` | tasti di debug: F3 livello indietro, F5 avanti, F7 ricarica (`LEVEL_KEYS = 0` li toglie) |
 | `docs/claude/` | note di lavoro di Claude; **per riprendere: `stato-lavori.md`** |
 | `tools/perf/` | misura del tempo per frame in linee raster (VICE) |
+| `tools/bot/` | giocatore automatico in VICE: attraversa i livelli senza toccare il codice (`README.md`) |
 
 **Sprite**: il sorgente è il progetto SpritePad `resources/src/Sprite/hero.spd` (`$00`–`$1F` gioco, `$20`–`$37`
 Tetron). Dopo ogni modifica: `python3 tools/sprites/pack_sprites.py`, che scrive `sprites.bin` e `tetron.bin`.
@@ -235,6 +236,13 @@ dopo un ritocco al titolo va rilanciato.
 `ATTR_SOLID_SHOT`, `ATTR_DEADLY`. Per ora generata in assemblaggio (`wall` e `barrier` solidi);
 in futuro arriverà con livello/charset (CharPad esporta un byte di attributi per carattere).
 La usano nemici, eroe e proiettili (`.f_char_attr`).
+
+## PAL / NTSC
+
+`.f_detect_ntsc` (`main.asm`, all'avvio) legge l'ultima riga raster: PAL 311, NTSC 262/261 → `video_ntsc`.
+Su NTSC (60 frame al secondo) `.f_end_irq` salta 1 frame ogni `NTSC_SKIP_EVERY` = 6 (`skip_frame`): niente musica
+e niente logica, così gioco e musica vanno alla velocità del PAL (movimento un po' meno fluido). Misurato in VICE:
+logica 5/6 dei frame, stessa stanza con 7 nemici senza più sforamenti che in PAL.
 
 ## Build
 

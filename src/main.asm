@@ -125,6 +125,7 @@ main
     ; BASIC ROM off (the game uses only the KERNAL): RAM at $A000-$BFFF for the code
     LDA #$36
     STA $01
+    JSR .f_detect_ntsc
     ; set font at $2800
     LDA $D018
     AND #$F1
@@ -230,6 +231,10 @@ main
 .f_game_irq
     JSR .f_mux_show         ; enemies on the sprites, next raster interrupt
     ASL $d019
+    LDA skip_frame          ; NTSC: no logic in 1 frame of 6 (same speed as PAL)
+    BEQ game_irq_go
+    JMP $ea7e
+game_irq_go
     LDA logic_busy
     BEQ +
     JMP $ea7e               ; the logic of the last frame is still running
@@ -369,6 +374,46 @@ game_irq_end
 logic_busy                  ; $01 = game logic running
     !byte $00
 
+; ---------- PAL / NTSC ----------
+NTSC_SKIP_EVERY = 6         ; NTSC: 1 frame of 6 skipped (60 -> 50 a second)
+
+; Last raster line of the frame: PAL 311 ($137), NTSC 262 or 261 ($106 / $105).
+; Read with interrupts off, before the raster interrupts are set
+.f_detect_ntsc
+    SEI
+ntsc_w1
+    LDA $D011               ; wait for a line below 256
+    BMI ntsc_w1
+ntsc_w2
+    LDA $D011               ; wait for line 256
+    BPL ntsc_w2
+ntsc_last
+    LDA $D012
+    LDX $D011
+    BPL ntsc_found          ; the frame has started again
+    STA ntsc_frame          ; low byte of the last line seen above 255
+    JMP ntsc_last
+ntsc_found
+    LDX #$00
+    LDA ntsc_frame
+    CMP #$20                ; PAL $37, NTSC $05-$06
+    BCS +
+    INX
++
+    STX video_ntsc
+    LDA #$00
+    STA ntsc_frame
+    STA skip_frame
+    CLI
+    RTS
+
+video_ntsc                  ; $01 = NTSC machine
+    !byte $00
+ntsc_frame                  ; frames counted up to NTSC_SKIP_EVERY
+    !byte $00
+skip_frame                  ; $01 = this frame has no logic (NTSC)
+    !byte $00
+
 .f_boder_irq
     ; first of all: the border opens only if this is written by line $FA
     LDA $d011
@@ -411,6 +456,21 @@ logic_busy                  ; $01 = game logic running
     STA $d011  
     JSR .f_hero_hide
 
+    ; NTSC (60 frames a second): every 6th frame no music and no game logic,
+    ; so that both run 50 times a second as on PAL
+    LDA #$00
+    STA skip_frame
+    LDA video_ntsc
+    BEQ ntsc_play
+    INC ntsc_frame
+    LDA ntsc_frame
+    CMP #NTSC_SKIP_EVERY
+    BNE ntsc_play
+    LDA #$00
+    STA ntsc_frame
+    INC skip_frame
+    JMP ntsc_skip
+ntsc_play
     LDX #$03                ; the game logic may be using $FB-$FE
 -
     LDA $FB, x
@@ -425,6 +485,7 @@ logic_busy                  ; $01 = game logic running
     INX
     CPX #$04
     BNE -
+ntsc_skip
 
     !ifdef debug {
         LDY $d012
